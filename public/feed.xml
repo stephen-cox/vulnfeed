@@ -7,7 +7,153 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Tue, 01 Dec 2026 22:11:46 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 03 Dec 2026 03:24:12 +0000</lastBuildDate>
+    <item>
+      <title>[CRITICAL] zammad/zammad — Case conversion and regular expression vulnerabilities in bundled Ruby</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-w3cx-rmmc-mvqv</link>
+      <description>CVSS 9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) · CWE-122, CWE-125, CWE-190, CWE-415
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+
+---
+
+Zammad bundles a Ruby runtime whose standard library contained seven memory-safety vulnerabilities in its regular expression engine and in String case conversion. The Ruby project fixed them in Ruby 4.0.10 and 3.4.13; Ruby's advisory reports that proof-of-concept exploits for some of these can lead to remote code execution.
+
+Zammad applies String case conversion to data supplied by unauthenticated users — for example, when parsing the sender and recipient of inbound emails and when normalizing login and email input. A crafted string could therefore corrupt the memory of the Zammad process, leading to a crash or, in the worst case, code execution under the Zammad service account. Additional flaws in the regular expression compiler are reachable only by users with the matching administrator permission, who could supply a crafted pattern.
+
+Zammad 7.3.0 and 7.2.4 update the bundled Ruby to 3.4.13. Installations from source must update their Ruby version manually. The DEB/RPM packages and official container images include the patched Ruby.</description>
+      <guid isPermaLink="false">GHSA-w3cx-rmmc-mvqv</guid>
+      <category>CRITICAL</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:25 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] zammad/zammad — Stored XSS in the legacy customer chat window via chat topic names</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-rrhp-x4qc-9hwx</link>
+      <description>CVSS 8.4 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N) · CWE-79, CWE-116
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+
+---
+
+Zammad's legacy agent interface displayed the names of chat topics in the customer chat conversation window as HTML instead of plain text. A user whose only administrative permission was managing the chat channel could therefore store markup in a topic name that was rendered in the interface of every chat agent who opened a conversation window.
+
+The content security policy prevented inline script in that markup from running. Under additional conditions, however, script could have run in the agent's authenticated session, acting with that agent's permissions, including administrative ones where the agent held them.
+
+The chat feature is disabled by default, but the permission to manage the chat channel also allowed enabling it. Installations were therefore affected wherever that permission was held by a user who was not a full administrator. The new desktop and mobile interfaces were not affected.</description>
+      <guid isPermaLink="false">GHSA-rrhp-x4qc-9hwx</guid>
+      <category>HIGH</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:24 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] zammad/zammad — Unauthenticated access to realtime session data of agents and chat visitors</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-hwmj-jrcp-hw9q</link>
+      <description>CVSS 8.8 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-367, CWE-863
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+- other/Zammad = 7.3.0 (patched: 7.3.1)
+
+---
+
+Zammad's realtime session handling did not reliably verify that a caller requesting pushed data was the owner of the session. An unauthenticated attacker could read data that was pushed to an agent's browser session — ticket overview data such as ticket titles, numbers and states, user records including contact details, and the activity stream containing ticket article content. No account or prior access was required, and the affected agent only had to have Zammad open. This exposure was limited to the data pushed to that agent's session.
+
+On installations with the chat feature enabled, an unauthenticated attacker could additionally read the chat conversations of website visitors, including the agent's messages and the agent's name, and send messages into the conversation as the visitor.
+
+The affected component is part of every standard Zammad installation; no special configuration was required. Apart from writing into chat conversations, the access was read-only.
+</description>
+      <guid isPermaLink="false">GHSA-hwmj-jrcp-hw9q</guid>
+      <category>HIGH</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:23 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] zammad/zammad — Agents with a customer role could move shared-organization tickets into their own groups and read internal notes</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-ccjp-rj44-j9v2</link>
+      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-863
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+- other/Zammad = 7.3.0 (patched: 7.3.1)
+
+---
+
+Zammad's REST API for updating tickets did not correctly restrict the fields reserved for agents when a user had both the agent and the customer role. Such a user could change tickets of other members of a shared organization they belonged to, including tickets in groups they had no agent access to, and move them into one of their own agent groups. Afterwards they could read these tickets as an agent, including internal notes, and could also change the ticket's owner and customer.
+
+Exploitation required an authenticated account with both the agent and the customer role that was a member of a shared organization. Installations without such accounts were not affected.
+</description>
+      <guid isPermaLink="false">GHSA-ccjp-rj44-j9v2</guid>
+      <category>MEDIUM</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:21 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] zammad/zammad — Denial of email processing via specially crafted emails</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-c35r-vv88-685j</link>
+      <description>CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N) · CWE-400, CWE-674
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+- other/Zammad = 7.3.0 (patched: 7.3.1)
+
+---
+
+Zammad did not limit the structural complexity of incoming emails. A specially crafted email of a few hundred kilobytes, well below the configured maximum email size, could make the processing of that email fail in a way that was not handled.
+
+No authentication was required: sending the email to any address monitored by a Zammad email channel was sufficient. In the default configuration, the email then remained in the mailbox and was retried on every fetch, so all emails received after it were no longer processed until an administrator removed it from the mailbox manually. The channel was not shown as failing. Related, slightly smaller emails could each occupy email processing for up to three minutes and around two gigabytes of memory.
+
+No data could be read or modified.</description>
+      <guid isPermaLink="false">GHSA-c35r-vv88-685j</guid>
+      <category>HIGH</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:20 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] zammad/zammad — OAuth app client secret exposed to channel administrators by app verification</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-825g-fp4p-9rf5</link>
+      <description>CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-522
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+- other/Zammad = 7.3.0 (patched: 7.3.1)
+
+---
+
+The verification of OAuth app credentials for the Google, Microsoft 365, Microsoft Graph and Facebook channels returned the stored app configuration in its response, including the client secret in clear text. Elsewhere in the admin interface this secret is masked.&#13;
+&#13;
+A user with only the channel administration permission for one of these providers could have read the client secret of the OAuth app configured for that provider. No other permissions and no interaction by another user were required.&#13;
+&#13;
+With the secret, the OAuth app could have been used outside Zammad under the organization's identity at the identity provider. Ticket data and user accounts were not exposed directly. Installations without a configured OAuth app for these channels were not affected.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-825g-fp4p-9rf5</guid>
+      <category>MEDIUM</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:19 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] zammad/zammad — Customers could change agent-only and system-managed ticket fields via the REST API</title>
+      <link>https://github.com/zammad/zammad/security/advisories/GHSA-58gc-x37j-xv3x</link>
+      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-915
+
+Affected:
+- other/Zammad &lt;= 7.2.3 (patched: 7.2.4)
+- other/Zammad = 7.3.0 (patched: 7.3.1)
+
+---
+
+Zammad's REST API for updating tickets did not restrict which ticket fields a customer could change. A customer with access to a ticket — their own, or one shared with them through their organization — could change fields that are reserved for agents or maintained by the system, such as the priority, the pending time, the accounted time, the SLA and contact timestamps, and the internal ticket statistics.&#13;
+&#13;
+No data was disclosed, and the customer could not change who the ticket belonged to, its group or its owner. However, the altered values could distort SLA escalation and reporting, the accounted time shown to agents, and the order in which agents worked on tickets.&#13;
+&#13;
+Exploitation required an authenticated customer account. In the default configuration, anyone could register such an account without involvement of an administrator. Only installations that had disabled self-registration and had no customer accounts were not affected.</description>
+      <guid isPermaLink="false">GHSA-58gc-x37j-xv3x</guid>
+      <category>MEDIUM</category>
+      <category>zammad/zammad</category>
+      <pubDate>Wed, 02 Dec 2026 06:06:18 +0000</pubDate>
+    </item>
     <item>
       <title>[MEDIUM] open-webui/open-webui — Attacker-chosen notes and prompts created in a signed-in user's account via a crafted link (CVE-2026-140117)</title>
       <link>https://github.com/open-webui/open-webui/security/advisories/GHSA-vmv4-587g-282m</link>
@@ -2968,243 +3114,6 @@ Discovered and responsibly disclosed by Ben Bidner.</description>
       <category>MEDIUM</category>
       <category>WordPress/wordpress-develop</category>
       <pubDate>Thu, 29 Oct 2026 19:02:55 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — A hardening fix for unsafe preg_replace() replacements in the Image and Playlist blocks</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-2p22-wv7j-cvfv</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-
----
-
-The Image and Playlist blocks built markup with `preg_replace()` using replacement strings that include block attributes, so backreferences such as `$1` in those values were expanded into the output. The blocks now use `preg_replace_callback()`.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 6.4.&#13;
-&#13;
-Discovered and responsibly disclosed by Ben Bidner of the WordPress Security Team.</description>
-      <guid isPermaLink="false">GHSA-2p22-wv7j-cvfv</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:02:35 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] WordPress/wordpress-develop — Contributor+ stored cross-site scripting (XSS) and denial of service issues in Interactivity API bindings</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-83c2-c4pc-wmp3</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-
----
-
-Several Interactivity API binding issues let a user with the Contributor role or above store cross-site scripting or a denial of service in post content: inherited property lookups that reach `innerHTML`, `__proto__` as a directive name, bindings to internal props or inherited methods, and `data-wp-style` writing into any resolved object.&#13;
-&#13;
-WordPress 7.1.4 has been released containing fixes for these vulnerabilities, and as a courtesy to users on older branches the fixes have been backported to all branches back to 6.4.&#13;
-&#13;
-Discovered and responsibly disclosed by rekter0, Marcel Karlsson (whoismarcel), Jon Surrell and Alex Concha of the WordPress Security Team.</description>
-      <guid isPermaLink="false">GHSA-83c2-c4pc-wmp3</guid>
-      <category>HIGH</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:00:39 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] composer/composer — Inline repository HTTP headers, such as API tokens, are written into composer.lock</title>
-      <link>https://github.com/composer/composer/security/advisories/GHSA-fm2w-xgf2-f9fh</link>
-      <description>CVSS 5.3 (CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N) · CWE-200
-
-Affected:
-- composer/composer/composer &gt;= 2.3.0, &lt; 2.11.0 (patched: 2.11.0)
-- composer/composer/composer &gt;= 1.0, &lt; 2.2.31 (patched: 2.2.31)
-
----
-
-## Summary
-
-When a Composer repository is configured with inline HTTP headers (the `options.http.header` setting of a `composer` type repository), Composer copied those headers into `composer.lock` for every package downloaded from that repository. Such headers usually carry an API token or another credential, and `composer.lock` is usually committed to version control, so the credential could end up stored in places it was never meant to be.
-
-This is an information disclosure issue. It cannot be triggered by a malicious package or a remote party. Whether a credential was actually exposed depends on who can read the lock file.
-
-## Am I affected?
-
-You are exposed if all of the following are true:
-
-- You use a `composer` type repository with `options.http.header` set (the "inline custom headers" authentication method).
-- That repository is defined outside the project's `composer.json`, typically in your global `config.json` (for example via `composer config --global`), so the project itself does not otherwise contain the credential.
-- Package archives are downloaded from under that repository's URL, which is common for private Composer repositories.
-- The generated `composer.lock` is shared with people or systems that should not have the credential, for example by committing it to a repository, publishing it as a build artifact or attaching it to a bug report.
-
-If the inline header is defined in the project's `composer.json`, it is also copied into `composer.lock`, but the credential is already in the committed `composer.json`, so the lock file adds no new exposure.
-
-You are **not** affected if your credentials are stored in `auth.json` or the `COMPOSER_AUTH` environment variable (`http-basic`, `bearer`, `custom-headers`, `github-oauth` and similar). Those were never written to `composer.lock`.
-
-The most likely way to be affected: a developer machine or CI worker has a private repository with a token header in its global `config.json`, runs `composer update`, and the resulting `composer.lock` is committed.
-
-## Patched versions
-
-Composer no longer writes repository HTTP headers into `composer.lock`. When installing from a lock file, headers are taken from the currently configured repositories instead, so header based authentication keeps working.
-
-Fixed in Composer 2.11.0 and 2.2.31 (LTS).
-
-Existing lock files keep any headers they already contain until they are rewritten. After upgrading, run `composer update --lock` (or any update) to rewrite the lock file without them.
-
-## Workarounds
-
-Upgrading is the fix. Until you can upgrade:
-
-- If your repository supports it, store the credential in `auth.json` instead of an inline header, for example as `bearer`, `http-basic`, or `custom-headers` on Composer versions that support it.
-- Check `composer.lock` for `header` entries under `transport-options` before committing or sharing it.
-
-## If you may have been affected
-
-Search your repositories' history for `composer.lock` files containing `header` entries under `transport-options`. If a credential appears in a lock file that was shared, revoke and rotate it. Removing it from the latest commit does not remove it from the history.
-</description>
-      <guid isPermaLink="false">GHSA-fm2w-xgf2-f9fh</guid>
-      <category>MEDIUM</category>
-      <category>composer/composer</category>
-      <pubDate>Thu, 29 Oct 2026 09:29:54 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] composer/composer — Package names in vendor/composer/installed.json can escape the vendor directory during install and reinstall</title>
-      <link>https://github.com/composer/composer/security/advisories/GHSA-c968-33g3-wh7p</link>
-      <description>CVSS 7.1 (CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:H) · CWE-22
-
-Affected:
-- composer/composer/composer &gt;= 2.3.0, &lt; 2.11.0 (patched: 2.11.0)
-- composer/composer/composer &gt;= 1.0, &lt; 2.2.31 (patched: 2.2.31)
-
----
-
-## Summary&#13;
-&#13;
-Composer did not validate the package names recorded in `vendor/composer/installed.json`. A crafted entry whose name contains `..` path segments made Composer delete a directory outside of `vendor/` during `composer install`, and on `composer reinstall` also write the package's files there. Malicious names in `composer.lock` and in repository metadata were already rejected; only the locally recorded package list was trusted.&#13;
-&#13;
-This is arbitrary file deletion and file write with the privileges of the user running Composer. It is not exploitable remotely and cannot be triggered by publishing a package: the attacker has to be able to write to `vendor/composer/installed.json` on the machine running Composer.&#13;
-&#13;
-## Am I affected?&#13;
-&#13;
-You can only be exposed to this if the vendor directory (specifically `vendor/composer/installed.json`) was not produced by a trusted Composer run on this machine. For example it was restored from a shared or untrusted CI cache, copied in from another container build stage or artifact, or is writable by a lower-trust step of your build.&#13;
-&#13;
-You are not affected if your `vendor/` directory is only ever created and modified by Composer runs you trust, which is the case for most local development setups.&#13;
-&#13;
-The most realistic scenario is a CI pipeline that restores `vendor/` from a cache that untrusted jobs (for example pull requests from forks) can also write to.&#13;
-&#13;
-## Patched versions&#13;
-&#13;
-Composer now validates locally installed packages the same way it validates resolved and locked packages, and aborts before performing any operation if an invalid package is found.&#13;
-&#13;
-Fixed in Composer 2.11.0 and 2.2.31 (LTS).&#13;
-</description>
-      <guid isPermaLink="false">GHSA-c968-33g3-wh7p</guid>
-      <category>HIGH</category>
-      <category>composer/composer</category>
-      <pubDate>Thu, 29 Oct 2026 09:29:51 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] icinga/icinga2 — /v1/objects: supposedly inaccessible related objects can be accessed in filter expressions</title>
-      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-2hhr-ccxm-x85p</link>
-      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-200
-
-Affected:
-- Icinga 2 &lt;= v2.16.5, &lt;= v2.15.6 (patched: v2.16.6, v2.15.7)
-
----
-
-### Impact&#13;
-&#13;
-Authenticated API users with access to the `/v1/objects` API endpoint may, under certain conditions, access objects in filter expressions they are not otherwise permitted to access. The access is limited to objects related to objects the user is allowed to access, so for example, if an API user is granted only the `objects/query/Service` permission, they cannot retrieve information about other object types from the API. However, their filter expressions are executed in a scope that may have contained references to objects not accessible otherwise. This only grants access to related objects like the `Host` the `Service` belongs to or its `CheckCommand`, not arbitrary objects.&#13;
-&#13;
-### Patches&#13;
-&#13;
-The following versions of Icinga 2 include fixes for this vulnerability: v2.16.6, v2.15.7.&#13;
-&#13;
-### Workarounds&#13;
-&#13;
-This issue can only be mitigated by stopping malicious users from using filter expressions in `/v1/objects`, either by disabling access for untrusted `ApiUser` objects or by limiting their access by [enabling enforcement of the recently added `filter-expression`](https://icinga.com/docs/icinga-2/latest/doc/16-upgrading-icinga-2/#new-filter-expression-permission) permission and not granting it to untrusted `ApiUser` objects.&#13;
-&#13;
-### References&#13;
-&#13;
-* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-6-and-icinga-web-v2-14-1/)&#13;
-* [PR with the patch](https://github.com/Icinga/icinga2/pull/11146)</description>
-      <guid isPermaLink="false">GHSA-2hhr-ccxm-x85p</guid>
-      <category>MEDIUM</category>
-      <category>icinga/icinga2</category>
-      <pubDate>Wed, 28 Oct 2026 11:54:12 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] icinga/icinga2 — ASLR bypass via addresses from API call exception stack trace</title>
-      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-vwj4-g6h6-65gj</link>
-      <description>Affected:
-- Icinga 2 &gt;=v2.4, &lt;=v2.16.5, &lt;=v2.15.6 (patched: v2.16.6, v2.15.7)
-
----
-
-### Impact&#13;
-&#13;
-Many API error responses contain stack traces and other information when the request is made with the `verbose` parameter, which contain address information that may be used to bypass or weaken ASLR.&#13;
-&#13;
-This is not exploitable on its own but requires additional exploits to make use of the information gained through exploiting this weakness.&#13;
-&#13;
-### Patches&#13;
-&#13;
-The following versions of Icinga 2 include fixes for this vulnerability: v2.16.6, v2.15.7.&#13;
-&#13;
-### Workarounds&#13;
-&#13;
-Disable access for potentially compromised `ApiUser` objects.&#13;
-&#13;
-### References&#13;
-&#13;
-* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-6-and-icinga-web-v2-14-1/)&#13;
-* [PR with the patch](https://github.com/Icinga/icinga2/pull/11145)</description>
-      <guid isPermaLink="false">GHSA-vwj4-g6h6-65gj</guid>
-      <category>LOW</category>
-      <category>icinga/icinga2</category>
-      <pubDate>Wed, 28 Oct 2026 11:53:59 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] icinga/icinga2 — Multiple instances of log injections</title>
-      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-hhxh-8qx6-pxc3</link>
-      <description>CVSS 5.3 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N) · CWE-117
-
-Affected:
-- Icinga 2 &lt;= v2.16.5, &lt;= v2.15.6 (patched: v2.16.6, v2.15.7)
-
----
-
-### Impact&#13;
-&#13;
-There are multiple instances in Icinga 2 where values inserted into log messages are not properly sanitized, allowing an attacker to falsify logs. This mostly affects `FileLogger` and `CompatLogger`, but other loggers could be affected as well, depending on how downstream systems processing the log messages are configured. The injections can originate from values like certificate common names, command outputs, user comments, HTTP responses, and JSON-RPC inputs, some of which can be influenced by an unauthenticated attacker.&#13;
-&#13;
-### Patches&#13;
-&#13;
-The following versions of Icinga 2 include fixes for this vulnerability: v2.16.6, v2.15.7.&#13;
-&#13;
-The fixes are twofold: For the aforementioned values, explicit quoting and escaping of the values inserted is added. As a second line of defense, all log messages now undergo some basic sanitization escaping ASCII control characters and indenting all but the first line of multi-line messages, so that lines are clearly marked as a continuation of the previous line.&#13;
-&#13;
-### Workarounds&#13;
-&#13;
-Logging using a method that is able to handle multi-line messages natively (like for example systemd journald via [`JournaldLogger`](https://icinga.com/docs/icinga-2/latest/doc/09-object-types/#journaldlogger) prevents the injection of full log lines.&#13;
-&#13;
-### References&#13;
-&#13;
-* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-6-and-icinga-web-v2-14-1/)&#13;
-* [PR with the patch](https://github.com/Icinga/icinga2/pull/11147)</description>
-      <guid isPermaLink="false">GHSA-hhxh-8qx6-pxc3</guid>
-      <category>MEDIUM</category>
-      <category>icinga/icinga2</category>
-      <pubDate>Wed, 28 Oct 2026 11:53:46 +0000</pubDate>
     </item>
   </channel>
 </rss>
