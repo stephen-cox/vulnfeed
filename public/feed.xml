@@ -7,7 +7,105 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Sat, 05 Dec 2026 12:54:02 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 12:51:11 +0000</lastBuildDate>
+    <item>
+      <title>[HIGH] espocrm/espocrm — Auth delay DoS in opt-in username failed attempts limitation mechanism</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-qj87-75fr-jxvq</link>
+      <description>CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) · CWE-400
+
+Affected:
+- EspoCRM &gt;= 9.3.0 &lt;= 10.0.11 (patched: 10.0.12)
+
+---
+
+### Summary&#13;
+&#13;
+An unauthenticated denial-of-service (DoS) vulnerability exists in the opt-in username failed-attempts limitation mechanism due to a sleep calculation bug that can block PHP-FPM workers for long periods instead of intended 2 seconds.&#13;
+&#13;
+Preconditions: Exploitation requires `authUsernameFailedAttemptsLimitEnabled`to be set to true. This is an opt-in setting that is off by default and can only be enabled manually in config. Installations running the default configuration are not exploitable.&#13;
+&#13;
+### Credits&#13;
+&#13;
+Selim Ozcan&#13;
+</description>
+      <guid isPermaLink="false">GHSA-qj87-75fr-jxvq</guid>
+      <category>HIGH</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Sat, 05 Dec 2026 15:32:02 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Field-level ACL bypass in Opportunity `emailAddressList`: leaks a restricted `Account.emailAddress`</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-fhrf-3j8m-h2r4</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-200, CWE-863
+
+Affected:
+- EspoCRM &lt;= 10.0.11 (patched: 10.0.12)
+
+---
+
+### Summary&#13;
+&#13;
+EspoCRM Roles support field-level read restrictions (e.g. `Account.emailAddress` set to "No Access" while the Account record stays readable). Several hand-built "get email address list" helpers bypass the normal `prepareEntityForOutput` field filter and must enforce the restriction explicitly via `Acl::checkField(...)`. EspoCRM has issued CVEs for exactly this class — GHSA-2cr7-9g4f-8723 / CVE-2026-109958 (address-book search) and GHSA-hpgx-8qg3-5w7v (meeting attendees) — and the fix added `checkField` to those paths and to the Case service's `getAccountEmailAddress`.&#13;
+&#13;
+The Opportunity service's `getAccountEmailAddress` was overlooked. It checks only `checkEntity($account)` (record-level read) and returns the Account's email with NO `checkField(Account, 'emailAddress')` — even though the structurally identical Case method does (at :139), and Opportunity's own Contact branch guards `checkField(Contact, 'emailAddress')` (at :143). A non-admin user with Opportunity + Account read scope but field-restricted on `Account.emailAddress` can read any readable Account's primary email via `GET /api/v1/Opportunity/action/emailAddressList?id=&lt;id&gt;`.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-fhrf-3j8m-h2r4</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Sat, 05 Dec 2026 15:25:59 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Authenticated resource exhaustion through unbounded remote image download</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-4f38-rp92-vw4c</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L) · CWE-400
+
+Affected:
+- EspoCRM &lt;= 10.0.11 (patched: 10.0.12)
+
+---
+
+## Summary&#13;
+&#13;
+An authenticated user who has access to an attachment field can make the server download an image from a URL with no size or time limit. The attachment size limit is only checked after the whole response is in memory. A large or slow response can use up PHP memory and workers, and repeated requests can make the service unavailable.&#13;
+&#13;
+## Note from vendor&#13;
+&#13;
+This bug technically does not introduce any substantial new worker exhaustion capability compared to what users can already achieve by uploading files. It should rather be treated as a regular bug than as a security vulnerability.&#13;
+&#13;
+Publishing this advisory doesn't mean that similar bugs will be treated as security vulnerabilities in the future.&#13;
+&#13;
+## Credits&#13;
+&#13;
+Researcher: Liam Giannini, Webcracy Security Research, webcracy.ch.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-4f38-rp92-vw4c</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Sat, 05 Dec 2026 15:24:56 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Path traversal via language preference value allows authenticated user to read arbitrary JSON files</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-7f5r-rc5h-9958</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-22
+
+Affected:
+- EspoCRM &lt;= 10.0.11 (patched: 10.0.12)
+
+---
+
+### Note&#13;
+&#13;
+As EspoCRM does not use JSON files to store any sensitive data, the impact in low.&#13;
+&#13;
+### Summary&#13;
+&#13;
+Any authenticated user, including the lowest-privilege regular role, can set their own language preference to a traversal string. On the next `GET /api/v1/I18n`, the server walks out of the translations directory and recursively reads every *.json file under whatever directory the attacker pointed at, returning the contents in the response body.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-7f5r-rc5h-9958</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Sat, 05 Dec 2026 15:20:06 +0000</pubDate>
+    </item>
     <item>
       <title>[CRITICAL] zammad/zammad — Case conversion and regular expression vulnerabilities in bundled Ruby</title>
       <link>https://github.com/zammad/zammad/security/advisories/GHSA-w3cx-rmmc-mvqv</link>
@@ -3000,120 +3098,6 @@ Discovered and responsibly disclosed by Anthropic.</description>
       <category>LOW</category>
       <category>WordPress/wordpress-develop</category>
       <pubDate>Thu, 29 Oct 2026 19:08:09 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — A Contributor+ stored cross-site scripting (XSS) issue in Customizer selective refresh</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-9vrg-x932-q57q</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-- other/WordPress 5.8.0 - 5.8.18 (patched: 5.8.19)
-- other/WordPress 5.7.0 - 5.7.20 (patched: 5.7.21)
-- other/WordPress 5.6.0 - 5.6.22 (patched: 5.6.23)
-- other/WordPress 5.5.0 - 5.5.23 (patched: 5.5.24)
-- other/WordPress 5.4.0 - 5.4.24 (patched: 5.4.25)
-- other/WordPress 5.3.0 - 5.3.26 (patched: 5.3.27)
-- other/WordPress 5.2.0 - 5.2.29 (patched: 5.2.30)
-- other/WordPress 5.1.0 - 5.1.27 (patched: 5.1.28)
-- other/WordPress 5.0.0 - 5.0.30 (patched: 5.0.31)
-
----
-
-A user with the Contributor role or above can store markup in post content that Customizer selective refresh treats as HTML, which runs a script in an Administrator's Customizer preview.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 5.0.&#13;
-&#13;
-Discovered and responsibly disclosed by [Rafie Muhammad](https://www.linkedin.com/in/rafiemuhammad/) (Awesome Motive, Inc.)</description>
-      <guid isPermaLink="false">GHSA-9vrg-x932-q57q</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:05:06 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — A Contributor+ stored cross-site scripting (XSS) issue in the labels of the Comments Pagination and Post Navigation Link blocks</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-j255-3x8q-7q7g</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-
----
-
-The Comments Pagination Next, Comments Pagination Previous and Post Navigation Link blocks output their label without escaping, so a user with the Contributor role or above can store script in post content.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 5.9.&#13;
-&#13;
-Discovered and responsibly disclosed by Alex Concha of the WordPress Security Team.</description>
-      <guid isPermaLink="false">GHSA-j255-3x8q-7q7g</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:03:53 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — An issue allowing post content to shadow Script Module data with a matching element ID</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-wjwj-p342-9fq7</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-
----
-
-Post content can include an element whose ID matches a Script Module's data script, so a post author can replace the data that the module reads.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 6.6.&#13;
-&#13;
-Discovered and responsibly disclosed by Weston Ruter.</description>
-      <guid isPermaLink="false">GHSA-wjwj-p342-9fq7</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:03:31 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — A cross-site scripting (XSS) issue in the Categories block via format string injection</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7q86-3j97-744j</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-
----
-
-The Categories block passes a user-controlled string to `sprintf()` as its format string, which allows cross-site scripting.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 6.7.&#13;
-&#13;
-Discovered and responsibly disclosed by Ben Bidner.</description>
-      <guid isPermaLink="false">GHSA-7q86-3j97-744j</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:02:55 +0000</pubDate>
     </item>
   </channel>
 </rss>
