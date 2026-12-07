@@ -23,6 +23,7 @@ feeds:
       - taigaio/taiga-back
       - taigaio/taiga-events
       - taigaio/taiga-front
+      - traefik/traefik
       - WordPress/wordpress-develop
       - zammad/zammad
 
