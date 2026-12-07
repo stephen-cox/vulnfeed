@@ -7,7 +7,132 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Sun, 06 Dec 2026 12:51:11 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 14:38:05 +0000</lastBuildDate>
+    <item>
+      <title>[MEDIUM] icinga/icinga2 — Metric injection in GraphiteWriter and OpenTsdbWriter via unsanitized control characters</title>
+      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-xwp6-h9vj-8wjr</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N) · CWE-117
+
+Affected:
+- icinga2 &lt;= 2.16.6, &lt;= 2.15.7 (patched: 2.16.7, 2.15.8)
+
+---
+
+### Impact&#13;
+&#13;
+`GraphiteWriter` and `OpenTsdbWriter` did not remove control characters, most importantly newlines, from the metric names, tags and perfdata labels they send. Both writers use line-based plaintext protocols. A newline in any of these values ends the current metric line, and the rest of the value is read as a new metric. This lets an attacker inject arbitrary data points into Graphite or OpenTSDB. They can overwrite or forge metrics of arbitrary hosts and services, with arbitrary timestamps, which can for example hide real failures in dashboards or alerting based on this data.&#13;
+&#13;
+The injected values can come from:&#13;
+&#13;
+* Performance data labels. Check results submitted through the `/v1/actions/process-check-result` API endpoint are stored without splitting their performance data into lines, unlike plugin output from active checks. So an API user with the `actions/process-check-result` permission for any single host or service can inject metrics for any other host or service.&#13;
+* Macros used in `GraphiteWriter`'s `host_name_template`/`service_name_template` or in `OpenTsdbWriter`'s `host_template`/`service_template`, if these hold attacker-controlled values.&#13;
+&#13;
+For `OpenTsdbWriter`, the metric name set in `host_template`/`service_template` was not escaped at all before. Also, `=` was not escaped in tag keys and values, which could produce malformed tags.&#13;
+&#13;
+This only affects setups where `GraphiteWriter` or `OpenTsdbWriter` is enabled.&#13;
+&#13;
+### Patches&#13;
+&#13;
+The following versions of Icinga 2 include fixes for this vulnerability: v2.16.7, v2.15.8.&#13;
+&#13;
+Both writers now replace all ASCII control characters with `_` in every part of each metric line they send, after macro resolution. `OpenTsdbWriter` also replaces `=` with `_` in metric names, tag keys and tag values. The documentation for the [Graphite schema](https://icinga.com/docs/icinga-2/latest/doc/14-features/#graphite-carbon-cache-writer-schema) and [OpenTSDB](https://icinga.com/docs/icinga-2/latest/doc/14-features/#opentsdb-writer) has been updated to list the new escaped characters.&#13;
+&#13;
+### Workarounds&#13;
+&#13;
+Remove the `actions/process-check-result` permission (and `actions/*`) from untrusted `ApiUser` objects, and do not use macros that may contain attacker-controlled values in the metric templates of `GraphiteWriter` and `OpenTsdbWriter`. Otherwise, the issue can only be avoided by disabling the affected features.&#13;
+&#13;
+### References&#13;
+&#13;
+* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-7-and-v2-15-8/)&#13;
+* [PR with the patch](https://github.com/Icinga/icinga2/pull/11206)&#13;
+&#13;
+### Acknowledgements&#13;
+&#13;
+This issue was reported by @wyx98765.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-xwp6-h9vj-8wjr</guid>
+      <category>MEDIUM</category>
+      <category>icinga/icinga2</category>
+      <pubDate>Mon, 07 Dec 2026 09:26:03 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] icinga/icinga2 — The default email notification scripts may allow command injection from the recipient address</title>
+      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-54v5-79x5-5j8j</link>
+      <description>CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:N)
+
+Affected:
+- icinga2 &lt;= 2.16.6, &lt;= 2.15.7 (patched: 2.16.7, 2.15.8)
+
+---
+
+### Summary&#13;
+&#13;
+The default `mail-host-notification.sh` and `mail-service-notification.sh` notification scripts shipped with Icinga 2 did not sufficiently validate the argument for the recipient address, allowing an attacker to pass special recipient addresses to the `mail` binary on the system. The exact impact depends on the implementation of the `mail` binary used on the specific system, in the case of GNU mailutils, emails can be delivered to a shell command (using the `|command` syntax), hence allowing to inject commands. This is closely related to https://github.com/Icinga/icinga2/security/advisories/GHSA-chm5-8fg3-g6fw which fixed a very similar issue but focused only on command line arguments, not the recipient address itself.&#13;
+&#13;
+In order to exploit this, an attacker needs to be able to specify the email address of a User object in the Icinga 2 config, for example because they have access to an ApiUser with the objects/modify/User permission. In that case, they can provide recipients that are not treated as email addresses by `mail`, but trigger other functionality instead.&#13;
+&#13;
+### Patches&#13;
+&#13;
+The following versions of Icinga 2 include fixes for this vulnerability:  v2.16.7, v2.15.8.&#13;
+&#13;
+**Important:** As the vulnerable script is located in `/etc/icinga2/scripts`, it is treated as a configuration files by package managers and may not be updated automatically if it was modified locally. After upgrading, please verify the fix has been applied (see Workarounds section below) and there are no `*.rpmnew` or `*.dpkg-dist` files in that directory, indicating a newer upstream version.&#13;
+&#13;
+### Workarounds&#13;
+&#13;
+The vulnerability exists in scripts shipped in the default configuration in `/etc/icinga2/scripts`, so the fix for this issue can be applied locally without having to upgrade the Icinga 2 packages. To do so, apply the changes from https://github.com/Icinga/icinga2/pull/11204 to the files `mail-host-notification.sh` and `mail-service-notification.sh` in that directory.&#13;
+&#13;
+### References&#13;
+&#13;
+* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-7-and-v2-15-8/)&#13;
+* [PR with the patch](https://github.com/Icinga/icinga2/pull/11204)&#13;
+&#13;
+### Acknowledgements&#13;
+&#13;
+This issue was reported by @GSN-Ligma.</description>
+      <guid isPermaLink="false">GHSA-54v5-79x5-5j8j</guid>
+      <category>MEDIUM</category>
+      <category>icinga/icinga2</category>
+      <pubDate>Mon, 07 Dec 2026 09:25:48 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] icinga/icinga2 — /v1/objects: `meta=used_by` discloses names of objects the API user is not permitted to query</title>
+      <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-9w4q-6jhp-jx83</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N)
+
+Affected:
+- icinga2 &lt;= 2.16.6, &lt;= 2.15.7 (patched: 2.16.7, 2.15.8)
+
+---
+
+### Impact&#13;
+&#13;
+Authenticated API users with access to the `/v1/objects` API endpoint can learn the names and types of config objects they are not permitted to query. When requesting `meta=used_by`, the response lists all objects that reference each returned object, for example the `Service` and `Notification` objects of a `Host`, without checking the API user's `objects/query/&lt;type&gt;` permissions for them. This affects both object types the user has no query permission for at all and objects that are excluded by the `filter` of an `objects/query/&lt;type&gt;` permission.&#13;
+&#13;
+Only the type and full name of the referencing objects are disclosed, not their attributes. As object names often contain host and service names, this can still reveal information about parts of the monitoring environment the user is not supposed to see.&#13;
+&#13;
+### Patches&#13;
+&#13;
+The following versions of Icinga 2 include fixes for this vulnerability: v2.16.7, v2.15.8.&#13;
+&#13;
+With the fix, `used_by` only lists objects the API user is permitted to query, applying the same permissions and filters as a direct query for these objects. As a result, `used_by` may now be incomplete for restricted API users.&#13;
+&#13;
+### Workarounds&#13;
+&#13;
+`meta=used_by` cannot be disabled separately. The issue only affects `ApiUser` objects whose query permissions are restricted to certain object types or by filters, so it can only be mitigated by removing all `objects/query/*` permissions from such users if the disclosed object names are considered sensitive.&#13;
+&#13;
+### References&#13;
+&#13;
+* [Release Announcement](https://icinga.com/blog/icinga-2-v2-16-7-and-v2-15-8/)&#13;
+* [PR with the patch](https://github.com/Icinga/icinga2/pull/11205)&#13;
+&#13;
+### Acknowledgements&#13;
+&#13;
+This issue was reported independently by both @dpfkdlemtp and @sharma19d.</description>
+      <guid isPermaLink="false">GHSA-9w4q-6jhp-jx83</guid>
+      <category>MEDIUM</category>
+      <category>icinga/icinga2</category>
+      <pubDate>Mon, 07 Dec 2026 09:25:34 +0000</pubDate>
+    </item>
     <item>
       <title>[HIGH] espocrm/espocrm — Auth delay DoS in opt-in username failed attempts limitation mechanism</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-qj87-75fr-jxvq</link>
@@ -765,6 +890,99 @@ Field-level ACL is not fully applied against Attachment-Multiple fields when dup
       <category>MEDIUM</category>
       <category>espocrm/espocrm</category>
       <pubDate>Tue, 24 Nov 2026 09:18:54 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] traefik/traefik — Trailing-dot hosts evade TLS-option conflict detection</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-9657-c2gv-wjpj</link>
+      <description>CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N)
+
+Affected:
+- go/github.com/traefik/traefik/v2 &gt;= v2.0.0, &lt;= v2.11.63 (patched: v2.11.64)
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.19 (patched: v3.7.20)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.3 (patched: v3.8.0)
+
+---
+
+## Summary
+
+There is a medium severity vulnerability in Traefik's TLS options conflict detection. The `Host` and `HostSNI` matchers treat a host name with a trailing dot (`example.com.`) and the same name without it as the same host, but the conflict detection does not. A router whose rule spells a host with a trailing dot can therefore serve a host that another router protects with client-certificate TLS options, without the conflict being detected and without the routers being put in error when `core.strictTLSOptions` is enabled. Anyone who can define a router, such as a tenant of a shared Traefik instance, can bypass the client-certificate authentication of a protected host. This is a gap in the fix of GHSA-j994-9gqj-9hwq, GHSA-g55h-rg46-x9c5 and GHSA-2272-4vv8-65ww.
+
+Traefik v1 is not affected: TLS options were introduced in v2.0.0. The v3.0 to v3.6 lines are end of life and will not receive a patch; the remedy is upgrading to a patched v2.11, v3.7 or v3.8 release.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v2.11.64
+- https://github.com/traefik/traefik/releases/tag/v3.7.20
+- https://github.com/traefik/traefik/releases/tag/v3.8.0
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+</description>
+      <guid isPermaLink="false">GHSA-9657-c2gv-wjpj</guid>
+      <category>MEDIUM</category>
+      <category>traefik/traefik</category>
+      <pubDate>Tue, 24 Nov 2026 08:47:24 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] traefik/traefik — Provider credentials exposed in debug logs, support dumps and anonymous usage statistics</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-42x2-976f-ph52</link>
+      <description>CVSS 5.6 (CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-532
+
+Affected:
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.19 (patched: v3.7.20)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.3 (patched: v3.8.0)
+
+---
+
+## Summary
+
+There is a medium-severity vulnerability in Traefik's static configuration redaction. The Docker and Swarm provider `password`, the Knative provider `token`, and the HTTP provider `headers` options are not redacted when the static configuration is logged at the `DEBUG` level. The HTTP provider `headers` are also included in the support dump archive and in the anonymous usage statistics. Anyone who can read the Traefik logs, a support dump, or the usage statistics obtains the Docker API password, the Kubernetes bearer token, or the credentials sent to the HTTP configuration endpoint.
+
+Traefik v2 is not affected: the HTTP provider `headers`, the Docker and Swarm `password` and the Knative provider were introduced in v3. The v3.0 to v3.6 lines are end of life and will not receive a patch; the remedy is upgrading to a patched v3.7 or v3.8 release.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v3.7.20
+- https://github.com/traefik/traefik/releases/tag/v3.8.0
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+</description>
+      <guid isPermaLink="false">GHSA-42x2-976f-ph52</guid>
+      <category>MEDIUM</category>
+      <category>traefik/traefik</category>
+      <pubDate>Tue, 24 Nov 2026 08:47:23 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — Unauthenticated memory exhaustion: the Compress middleware's Brotli writer holds megabytes per response in flight, unbounded (the Brotli counterpart of GHSA-x5pf-cqh3-2gv8)</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-3rh5-223h-cpwr</link>
+      <description>Affected:
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.19 (patched: v3.7.20)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.3 (patched: v3.8.0)
+
+---
+
+## Summary
+
+There is a high severity vulnerability in Traefik's Compress middleware. Brotli compression, which is enabled by default and selected by any client sending `Accept-Encoding: br`, keeps several megabytes of writer state per response until the response is fully written, and this state grows with the response size. An unauthenticated attacker can keep many compressed responses in flight, for example over a single HTTP/2 connection, and exhaust the memory of the Traefik process, denying service to every route. This is the Brotli counterpart of GHSA-x5pf-cqh3-2gv8, which fixed the same issue for zstd.
+
+Traefik v2 is not affected: it does not support Brotli compression. Traefik v3.0 to v3.6 are affected and will not receive a patch; users on these versions should upgrade to a patched v3.7 or v3.8 release.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v3.7.20
+- https://github.com/traefik/traefik/releases/tag/v3.8.0
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+</description>
+      <guid isPermaLink="false">GHSA-3rh5-223h-cpwr</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Tue, 24 Nov 2026 08:47:21 +0000</pubDate>
     </item>
     <item>
       <title>[MEDIUM] argoproj/argo-cd — Secret masking is skipped when last-applied-configuration is not valid JSON (incomplete fix for CVE-2026-45737)</title>
@@ -1940,6 +2158,169 @@ Discovered and responsibly disclosed by CryptoFox.</description>
       <pubDate>Wed, 18 Nov 2026 23:48:52 +0000</pubDate>
     </item>
     <item>
+      <title>[HIGH] traefik/traefik — Unauthenticated memory-exhaustion DoS: the Compress middleware pins ~18 MiB of zstd encoder state per in-flight response</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-x5pf-cqh3-2gv8</link>
+      <description>CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N) · CWE-770
+
+Affected:
+- go/github.com/traefik/traefik/v3 &gt;= v3.1.0, &lt;= v3.7.17 (patched: v3.7.18)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.1 (patched: v3.8.0-rc.2)
+
+---
+
+## Summary
+
+There is a potential vulnerability in Traefik's Compress middleware. When `zstd` is one of the enabled encodings (the default), the middleware creates its zstd encoder with the library default options, which hold about 18 MiB of memory for each response until the response is fully written. An unauthenticated client that opens many concurrent requests and reads the responses slowly can make Traefik hold an unbounded amount of memory and crash. The patched versions bound the encoder memory to less than 1 MiB per response, with no change to the compressed output.
+
+Traefik v2 is not affected: zstd support in the Compress middleware was introduced in v3.1.0. The end-of-life v3 lines from v3.1 to v3.6 are affected and will not receive a patch. Upgrade to a patched version.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v3.7.18
+- https://github.com/traefik/traefik/releases/tag/v3.8.0-rc.2
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+
+
+</description>
+      <guid isPermaLink="false">GHSA-x5pf-cqh3-2gv8</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Thu, 12 Nov 2026 10:01:26 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] traefik/traefik — Unbounded BasicAuth password length gives ~1857x CPU amplification through MD5-crypt, pre-authentication</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-rr42-h8r2-f28g</link>
+      <description>CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N) · CWE-770
+
+Affected:
+- go/github.com/traefik/traefik/v2 &lt;= v2.11.61 (patched: v2.11.62)
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.17 (patched: v3.7.18)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.1 (patched: v3.8.0-rc.2)
+
+---
+
+## Summary&#13;
+&#13;
+There is a potential vulnerability in Traefik's BasicAuth middleware. The middleware does not limit the length of the password before it hashes it, and the MD5-crypt hash formats (`$apr1$`, `$1$`) take more CPU time as the password gets longer. An unauthenticated attacker can send requests with passwords up to the entry point `maxHeaderBytes` limit (1 MiB by default) and use a large amount of CPU on each request, which degrades the availability of Traefik. The patched versions reject passwords longer than 1024 bytes.&#13;
+&#13;
+## Patches&#13;
+&#13;
+- https://github.com/traefik/traefik/releases/tag/v2.11.62&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.7.18&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.8.0-rc.2&#13;
+&#13;
+## For more information&#13;
+&#13;
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).&#13;
+&#13;
+</description>
+      <guid isPermaLink="false">GHSA-rr42-h8r2-f28g</guid>
+      <category>MEDIUM</category>
+      <category>traefik/traefik</category>
+      <pubDate>Thu, 12 Nov 2026 10:01:25 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — Incomplete fix for GHSA-hrpp-p4fc-wwf8 allows ForwardAuth NTLM authentication bypass via Proxy-Authorization</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-p956-6gvv-mxqp</link>
+      <description>CVSS 7.0 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N) · CWE-287, CWE-863
+
+Affected:
+- go/github.com/traefik/traefik/v2 &lt;= v2.11.61 (patched: v2.11.62)
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.17 (patched: v3.7.18)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.1 (patched: v3.8.0-rc.2)
+
+---
+
+## Summary
+
+There is a high severity authentication vulnerability in Traefik's ForwardAuth middleware when the authentication server uses a connection-bound scheme such as NTLM or SPNEGO/Kerberos "Negotiate". The fix for GHSA-hrpp-p4fc-wwf8 sends the subrequests of a client that presents such a credential on a dedicated connection to the authentication server, but it only detects the credential in the `Authorization` header. ForwardAuth also forwards the `Proxy-Authorization` header, and a credential sent in that header still goes through the connection pool shared by every client. An unauthenticated client can then reuse an authentication-server connection already authenticated by another user, receive that user's identity through `authResponseHeaders`, and access the backend as that user. The patched versions apply the same isolation to `Proxy-Authorization`.
+
+Traefik v3.0 through v3.6 are end-of-life and are also affected; they will not receive a fix on their own line. As a workaround, set `authRequestHeaders` to a list that does not include `Proxy-Authorization`.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v2.11.62
+- https://github.com/traefik/traefik/releases/tag/v3.7.18
+- https://github.com/traefik/traefik/releases/tag/v3.8.0-rc.2
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+
+</description>
+      <guid isPermaLink="false">GHSA-p956-6gvv-mxqp</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Thu, 12 Nov 2026 10:01:24 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — sanitizePath does not remove path-parameter dot-segments (/..;x/), enabling path-based authorization bypass</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-cp28-5662-543f</link>
+      <description>CVSS 7.8 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:L/SA:N) · CWE-22, CWE-436
+
+Affected:
+- go/github.com/traefik/traefik/v2 &lt;= v2.11.61 (patched: v2.11.62)
+- go/github.com/traefik/traefik/v3 &gt;= v3.0.0, &lt;= v3.7.17 (patched: v3.7.18)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.1 (patched: v3.8.0-rc.2)
+
+---
+
+## Summary&#13;
+&#13;
+There is a vulnerability in Traefik's request path sanitization. The `sanitizePath` entry point option, enabled by default, resolves the `..` and `.` dot-segments and removes the duplicate slashes from the request path before routing, but it leaves a dot-segment carrying a path parameter, such as `/..;x/`, untouched. Traefik matches its routers and applies its middlewares on this unresolved path and forwards it unchanged. When a backend that strips path parameters (Servlet containers, Spring, ...) is shared between an unauthenticated router and a router protected by an authentication or authorization middleware, an unauthenticated attacker can send a single request such as `/public/..;x/admin` to reach the protected resources and bypass the middleware.&#13;
+&#13;
+Traefik v2.11.62, v3.7.18 and v3.8.0-rc.2 resolve the `..`, `.` and empty segments carrying path parameters before the dot-segment removal, when `sanitizePath` is enabled (the default). Traefik v3.0 to v3.6 are also affected; these lines are end of life and will not receive a patch, the remedy is to upgrade to a patched release.&#13;
+&#13;
+## Patches&#13;
+&#13;
+- https://github.com/traefik/traefik/releases/tag/v2.11.62&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.7.18&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.8.0-rc.2&#13;
+&#13;
+## For more information&#13;
+&#13;
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).&#13;
+</description>
+      <guid isPermaLink="false">GHSA-cp28-5662-543f</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Thu, 12 Nov 2026 10:01:23 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — ingress-nginx client certificate authentication (auth-tls-secret) verification bypass and Ssl-Client-* header spoofing on shared hosts</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-ccgh-9g52-6vwg</link>
+      <description>CVSS 7.0 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N) · CWE-290, CWE-295
+
+Affected:
+- go/github.com/traefik/traefik/v3 &gt;= v3.7.15, &lt;= v3.7.17 (patched: v3.7.18)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0-rc.1 (patched: v3.8.0-rc.2)
+
+---
+
+## Summary&#13;
+&#13;
+There is a high severity vulnerability in Traefik's Kubernetes Ingress NGINX provider when several Ingresses share a host configured for client certificate authentication with the `nginx.ingress.kubernetes.io/auth-tls-secret` annotation. Since v3.7.15 the client authentication applies to the whole host and the TLS handshake uses the settings of the first Ingress declaring it, but the `Ssl-Client-*` headers were still built from the annotations of each Ingress: an Ingress with `auth-tls-verify-client: on` sharing a host with an Ingress using `optional_no_ca` forwarded `Ssl-Client-Verify: SUCCESS`, together with the subject and issuer chosen by the client, for a certificate that was never verified, and an Ingress without its own `auth-tls-secret` or without `auth-tls-pass-certificate-to-upstream` had no middleware handling these headers, so the values sent by the client reached the backend. An unauthenticated remote client can therefore present a forged client identity to a backend that trusts the proxy's verification result. &#13;
+&#13;
+The issue was introduced in v3.7.15; earlier versions are not affected, and Traefik v2 is not affected since it does not include the Kubernetes Ingress NGINX provider.&#13;
+&#13;
+## Patches&#13;
+&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.7.18&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.8.0-rc.2&#13;
+&#13;
+## For more information&#13;
+&#13;
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).&#13;
+</description>
+      <guid isPermaLink="false">GHSA-ccgh-9g52-6vwg</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Thu, 12 Nov 2026 10:01:22 +0000</pubDate>
+    </item>
+    <item>
       <title>[MEDIUM] zammad/zammad — Organization list disclosure to customers without organization</title>
       <link>https://github.com/zammad/zammad/security/advisories/GHSA-wpj3-v2hg-8vf7</link>
       <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-639, CWE-863
@@ -2731,373 +3112,6 @@ An authenticated customer could therefore find out whether such internal content
       <category>MEDIUM</category>
       <category>zammad/zammad</category>
       <pubDate>Wed, 11 Nov 2026 06:22:56 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — AI-generated ticket field values could disclose protected system settings</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-2wx5-65pw-7h2w</link>
-      <description>CVSS 6.0 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-1336
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-When an AI agent that writes AI-generated text into ticket fields was enabled, such as the "Ticket Title Rewriter", a customer could craft the content of a ticket so that the generated value was processed as a template on the server. This could have caused protected system settings, such as the application secret and credentials stored for configured integrations and the AI provider, to be written into a ticket field the customer could read, for example the ticket title.
-
-The attack required an AI provider and such an AI agent to be configured by an administrator, and it depended on the language model following instructions embedded in the ticket content. Installations without AI agents were not affected.
-</description>
-      <guid isPermaLink="false">GHSA-2wx5-65pw-7h2w</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:55 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — GitLab API token stored in clear text in the HTTP log</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-2wf4-xw89-532h</link>
-      <description>CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-532
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Requests of the GitLab integration were recorded in the HTTP log with the GitLab API token in clear text, because the masking of sensitive values did not cover the way this integration sends its token.&#13;
-&#13;
-Users with permission to view the integration logs (`admin.integration`) could therefore read the stored GitLab API token, although the integration settings hide it from them. With the token, they could access the connected GitLab instance within the token's scopes.&#13;
-&#13;
-Only installations with the GitLab integration enabled were affected. Log entries written before the update may still contain the token, so administrators should rotate the GitLab API token after upgrading.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-2wf4-xw89-532h</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:53 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Public knowledge base feed disclosed titles of non-public categories</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-22p4-r7qg-mmq5</link>
-      <description>CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-862
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-The public knowledge base feed of a category did not check whether the category was meant to be visible on the public help center. An unauthenticated visitor could have read the titles of categories that contained only internal or draft answers, and therefore stay hidden on the public help center. Because category identifiers are sequential, all such titles could have been collected, and the responses also revealed which categories existed.&#13;
-&#13;
-The contents of internal or draft answers were not exposed; the feed only ever listed published answers. No data could be modified.&#13;
-&#13;
-Only installations with an active knowledge base were affected, and only if it contained categories without published answers. How sensitive this is depends on what the category titles of such a knowledge base reveal.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-22p4-r7qg-mmq5</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:52 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] composer/composer — Inline repository HTTP credentials sent to attacker controlled dist mirrors supplied in `composer.lock` / `installed.json`</title>
-      <link>https://github.com/composer/composer/security/advisories/GHSA-x82q-x274-r6pq</link>
-      <description>CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N) · CWE-200, CWE-522
-
-Affected:
-- composer/composer/composer &gt;= 2.11.0, &lt; 2.11.2 (patched: 2.11.2)
-- composer/composer/composer &gt;= 2.2.31, &lt; 2.2.32 (patched: 2.2.32)
-
----
-
-## Summary&#13;
-&#13;
-For projects that authenticate to a Composer repository using an inline HTTP header credential, a crafted `composer.lock` or `vendor/composer/installed.json` could cause that credential to be sent to a download mirror on an attacker-controlled host during `composer install`. This is an information disclosure issue limited to that repository credential. There is no code execution and no file modification.&#13;
-&#13;
-## Am I affected?&#13;
-&#13;
-You are affected if all of the following hold:&#13;
-&#13;
-- You run Composer 2.11.0, 2.11.1, or 2.2.31.&#13;
-- You configure a Composer repository with an inline HTTP header that carries a secret, for example an `Authorization` bearer token or an API key set in the repository's options (common with Private Packagist and Satis-style setups).&#13;
-- An attacker can influence your `composer.lock` or `vendor/composer/installed.json`, for example through a pull request that edits the lock file, a committed lock in a shared project, or a poisoned CI cache.&#13;
-&#13;
-When those hold, a crafted entry can add a preferred download mirror pointing at a host the attacker controls, and the repository credential is then sent to that host.&#13;
-&#13;
-You are plainly not affected if your repositories do not use an inline header credential, or if you are on a release that does not re-attach repository headers at load time (any version other than 2.11.0, 2.11.1, and 2.2.31).&#13;
-&#13;
-## Patched versions&#13;
-&#13;
-Fixed in 2.11.2 and 2.2.32.&#13;
-&#13;
-## Workarounds&#13;
-&#13;
-The only complete fix is upgrading.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-x82q-x274-r6pq</guid>
-      <category>MEDIUM</category>
-      <category>composer/composer</category>
-      <pubDate>Tue, 10 Nov 2026 09:13:27 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] composer/composer — Arbitrary file write outside the package directory via symlinked zip entries and the `unzip` to `ZipArchive` extraction fallback</title>
-      <link>https://github.com/composer/composer/security/advisories/GHSA-w6hj-6587-3jh5</link>
-      <description>CVSS 8.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) · CWE-22, CWE-59
-
-Affected:
-- composer/composer/composer &gt;= 2.3.0, &lt; 2.11.2 (patched: 2.11.2)
-- composer/composer/composer &gt;= 1.0, &lt; 2.2.32 (patched: 2.2.32)
-
----
-
-## Summary&#13;
-&#13;
-A malicious package archive could cause Composer to write a file outside the intended package directory during `composer install`, `composer update`, or `composer require`. Because the written file can be an application entry point or another file that later gets executed, this can lead to code execution. It is arbitrary file write, not a flaw triggered by normal Packagist-hosted packages, which do not carry the kind of archive entries required.&#13;
-&#13;
-## Am I affected?&#13;
-&#13;
-You are affected if all of the following hold:&#13;
-&#13;
-- You run Composer 1.0.0 through 2.11.1.&#13;
-- You install packages whose distribution archive (zip) an attacker can control. In practice this means untrusted third-party Composer repositories, private or self-hosted repositories, artifact mirrors, or any attacker-controlled dist URL.&#13;
-- Your system has the `unzip` command available (standard on Linux and macOS) together with the PHP zip extension.&#13;
-&#13;
-When those hold, a crafted archive can redirect one of its entries so the content lands outside the package directory, for example overwriting a front controller in the project root, which yields code execution on the next request or command.&#13;
-&#13;
-You are plainly not affected if every package you install comes from a trusted source. Packagist.org-hosted archives generally do not contain the archive entries this relies on, so typical Packagist.org-only installs are not a realistic vector.&#13;
-&#13;
-The single most realistic way to get hit: adding or updating a package served by an untrusted or attacker-controlled repository or mirror.&#13;
-&#13;
-## Patched versions&#13;
-&#13;
-Fixed in 2.11.2 and 2.2.32.&#13;
-&#13;
-## Workarounds&#13;
-&#13;
-The only complete fix is upgrading.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-w6hj-6587-3jh5</guid>
-      <category>HIGH</category>
-      <category>composer/composer</category>
-      <pubDate>Tue, 10 Nov 2026 09:13:22 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] composer/composer — Arbitrary command execution via `transport-options.prevent_url_access_callable` loaded from `composer.lock` / `installed.json`</title>
-      <link>https://github.com/composer/composer/security/advisories/GHSA-jhfp-4ppm-crmm</link>
-      <description>CVSS 8.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) · CWE-78, CWE-470
-
-Affected:
-- composer/composer/composer &gt;= 2.10.0, &lt; 2.11.2 (patched: 2.11.2)
-
----
-
-## Summary&#13;
-&#13;
-A crafted `composer.lock` or `vendor/composer/installed.json` could cause Composer to run an arbitrary system command while resolving downloads during `composer install` or `composer update`. This is data-driven arbitrary command execution: it does not require a malicious package to be installed or any package code to run, only the ability to influence those two files, and the command runs before any checksum or integrity check. It is not a flaw in how trusted package code executes.&#13;
-&#13;
-## Am I affected?&#13;
-&#13;
-You are affected if all of the following hold:&#13;
-&#13;
-- You run Composer 2.10.0 through 2.11.1.&#13;
-- You run `composer install` or `composer update` against a `composer.lock` or `vendor/composer/installed.json` whose contents an attacker could influence.&#13;
-&#13;
-Realistic ways that file becomes attacker-influenced include a pull request that only edits `composer.lock`, a shared or scaffolded project template that ships a lock file, a compromised dependency-update bot, or a CI cache that restores a poisoned lock or installed file.&#13;
-&#13;
-You are plainly not affected if nothing untrusted can modify your lock or installed-packages files, or if you are on the 2.2 LTS line (or any release before 2.10.0), which never had the affected option handling.&#13;
-&#13;
-The single most realistic way to get hit: automated CI that checks out a branch and runs `composer install` without a human reviewing the lock-file change. `--no-scripts` and `--no-plugins` do not prevent it.&#13;
-&#13;
-## Patched versions&#13;
-&#13;
-Fixed in 2.11.2. The fix makes Composer ignore these download-time callback options when they come from the lock or installed-packages file, and only honor them when they are set programmatically.&#13;
-&#13;
-## Workarounds&#13;
-&#13;
-The only complete fix is upgrading. To reduce risk until then, do not run `composer install`/`update` on lock or installed files from untrusted sources (unreviewed pull requests outside of CI running sandboxed, third-party templates, shared caches).&#13;
-</description>
-      <guid isPermaLink="false">GHSA-jhfp-4ppm-crmm</guid>
-      <category>HIGH</category>
-      <category>composer/composer</category>
-      <pubDate>Tue, 10 Nov 2026 09:13:18 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — A race condition during core updates that could lead to remote code execution</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-4w3m-c66w-69mg</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-- other/WordPress 5.8.0 - 5.8.18 (patched: 5.8.19)
-- other/WordPress 5.7.0 - 5.7.20 (patched: 5.7.21)
-- other/WordPress 5.6.0 - 5.6.22 (patched: 5.6.23)
-- other/WordPress 5.5.0 - 5.5.23 (patched: 5.5.24)
-- other/WordPress 5.4.0 - 5.4.24 (patched: 5.4.25)
-- other/WordPress 5.3.0 - 5.3.26 (patched: 5.3.27)
-- other/WordPress 5.2.0 - 5.2.29 (patched: 5.2.30)
-- other/WordPress 5.1.0 - 5.1.27 (patched: 5.1.28)
-- other/WordPress 5.0.0 - 5.0.30 (patched: 5.0.31)
-- other/WordPress 4.9.0 - 4.9.34 (patched: 4.9.35)
-- other/WordPress 4.8.0 - 4.8.33 (patched: 4.8.34)
-- other/WordPress 4.7.0 - 4.7.38 (patched: 4.7.39)
-
----
-
-During a core update that uses a complete package, WordPress extracted the new files to a predictable directory inside the web-served upgrade folder. An unauthenticated attacker who wins a race against that extraction could reach remote code execution.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.7.&#13;
-&#13;
-Discovered and responsibly disclosed by [Umut Bayram](https://www.picussecurity.com/resource/author/umut-bayram).</description>
-      <guid isPermaLink="false">GHSA-4w3m-c66w-69mg</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:12:01 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — An information disclosure issue exposing unpublished Customizer changes to unauthenticated visitors</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-p2r6-rwjp-phv3</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-- other/WordPress 5.8.0 - 5.8.18 (patched: 5.8.19)
-- other/WordPress 5.7.0 - 5.7.20 (patched: 5.7.21)
-- other/WordPress 5.6.0 - 5.6.22 (patched: 5.6.23)
-- other/WordPress 5.5.0 - 5.5.23 (patched: 5.5.24)
-- other/WordPress 5.4.0 - 5.4.24 (patched: 5.4.25)
-- other/WordPress 5.3.0 - 5.3.26 (patched: 5.3.27)
-- other/WordPress 5.2.0 - 5.2.29 (patched: 5.2.30)
-- other/WordPress 5.1.0 - 5.1.27 (patched: 5.1.28)
-- other/WordPress 5.0.0 - 5.0.30 (patched: 5.0.31)
-- other/WordPress 4.9.0 - 4.9.34 (patched: 4.9.35)
-
----
-
-An unauthenticated visitor can load the newest unpublished Customizer changeset in a front-end preview without knowing its UUID, which exposes unpublished changes.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.9.&#13;
-&#13;
-Discovered and responsibly disclosed by [Antonio Lorensius Silaban](https://www.linkedin.com/in/antoniolorensius/).</description>
-      <guid isPermaLink="false">GHSA-p2r6-rwjp-phv3</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:10:17 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — A permissions issue letting custom roles that moderate comments read, edit and delete notes on posts they can't edit</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-vchg-92fx-636p</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-
----
-
-A custom role that holds `moderate_comments` but can't edit a post can read, modify and delete the notes on that post through the update and delete endpoints. No default role is affected.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 6.9.&#13;
-&#13;
-Discovered and responsibly disclosed by Ramon of the WordPress Security Team.</description>
-      <guid isPermaLink="false">GHSA-vchg-92fx-636p</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:08:53 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — An Editor+ stored cross-site scripting (XSS) issue in the personal data erasure requests screen</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-mqjw-vvgg-xfvf</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-- other/WordPress 5.8.0 - 5.8.18 (patched: 5.8.19)
-- other/WordPress 5.7.0 - 5.7.20 (patched: 5.7.21)
-- other/WordPress 5.6.0 - 5.6.22 (patched: 5.6.23)
-- other/WordPress 5.5.0 - 5.5.23 (patched: 5.5.24)
-- other/WordPress 5.4.0 - 5.4.24 (patched: 5.4.25)
-- other/WordPress 5.3.0 - 5.3.26 (patched: 5.3.27)
-- other/WordPress 5.2.0 - 5.2.29 (patched: 5.2.30)
-- other/WordPress 5.1.0 - 5.1.27 (patched: 5.1.28)
-- other/WordPress 5.0.0 - 5.0.30 (patched: 5.0.31)
-- other/WordPress 4.9.0 - 4.9.34 (patched: 4.9.35)
-
----
-
-A user with the Editor role or above can create a personal data erasure request through XML-RPC whose email field contains a script, which runs when an Administrator views the Erase Personal Data screen.&#13;
-&#13;
-WordPress 7.1.4 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.9.&#13;
-&#13;
-Discovered and responsibly disclosed by Anthropic.</description>
-      <guid isPermaLink="false">GHSA-mqjw-vvgg-xfvf</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:08:30 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — Unescaped usernames on the multisite Network Users screens, fixed as a hardening measure</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-j3rg-rwgx-7wx7</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.3 (patched: 7.1.4)
-- other/WordPress 7.0.0 - 7.0.7 (patched: 7.0.8)
-- other/WordPress 6.9.0 - 6.9.10 (patched: 6.9.11)
-- other/WordPress 6.8.0 - 6.8.11 (patched: 6.8.12)
-- other/WordPress 6.7.0 - 6.7.10 (patched: 6.7.11)
-- other/WordPress 6.6.0 - 6.6.10 (patched: 6.6.11)
-- other/WordPress 6.5.0 - 6.5.13 (patched: 6.5.14)
-- other/WordPress 6.4.0 - 6.4.13 (patched: 6.4.14)
-- other/WordPress 6.3.0 - 6.3.13 (patched: 6.3.14)
-- other/WordPress 6.2.0 - 6.2.14 (patched: 6.2.15)
-- other/WordPress 6.1.0 - 6.1.15 (patched: 6.1.16)
-- other/WordPress 6.0.0 - 6.0.17 (patched: 6.0.18)
-- other/WordPress 5.9.0 - 5.9.19 (patched: 5.9.20)
-- other/WordPress 5.8.0 - 5.8.18 (patched: 5.8.19)
-- other/WordPress 5.7.0 - 5.7.20 (patched: 5.7.21)
-- other/WordPress 5.6.0 - 5.6.22 (patched: 5.6.23)
-- other/WordPress 5.5.0 - 5.5.23 (patched: 5.5.24)
-- other/WordPress 5.4.0 - 5.4.24 (patched: 5.4.25)
-- other/WordPress 5.3.0 - 5.3.26 (patched: 5.3.27)
-- other/WordPress 5.2.0 - 5.2.29 (patched: 5.2.30)
-- other/WordPress 5.1.0 - 5.1.27 (patched: 5.1.28)
-- other/WordPress 5.0.0 - 5.0.30 (patched: 5.0.31)
-- other/WordPress 4.9.0 - 4.9.34 (patched: 4.9.35)
-- other/WordPress 4.8.0 - 4.8.33 (patched: 4.8.34)
-- other/WordPress 4.7.0 - 4.7.38 (patched: 4.7.39)
-
----
-
-Usernames were output without escaping on the multisite Network Users screens. Normal WordPress flows can't store an unsafe username, so exploiting this needs direct database access. There is no direct vulnerability as a result of this, but the issue is being fixed as a hardening measure.&#13;
-&#13;
-WordPress 7.1.4 has been released containing hardening, and as a courtesy to users on older branches the hardening has been backported to all branches back to 4.7.&#13;
-&#13;
-Discovered and responsibly disclosed by Anthropic.</description>
-      <guid isPermaLink="false">GHSA-j3rg-rwgx-7wx7</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Thu, 29 Oct 2026 19:08:09 +0000</pubDate>
     </item>
   </channel>
 </rss>
