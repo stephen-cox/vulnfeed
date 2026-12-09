@@ -7,7 +7,223 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Tue, 08 Dec 2026 15:08:48 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 17:36:17 +0000</lastBuildDate>
+    <item>
+      <title>[HIGH] composer/composer — Code execution via script commands in untrusted project despite --no-plugins and --no-scripts</title>
+      <link>https://github.com/composer/composer/security/advisories/GHSA-9hpw-685q-356f</link>
+      <description>CVSS 7.8 (CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) · CWE-829
+
+Affected:
+- composer/composer/composer &gt;= 2.9.6, &lt; 2.11.4 (patched: 2.11.4)
+
+---
+
+## Summary&#13;
+&#13;
+Composer could run PHP code from a project even when it was run with `--no-plugins` and `--no-scripts`, the options meant to keep Composer from executing third-party code. This is local code execution in the context of the user running Composer. It requires that user to run Composer in a project directory whose files someone else controls. It is not remotely exploitable, and it can not be triggered by a dependency being installed: only the root `composer.json` of the project is involved.&#13;
+&#13;
+When a project's `composer.json` defines custom scripts, Composer registers them as commands. To do so it loaded the project's own classes to check whether a script points to a command class, and it did this without taking `--no-scripts` into account.&#13;
+&#13;
+## Am I affected?&#13;
+&#13;
+You are affected if all of the following are true:&#13;
+&#13;
+- You use Composer 2.9.6 to 2.11.3.&#13;
+- You run Composer in a project directory whose `composer.json` and PHP files come from a source you do not trust (an untrusted checkout or archive, a pull request built in CI, a directory another user can write to).&#13;
+- You rely on `--no-scripts` (usually together with `--no-plugins`) to keep that project's code from running.&#13;
+- You run one of these forms of command:&#13;
+  - `composer` without a command, `composer list`, `composer help` or `composer run-script` (2.9.6 and later),&#13;
+  - a command typed by an alias or an abbreviation, such as `composer i`, `composer u`, `composer upgrade`, `composer info`, `composer dumpautoload` or `composer inst` (2.9.7 and later).&#13;
+&#13;
+Commands typed by their full name, such as `composer install --no-plugins --no-scripts`, `composer update --no-plugins --no-scripts` and `composer validate --no-plugins --no-scripts`, do not trigger the issue.&#13;
+&#13;
+## Patched versions&#13;
+&#13;
+Fixed in Composer 2.11.4.</description>
+      <guid isPermaLink="false">GHSA-9hpw-685q-356f</guid>
+      <category>HIGH</category>
+      <category>composer/composer</category>
+      <pubDate>Wed, 09 Dec 2026 16:31:14 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — WASM plugin mounts follow symbolic links and give the guest access to the host filesystem</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-mr26-95m4-7g93</link>
+      <description>CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N) · CWE-59
+
+Affected:
+- go/github.com/traefik/traefik/v3 &gt;= v3.7.0, &lt;= v3.7.20 (patched: v3.7.21)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0 (patched: v3.8.1)
+
+---
+
+## Summary
+
+There is a high-severity vulnerability in Traefik's WASM plugin runtime. The directories given to a plugin through the `settings.mounts` option are mounted with a resolver that follows symbolic links on the host. A plugin that creates a symbolic link pointing outside its mount, or that finds one already present in a read-only mount, can read and write any file reachable by the Traefik process, read the full process environment, and write dynamic configuration to redirect the traffic of all clients. The WASM runtime is documented as the isolation layer of plugins, and the mount is the only part of the filesystem the operator gave to the plugin.
+
+The attacker has to control a plugin the operator installed with at least one mount, for example as the author of the plugin or through a compromised release of it. Plugins without `settings.mounts` have no filesystem access and are not affected. Starting with the patched versions, guest paths are resolved beneath the mounted directory for both the wazero and the wasi-go runtimes: a symbolic link with an absolute target or with a target outside the mount is not followed, and the plugin cannot create symbolic links.
+
+Traefik v2 is not affected: WASM plugins were introduced in v3.1. The v3.1 to v3.6 lines are end of life and will not receive a patch; the remedy is upgrading to a patched v3.7 or v3.8 release.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v3.7.21
+- https://github.com/traefik/traefik/releases/tag/v3.8.1
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).</description>
+      <guid isPermaLink="false">GHSA-mr26-95m4-7g93</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Wed, 09 Dec 2026 15:20:58 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — Kubernetes providers: crossProviderNamespaces: [], documented as deny-all, is decoded as unset and allows every cross-provider reference</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-wggr-xpvg-397w</link>
+      <description>CVSS 7.0 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N) · CWE-863
+
+Affected:
+- go/github.com/traefik/traefik/v2 &gt;= v2.11.46, &lt;= v2.11.64 (patched: v2.11.65)
+- go/github.com/traefik/traefik/v3 &gt;= v3.7.1, &lt;= v3.7.20 (patched: v3.7.21)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0 (patched: v3.8.1)
+
+---
+
+## Summary
+
+There is a high-severity vulnerability in the `crossProviderNamespaces` option of Traefik's Kubernetes CRD, Ingress and Gateway API providers. The documentation gives `crossProviderNamespaces: []` as the value that rejects every cross-provider reference, but the static configuration loaders (file, flag and environment variable) decode an empty list to an unset option, and the providers then allow references from every namespace. Nothing is logged. A user who can create an HTTPRoute, IngressRoute or Ingress in a namespace the operator meant to exclude can bind internal services such as `api@internal`, and middlewares, TLS options and ServersTransports declared by other providers, and expose them to unauthenticated clients.
+
+Only configurations that set the option to an empty list are affected. A non-empty list behaves as documented, and a list naming a namespace that does not exist gives the intended deny-all behavior until the upgrade. The v3.6 line is end of life and will not receive a patch; the remedy is upgrading to a patched v3.7 or v3.8 release.
+
+## Patches
+
+- https://github.com/traefik/traefik/releases/tag/v2.11.65
+- https://github.com/traefik/traefik/releases/tag/v3.7.21
+- https://github.com/traefik/traefik/releases/tag/v3.8.1
+
+## For more information
+
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).
+</description>
+      <guid isPermaLink="false">GHSA-wggr-xpvg-397w</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Wed, 09 Dec 2026 15:20:57 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] traefik/traefik — Entrypoint TLS options are shared by pointer across routers, so another provider's same-named option can replace an mTLS option</title>
+      <link>https://github.com/traefik/traefik/security/advisories/GHSA-h422-c34x-hh7w</link>
+      <description>CVSS 7.0 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N) · CWE-287
+
+Affected:
+- go/github.com/traefik/traefik/v2 &gt;= v2.11.50, &lt;= v2.11.64 (patched: v2.11.65)
+- go/github.com/traefik/traefik/v3 &gt;= v3.7.5, &lt;= v3.7.20 (patched: v3.7.21)
+- go/github.com/traefik/traefik/v3 &gt;= v3.8.0-rc.1, &lt;= v3.8.0 (patched: v3.8.1)
+
+---
+
+## Summary&#13;
+&#13;
+There is a vulnerability in Traefik's TLS options resolution. Every HTTP router that inherits the TLS configuration of its entry point (`entryPoints.&lt;name&gt;.http.tls`) shares one TLS configuration object. When Traefik resolves the TLS options of each router, it writes the provider-qualified options name into that shared object, so the last router processed sets the TLS options of every router inheriting the same entry point. When the entry point references an unqualified options name (for example `options: mtls`) and routers from two providers that each define an options with that name inherit it, a host protected with `clientAuth` (`RequireAndVerifyClientCert`) can be served with the other provider's options, and an unauthenticated client without a client certificate can reach the protected backend. The outcome depends on the processing order and can change at each configuration update.&#13;
+&#13;
+The issue was introduced by the TLS options resolution rework shipped in v2.11.50, v3.6.21 and v3.7.5: earlier versions are not affected. Traefik v3.6 is end of life and will not receive a patch: users on v3.6.21 to v3.6.25 must upgrade to v3.7.21 or later. As a workaround, reference a provider-qualified options name on the entry point (for example `options: mtls@file`).&#13;
+&#13;
+## Patches&#13;
+&#13;
+- https://github.com/traefik/traefik/releases/tag/v2.11.65&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.7.21&#13;
+- https://github.com/traefik/traefik/releases/tag/v3.8.1&#13;
+&#13;
+## For more information&#13;
+&#13;
+If you have any questions or comments about this advisory, please [open an issue](https://github.com/traefik/traefik/issues).&#13;
+</description>
+      <guid isPermaLink="false">GHSA-h422-c34x-hh7w</guid>
+      <category>HIGH</category>
+      <category>traefik/traefik</category>
+      <pubDate>Wed, 09 Dec 2026 15:20:56 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Global Stream does not perform access check against `related` the way User Stream does</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-gmhh-ff8j-mc57</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N)
+
+Affected:
+- EspoCRM &lt;=10.1.1 (patched: 10.1.2)
+
+---
+
+### Summary&#13;
+&#13;
+The Global Stream does not apply access filters against the `related` field.&#13;
+&#13;
+While the User Stream performs access check against the `related` field of Note records using dynamically generated query conditions. This is a simplified, for performance reasons, check which does not fully mirrors the main record-level access check.&#13;
+&#13;
+### Details&#13;
+&#13;
+`Espo\Tools\Stream\GlobalRecordService` applies check for `parent` while there's no query filters against `related`.&#13;
+&#13;
+### Proof of concept&#13;
+&#13;
+1. Set Global Stream = yes, Contact = all, Opportunity = own  access level for a regular user.&#13;
+2. Enable Audited for the relationship Contact.Opportunities.&#13;
+3. Create a Contact.&#13;
+4. Create a related opportunity. Make sure the user does not have access to the created opportunity.&#13;
+5. The user still can see the note about the opportunity creation in the Global Stream.&#13;
+&#13;
+### Impact&#13;
+&#13;
+A regular user can be exposed to names, IDs, and, in some cases, additional fields of records they don't have access to.&#13;
+&#13;
+### Credits&#13;
+&#13;
+Furkan Derse</description>
+      <guid isPermaLink="false">GHSA-gmhh-ff8j-mc57</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Wed, 09 Dec 2026 15:20:29 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Wysiwyg saver re-links unrelated attachment by ID granting read access</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-3942-2rh3-f567</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-639
+
+Affected:
+- EspoCRM &lt;=10.1.0 (patched: 10.1.1)
+
+---
+
+## Summary&#13;
+&#13;
+A user who can create any record with a Wysiwyg field can read an attachment they have no access to, if it has neither parent nor related and its ID is known. Export files, Mass PDF and Mail Merge outputs are such attachments.&#13;
+&#13;
+&#13;
+&#13;
+</description>
+      <guid isPermaLink="false">GHSA-3942-2rh3-f567</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Wed, 09 Dec 2026 15:19:48 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] RocketChat/Rocket.Chat — Stored XSS via SVG avatar file served on legacy /ufs path without CSP or Content-Disposition</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-2j99-46pj-cfgp</link>
+      <description>Affected:
+- Rocket.Chat &lt;9.0.0 (patched: 9.0.0)
+
+---
+
+## Summary&#13;
+The legacy `/ufs/GridFS:Avatars/` file-serving path streams avatar files to browsers without a `Content-Security-Policy` header, without a `Content-Disposition: attachment` header, and without access control. When the `Accounts_AvatarResize` setting is disabled (non-default), SVG files uploaded as avatars retain their original content including embedded `&lt;script&gt;` tags, which execute in the Rocket.Chat origin when the `/ufs/` URL is visited directly.&#13;
+&#13;
+## Credit&#13;
+This vulnerability was discovered and reported by [bugbunny.ai](https://bugbunny.ai).&#13;
+</description>
+      <guid isPermaLink="false">GHSA-2j99-46pj-cfgp</guid>
+      <category>MEDIUM</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Wed, 09 Dec 2026 01:53:33 +0000</pubDate>
+    </item>
     <item>
       <title>[MEDIUM] icinga/icinga2 — Metric injection in GraphiteWriter and OpenTsdbWriter via unsanitized control characters</title>
       <link>https://github.com/Icinga/icinga2/security/advisories/GHSA-xwp6-h9vj-8wjr</link>
@@ -180,9 +396,9 @@ The Opportunity service's `getAccountEmailAddress` was overlooked. It checks onl
       <pubDate>Sat, 05 Dec 2026 15:25:59 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] espocrm/espocrm — Authenticated resource exhaustion through unbounded remote image download</title>
+      <title>[LOW] espocrm/espocrm — Authenticated resource exhaustion through unbounded remote image download</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-4f38-rp92-vw4c</link>
-      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L) · CWE-400
+      <description>CVSS CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N · CWE-400
 
 Affected:
 - EspoCRM &lt;= 10.0.11 (patched: 10.0.12)
@@ -204,7 +420,7 @@ Publishing this advisory doesn't mean that similar bugs will be treated as secur
 Researcher: Liam Giannini, Webcracy Security Research, webcracy.ch.&#13;
 </description>
       <guid isPermaLink="false">GHSA-4f38-rp92-vw4c</guid>
-      <category>MEDIUM</category>
+      <category>LOW</category>
       <category>espocrm/espocrm</category>
       <pubDate>Sat, 05 Dec 2026 15:24:56 +0000</pubDate>
     </item>
@@ -2975,143 +3191,6 @@ The impact depended on the permissions of the affected user. For users with perm
       <category>MEDIUM</category>
       <category>zammad/zammad</category>
       <pubDate>Wed, 11 Nov 2026 06:23:04 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — HTML injection in WhatsApp reaction notification emails</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-5449-87wm-xwg4</link>
-      <description>CVSS 2.1 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N) · CWE-79, CWE-80
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Email notifications about reactions to WhatsApp messages did not escape the reacting contact's display name and reaction before inserting them into the HTML email sent to agents.
-
-Any WhatsApp contact could therefore place HTML markup into Zammad notification emails received by agents, without needing an account or any permission in Zammad. This could have been used to make a trusted notification email show spoofed content, phishing links or forms, or remote images that reveal when and where the email was opened. Script execution in Zammad itself was not possible, and no ticket data was exposed.
-
-Only installations with an active WhatsApp channel were affected, and only agents who receive email notifications for ticket updates. The actual effect depended on how the agent's email client handled HTML content.
-</description>
-      <guid isPermaLink="false">GHSA-5449-87wm-xwg4</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:03 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Delegated text module and trigger managers could read protected system settings</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-4x57-g5xr-67vq</link>
-      <description>CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-862
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Users who were permitted to manage only text modules or triggers, without full administrator permissions, could have read protected system settings that are reserved for administrators. These included the application secret and credentials stored in the system configuration, such as the Elasticsearch and proxy passwords and the client secrets of configured third-party login providers. The values could have been made visible in content that the user could read, for example an inserted text module or an internal ticket note created by a trigger.
-
-The attack required an account with the text module (together with agent access) or the trigger administration permission. Installations that grant these permissions only to full administrators were not affected.
-</description>
-      <guid isPermaLink="false">GHSA-4x57-g5xr-67vq</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:02 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — API token permission restrictions not applied to live update pushes</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-4rmm-p859-459v</link>
-      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-863
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Personal access tokens can be limited to a subset of their owner's permissions. Zammad did not apply this limit to the live updates it pushed through one of its browser connection channels. Anyone holding a restricted token could have used it to receive the owner's ticket overview lists and activity stream, including ticket metadata and the names and contact details of the users and organizations involved, even if the token itself had no ticket permissions.&#13;
-&#13;
-Exploitation required possession of a valid token of an agent or customer account. Access was read-only and limited to data the token owner could see in their overviews and activity stream; ticket article content was not exposed. Installations where API token access is disabled were not affected.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-4rmm-p859-459v</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:01 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] zammad/zammad — Account takeover via client-controlled identity in SSO authentication</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-4749-hj8h-f4jf</link>
-      <description>CVSS 7.7 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) · CWE-290, CWE-348
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-In installations with SSO authentication enabled, Zammad accepted the user identity from more than one source, and a source that the client could control took precedence over the identity set by the authenticating reverse proxy. The reverse proxy configurations shipped with Zammad and the documented SSO setup did not remove this client-controlled value.&#13;
-&#13;
-This could have allowed a user who was able to reach the SSO endpoint through the proxy, for example any user authenticated against the directory service, to log in as any other Zammad user, including administrators, and to read and modify all data accessible to that user.&#13;
-&#13;
-Only installations with SSO authentication enabled were affected. Restricting SSO to trusted proxy IP addresses did not prevent this. Administrators who cannot update immediately should make sure their reverse proxy removes the `Remote-User` request header from incoming client requests.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-4749-hj8h-f4jf</guid>
-      <category>HIGH</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:00 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Sender identity spoofing via headers inside encrypted or signed emails</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-378g-6r88-prvh</link>
-      <description>CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-290, CWE-345
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-When the S/MIME or PGP integration was enabled, an unauthenticated remote sender could make an incoming email appear to originate from a different address. By placing a forged sender inside encrypted content, or inside a signed message with an untrusted signature, the resulting ticket or article could be attributed to another existing customer, an agent, or a system address, including that user's account.
-
-Sender authentication performed by the mail infrastructure, such as SPF, DKIM or DMARC, did not prevent this. Agents could be misled into acting on requests that seemingly came from a trusted person. Installations without S/MIME or PGP integration enabled were not affected.
-</description>
-      <guid isPermaLink="false">GHSA-378g-6r88-prvh</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:59 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — Agents could receive ticket notifications shortly after role-based group access was revoked</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-362w-6cpm-gq4p</link>
-      <description>CVSS 2.3 (CVSS:4.0/AV:N/AC:H/AT:P/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-863
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-After an agent lost access to a group through a role change, Zammad could still send that agent ticket notifications for that group for up to 20 seconds. This applied when a role was removed from the agent, when a group was removed from one of the agent's roles, or when such a role was deactivated. Removing a group directly from the agent was not affected.&#13;
-&#13;
-During this window, the agent could receive online and email notifications for tickets in the group they could no longer access. These notifications could contain the ticket title, the changed ticket attributes, and the article content including inline attachments. The agent could neither trigger such notifications nor choose the ticket; only tickets that were updated by others within the window were exposed.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-362w-6cpm-gq4p</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:57 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Customer ticket search matches content of internal articles</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-32wx-47p6-qqvw</link>
-      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-203
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Ticket search for customers did not exclude data that is visible to agents only. While customers could only find their own tickets and tickets of organizations they share, the search term was also compared against internal articles, their attachments and other agent-only ticket information.&#13;
-&#13;
-An authenticated customer could therefore find out whether such internal content on their own or their organization's tickets contained a chosen term, for example a name or an amount, by observing which tickets were returned. The content itself was never displayed. Installations using Elasticsearch were affected to a larger extent, as more agent-only ticket information was included in the search there.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-32wx-47p6-qqvw</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:22:56 +0000</pubDate>
     </item>
   </channel>
 </rss>
