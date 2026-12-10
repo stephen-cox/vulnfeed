@@ -7,7 +7,68 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Wed, 09 Dec 2026 17:36:17 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 19:11:11 +0000</lastBuildDate>
+    <item>
+      <title>[CRITICAL] RocketChat/Rocket.Chat — Unauthenticated Account Takeover + Remote Code Execution (RCE)</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-275v-8m8g-q3wq</link>
+      <description>Affected:
+- rocket.chat/Rocket.Chat &gt;= 7.9.0, &lt;= 9.1.0-rc.4 (patched: &gt;=9.1.0, &gt;=9.0.1, &gt;=8.9.2, &gt;=8.8.3, &gt;=8.7.3, &gt;=8.6.5, &gt;=8.5.6)
+
+---
+
+### Summary&#13;
+&#13;
+Two security issues form a complete pre-auth RCE chain:&#13;
+&#13;
+- **BSON command injection:** A failed login reaches a MongoDB query with an attacker-controlled object. BSON serialization rewinds its output buffer, allowing the query to become a write that forges an administrator session.&#13;
+- **JavaScript injection in message schemas:** An administrator can inject JavaScript through a schema's `$id`. Ajv incorporates it into generated validator source, which Rocket.Chat executes when processing a message.&#13;
+&#13;
+The chain requires no credentials or victim interaction and works against an administrator with TOTP enabled.&#13;
+&#13;
+### Temporary Mitigation&#13;
+&#13;
+If you're unable to update, disabling `Block_Multiple_Failed_Logins_By_Ip`, `Block_Multiple_Failed_Logins_By_User`, and `Block_Multiple_Failed_Logins_Enabled` mitigates the first issue, but not the second issue. The second issue, however, requires an admin account to be exploited. In any case, we highly recommend updating to a patched version.</description>
+      <guid isPermaLink="false">GHSA-275v-8m8g-q3wq</guid>
+      <category>CRITICAL</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Thu, 10 Dec 2026 16:21:35 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — WebDAV Integration: SSRF via "addWebdavAccount" serverURL</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-jj8v-v35f-4qmf</link>
+      <description>CVSS 7.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N) · CWE-918
+
+Affected:
+- Rocket.Chat &lt;9.0.0 (patched: &gt;=9.0.0)
+
+---
+
+### Summary&#13;
+&#13;
+The WebDAV integration allows an authenticated user to initiate server-side HTTP requests to user-supplied URLs when `Webdav_Integration_Enabled` is enabled.&#13;
+&#13;
+The `addWebdavAccount` and `addWebdavAccountByToken` methods pass the supplied serverURL to the WebDAV library, whose HTTP transport bypasses Rocket.Chat’s centralized SSRF protections.&#13;
+&#13;
+### Impact&#13;
+&#13;
+An attacker may cause the server to contact internal services that are not directly accessible externally. Static analysis identified a potential response-disclosure path: WebDAV file downloads return fetched content and follow redirects without equivalent destination validation.&#13;
+&#13;
+### Affected versions&#13;
+&#13;
+Rocket.Chat versions earlier than 9.0.0 that include the WebDAV integration, when the integration is enabled.&#13;
+&#13;
+### Remediation&#13;
+&#13;
+Upgrade to Rocket.Chat 9.0.0 or later, where the WebDAV integration was removed in PR #40856.&#13;
+&#13;
+### Workaround&#13;
+&#13;
+Disable the WebDAV integration by setting `Webdav_Integration_Enabled` to `false`.</description>
+      <guid isPermaLink="false">GHSA-jj8v-v35f-4qmf</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Thu, 10 Dec 2026 11:27:21 +0000</pubDate>
+    </item>
     <item>
       <title>[HIGH] composer/composer — Code execution via script commands in untrusted project despite --no-plugins and --no-scripts</title>
       <link>https://github.com/composer/composer/security/advisories/GHSA-9hpw-685q-356f</link>
@@ -3152,45 +3213,6 @@ Exploitation required an authenticated account with an administrative permission
       <category>MEDIUM</category>
       <category>zammad/zammad</category>
       <pubDate>Wed, 11 Nov 2026 06:23:07 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — Knowledge base search showed answers from restricted categories to editors</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-5w3f-9885-99gq</link>
-      <description>CVSS 2.1 (CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-863
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-When knowledge base categories were restricted per role, users who could edit the knowledge base could still find answers and categories in the knowledge base search that their role had no access to. This also happened during a normal search on the public help site while logged in.
-
-The results included answer titles, short excerpts or matching fragments of the answer content, tags and category titles, also for draft, internal and archived answers. The full answer could not be opened.
-
-Only installations that use per-category knowledge base permissions to restrict users who can edit the knowledge base were affected. Read-only users and customers were not affected. This was a second path to the weakness described in GHSA-4m54-p3mr-22g2, which the earlier fix did not cover.</description>
-      <guid isPermaLink="false">GHSA-5w3f-9885-99gq</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:06 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Cross-site request forgery in realtime update endpoint</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-5c98-82w4-qvv6</link>
-      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:L/SC:N/SI:L/SA:L) · CWE-352
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-One of the endpoints used for realtime updates in the web interface was not protected against cross-site request forgery. A third-party website visited by a logged-in Zammad user could have caused that user's browser to trigger realtime actions in the user's name, without the user's knowledge.&#13;
-&#13;
-The impact depended on the permissions of the affected user. For users with permission to manage maintenance, it could have sent maintenance messages or a forced page reload to all connected users, for example to show a misleading message. For other users, it could have disrupted their own open sessions or changed their chat availability. No data was disclosed to the attacker.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-5c98-82w4-qvv6</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:04 +0000</pubDate>
     </item>
   </channel>
 </rss>
