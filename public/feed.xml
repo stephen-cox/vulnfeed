@@ -7,7 +7,85 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Sun, 13 Dec 2026 18:47:58 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 20:22:39 +0000</lastBuildDate>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Stream where on Note data reveals current and past values of fields hidden by field-level security</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-h9ff-3q26-2v3h</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-200, CWE-863
+
+Affected:
+- EspoCRM &lt;= 10.1.4 (patched: 10.1.5)
+
+---
+
+## Summary&#13;
+&#13;
+The record stream endpoint accepts a `where` clause on the Note `data` column. For audited fields that column stores the old and new value of every change. The fix for GHSA-mr36-xx82-qf6h removes those values from the stream output, but the search still runs on the stored data. A user whose role sets an audited field to read "no" can test guesses with a `contains` condition and recover the current value and every earlier value of that field.</description>
+      <guid isPermaLink="false">GHSA-h9ff-3q26-2v3h</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Mon, 14 Dec 2026 18:08:28 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] espocrm/espocrm — Attachment download for stream-post attachments checks parent record read, not parent stream — a user without stream access can download files attached to posts on a record they can read</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-v6ch-8fwv-584r</link>
+      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-862, CWE-863
+
+Affected:
+- EspoCRM &lt;= 10.1.4 (patched: 10.1.5)
+
+---
+
+### Summary&#13;
+&#13;
+EspoCRM gates visibility of a record's stream by a dedicated stream permission, distinct from read: a role can grant read=all while setting stream=no. Every surface that serves stream content enforces the stream check — except the attachment download path. A user who can read a record but is explicitly denied stream access can download every file attached to stream posts on that record, bypassing the stream restriction.&#13;
+</description>
+      <guid isPermaLink="false">GHSA-v6ch-8fwv-584r</guid>
+      <category>MEDIUM</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Mon, 14 Dec 2026 18:07:02 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] espocrm/espocrm — Authenticated OS command injection via WebSocket topic subscription</title>
+      <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-jm9h-cvgv-6q5r</link>
+      <description>CVSS 8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) · CWE-78
+
+Affected:
+- EspoCRM &lt;= 10.0.9 (patched: 10.0.10)
+- EspoCRM &lt;= 9.3.10 (patched: 9.3.11)
+
+---
+
+### Summary&#13;
+&#13;
+EspoCRM 10.0.9 is vulnerable to OS command injection in the WebSocket topic subscription handler. An authenticated user can craft a WAMP SUBSCRIBE topic that causes sequential placeholder replacement to corrupt shell quoting and execute arbitrary commands with the privileges of the WebSocket daemon.&#13;
+&#13;
+In the official Docker image, commands were executed as root inside the WebSocket container.  On non-containerized installations, where the WebSocket daemon is run under the web-server user, commands are executed under that user.&#13;
+&#13;
+Exploitation requires WebSocket functionality to be enabled and reachable.&#13;
+&#13;
+### Impact&#13;
+&#13;
+This is an authenticated OS command injection vulnerability (CWE-78). &#13;
+Affected deployments are EspoCRM instances where:&#13;
+- WebSocket functionality is enabled.&#13;
+- The WebSocket endpoint is reachable by authenticated users.&#13;
+- A vulnerable EspoCRM version is installed, including the verified official 10.0.9 Docker image.&#13;
+&#13;
+Successful exploitation can allow an attacker to:&#13;
+- Read application configuration and database credentials.&#13;
+- Access CRM records outside the attacker’s assigned permissions.&#13;
+- Modify or delete application files and CRM data.&#13;
+- Change accounts or authorization data directly in the database.&#13;
+- Stop application processes or otherwise make the service unavailable.&#13;
+&#13;
+In the verified official Docker configuration, the WebSocket daemon ran as root inside the container. The injected command therefore executed as container root, potentially compromising the complete EspoCRM application and its database.&#13;
+The test did not demonstrate container escape or command execution on the underlying Docker or WSL host.</description>
+      <guid isPermaLink="false">GHSA-jm9h-cvgv-6q5r</guid>
+      <category>HIGH</category>
+      <category>espocrm/espocrm</category>
+      <pubDate>Mon, 14 Dec 2026 18:05:12 +0000</pubDate>
+    </item>
     <item>
       <title>[HIGH] traefik/traefik — File provider silently disables client-certificate authentication when a CA file cannot be read</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-m3gr-xf9r-m4pm</link>
@@ -3163,67 +3241,6 @@ While the service was down, real-time updates in the classic agent interface sto
       <category>MEDIUM</category>
       <category>zammad/zammad</category>
       <pubDate>Wed, 11 Nov 2026 06:23:12 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — Maintenance mode was not enforced on real-time connections</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-7j6q-796r-448v</link>
-      <description>CVSS 2.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-613, CWE-863
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-While maintenance mode was active, Zammad denied access to all users without the maintenance permission. The real-time connections that the browser uses did not apply that check consistently, and a user's session stayed valid after their requests had been refused. Logging such a user out was left to their client; where that did not happen, the user could have continued to read and change data over these connections for as long as maintenance mode stayed active.
-
-The user kept only their regular permissions: they could not access any ticket, customer or setting beyond what their role and group access already allowed. Installations were only affected while maintenance mode was enabled.
-</description>
-      <guid isPermaLink="false">GHSA-7j6q-796r-448v</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:11 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Partial administrators could add unchecked options to system settings</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-772p-w6hj-6p6v</link>
-      <description>CVSS 5.1 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N) · CWE-470, CWE-915
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Administrators with a partial administrative permission, for example only the permission for security settings, could store additional internal options on the system settings they were allowed to change. The server acted on these options.
-
-This could have been used to hide a setting from all administrators, including full administrators, so that it could no longer be viewed or changed through the user interface or API, and to make the server run internal code components chosen by the attacker whenever the setting was saved.
-
-Exploitation required an authenticated account with at least one administrative permission that grants access to a system setting. Installations where only fully trusted users hold administrative permissions were not exposed to other users.
-</description>
-      <guid isPermaLink="false">GHSA-772p-w6hj-6p6v</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:09 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] zammad/zammad — Partial administrators could delete records and read restricted data via core workflow conditions</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-6xm8-wjgv-5q6g</link>
-      <description>CVSS 8.6 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N) · CWE-470, CWE-863
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Administrators with only the permission to manage core workflows could configure a workflow condition that made the server call internal functions on the record being evaluated, instead of only reading its fields. The condition ran whenever the workflow was evaluated, which happens when any user, including customers, opens, changes or saves a form it applies to.
-
-This could have been used to delete tickets, users or other records, actions reserved for other administrative permissions, and to read data the administrator was not allowed to see, such as fields hidden from them and other users' API tokens, including those of full administrators.
-
-Exploitation required an authenticated account with the core workflow administration permission. Installations where only fully trusted users hold this permission were not exposed.
-</description>
-      <guid isPermaLink="false">GHSA-6xm8-wjgv-5q6g</guid>
-      <category>HIGH</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:08 +0000</pubDate>
     </item>
   </channel>
 </rss>
