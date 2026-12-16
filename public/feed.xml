@@ -7,7 +7,290 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Mon, 14 Dec 2026 20:22:39 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 00:00:05 +0000</lastBuildDate>
+    <item>
+      <title>[HIGH] argoproj/argo-cd — Stored XSS via unescaped Application status in the status badge</title>
+      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-88wr-8qw5-5gwv</link>
+      <description>CVSS 8.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N) · CWE-79, CWE-116, CWE-269, CWE-306, CWE-915
+
+Affected:
+- go/github.com/argoproj/argo-cd &gt;= 1.2.0, &lt; 2.0.0
+- go/github.com/argoproj/argo-cd/v2 &gt;= 2.0.0
+- go/github.com/argoproj/argo-cd/v3 &gt;= 3.0.0, &lt; 3.4.19 || &gt;= 3.5.0, &lt; 3.5.13 || &gt;= 3.6.0, &lt; 3.6.7 (patched: 3.4.19, 3.5.13, 3.6.7)
+
+---
+
+### Impact
+
+When the status badge is enabled, the badge endpoint (`/api/badge`) inserts an Application's health status, sync status and last synced revision into the badge SVG without escaping them. A user who can create Applications can set these status fields to markup when creating an Application, and the badge then serves that markup, including a script, as an SVG document on the Argo CD origin.
+
+The badge endpoint does not require authentication. Anyone who opens the badge URL directly in a browser (for example by following a link) runs the attacker's script on the Argo CD origin. If that person is logged in to Argo CD, the script can call the Argo CD API with their session and do anything they are allowed to do, for example as an administrator. A badge embedded as an image (such as in a README) does not run the script; the victim has to open the badge URL itself.
+
+All versions from v1.2.0 onward are affected; v1.1.2 and earlier are not. The health and sync status text were first inserted unescaped in [c26c07d](https://github.com/argoproj/argo-cd/commit/c26c07d938a044a505b71ff1b1d23d52449dfd61) (#1844), and the revision text, which the controller does not overwrite, was added in v1.5.0.
+
+Only installations with `statusbadge.enabled: "true"` in `argocd-cm` are affected. The setting is off by default. The attacker needs permission to create an Application (`applications, create`) in some project. The planted value can persist indefinitely: the revision text is kept after the controller reconciles the Application, and the attacker can stop reconciliation of their own Application.
+
+### Patches
+
+A patch for this vulnerability has been released in the following Argo CD versions:
+
+* v3.6.7
+* v3.5.13
+* v3.4.19
+
+The fix escapes every value inserted into the badge SVG (health status, sync status, revision and application name), so they are always rendered as text.
+
+### Workarounds
+
+Disable the status badge by removing `statusbadge.enabled` from `argocd-cm` or setting it to `"false"` (see [Status Badge](https://argo-cd.readthedocs.io/en/stable/user-guide/status-badge/)).
+
+If the badge must stay enabled, block requests to `/api/badge` at the ingress or load balancer in front of the Argo CD API server.
+
+### Credits
+
+The Argo CD team would like to thank @tunaflabs and @Kushalkhemka for responsibly disclosing this issue.
+
+### References
+
+* Introducing commit: https://github.com/argoproj/argo-cd/commit/c26c07d938a044a505b71ff1b1d23d52449dfd61
+* [Status Badge](https://argo-cd.readthedocs.io/en/stable/user-guide/status-badge/)
+
+### For more information
+
+* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
+* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd
+</description>
+      <guid isPermaLink="false">GHSA-88wr-8qw5-5gwv</guid>
+      <category>HIGH</category>
+      <category>argoproj/argo-cd</category>
+      <pubDate>Tue, 15 Dec 2026 21:53:30 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] argoproj/argo-cd — Extension proxy forwards client-supplied user group and target cluster headers to backends</title>
+      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-fjhc-m6c2-3224</link>
+      <description>CVSS 8.2 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N) · CWE-20
+
+Affected:
+- go/github.com/argoproj/argo-cd/v2 &gt;= 2.9.0
+- go/github.com/argoproj/argo-cd/v3 &gt;= 3.0.0, &lt; 3.4.19 || &gt;= 3.5.0, &lt; 3.5.13 || &gt;= 3.6.0, &lt; 3.6.7 (patched: 3.4.19, 3.5.13, 3.6.7)
+
+---
+
+### Impact
+
+When Argo CD forwards a request to a proxy extension backend, it sets headers that tell the backend who the user is and which cluster the Application targets: `Argocd-User-Groups`, `Argocd-Username`, `Argocd-User-Id`, `Argocd-Target-Cluster-Name` and `Argocd-Target-Cluster-URL`. Argo CD set each of these only when it had a value of its own, and did not remove a value sent by the client. When Argo CD had no value, the client's value reached the backend unchanged.
+
+This lets a user forge their group membership whenever their session has no groups, which is always the case for local accounts (including `admin`) and also for SSO users whose token has no groups claim. A backend that makes access decisions from `Argocd-User-Groups` then treats the user as a member of any group they name. For example, with the argocd-ephemeral-access extension a user can request and be granted any role bound to a group they are not in, which adds them to an AppProject role with that role's permissions, such as syncing Applications or running resource actions. An Application normally sets only one of destination name or server, so the user can also supply the other target cluster header. A backend that connects to the cluster named in `Argocd-Target-Cluster-URL` can be pointed at an attacker-controlled URL. When anonymous access is enabled, `Argocd-Username` and `Argocd-User-Id` can be forged in the same way.
+
+The forged group header affects v2.13.0 onward, introduced by [878494f](https://github.com/argoproj/argo-cd/commit/878494f03778cfbdcd3b32dd5f03c37d930f2158) (#19855). Forged target cluster headers affect v2.9.0 onward, introduced by [3f9133e](https://github.com/argoproj/argo-cd/commit/3f9133eb59da818b7b24cadc871a14df7974736b) (#14800). v2.8.21 and earlier are not affected.
+
+Proxy extensions must be enabled, which is not the default. The attacker needs a valid session with `applications, get` on an Application and `extensions, invoke` on the extension. The effect depends on how the extension backend uses these headers. argocd-server logs record Argo CD's own group values, not the header forwarded to the backend, so a forged `Argocd-User-Groups` value does not appear in its logs.
+
+### Patches
+
+A patch for this vulnerability has been released in the following Argo CD versions:
+
+* v3.6.7
+* v3.5.13
+* v3.4.19
+
+Argo CD now removes any client-supplied `Argocd-User-Groups`, `Argocd-Username`, `Argocd-User-Id`, `Argocd-Target-Cluster-Name` and `Argocd-Target-Cluster-URL` headers before setting its own values, so a header Argo CD has no value for is not sent to the backend. It also forwards only the first `Argocd-Application-Name` and `Argocd-Project-Name` value, the one Argo CD authorized, and drops any repeated values the client sent.
+
+### Workarounds
+
+If proxy extensions are not needed, disable them by removing `server.enable.proxy.extension` from `argocd-cmd-params-cm` or setting it to `"false"`, then restart the API server. See [Proxy Extensions configuration](https://argo-cd.readthedocs.io/en/stable/developer-guide/extensions/proxy-extensions/#configuration).
+
+Otherwise, grant `extensions, invoke` only to SSO groups, not to individual accounts, the default role (`policy.default`) or anonymous access, so that every user who can call an extension has at least one group and the forged `Argocd-User-Groups` header is overwritten. See [the `extensions` resource](https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/#the-extensions-resource) and [Using SSO Users/Groups](https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/#using-sso-usersgroups). This does not stop forged target cluster headers.
+
+### Credits
+
+The Argo CD team would like to thank @akshatgit, @5ud0er, @zenniskayy2k4, @HamdaanAliQuatil, @0xshylines, @shakreiner, @HAN-BAMBO, @MutedCybersecurity, @SounLabs, @0xRrudy, @dukesp69, @codemath3000, @k-luecke, @OssamaStar53, and @maheshkukreja for responsibly disclosing this issue.
+
+### References
+
+* [Commit introducing the user groups header (#19855)](https://github.com/argoproj/argo-cd/commit/878494f03778cfbdcd3b32dd5f03c37d930f2158)
+* [Commit introducing the target cluster headers (#14800)](https://github.com/argoproj/argo-cd/commit/3f9133eb59da818b7b24cadc871a14df7974736b)
+* [Proxy Extensions](https://argo-cd.readthedocs.io/en/stable/developer-guide/extensions/proxy-extensions/)
+
+### For more information
+
+* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
+* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd</description>
+      <guid isPermaLink="false">GHSA-fjhc-m6c2-3224</guid>
+      <category>HIGH</category>
+      <category>argoproj/argo-cd</category>
+      <pubDate>Tue, 15 Dec 2026 21:53:29 +0000</pubDate>
+    </item>
+    <item>
+      <title>[CRITICAL] argoproj/argo-cd — A Kustomize Helm release name can run commands in the repo-server</title>
+      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-43vj-mr2c-f2gw</link>
+      <description>CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H)
+
+Affected:
+- go/github.com/argoproj/argo-cd/v2 &gt;= 2.1.0
+- go/github.com/argoproj/argo-cd/v3 &gt;= 3.0.0, &lt; 3.4.19 || &gt;= 3.5.0, &lt; 3.5.13 || &gt;= 3.6.0, &lt; 3.6.7 (patched: 3.4.19, 3.5.13, 3.6.7)
+
+---
+
+### Impact
+
+An authenticated Argo CD user with `applications,get` permission for a single Kustomize Application can execute arbitrary commands in the shared repo-server container when Kustomize Helm support is enabled (`--enable-helm` in `kustomize.buildOptions`) and the renderer uses Helm 3.
+
+By uploading a Kustomization and a local Helm chart through `ApplicationService.GetManifestsWithFiles`, the attacker sets the chart's `releaseName` to `--post-renderer=/bin/sh`. Kustomize passes the release name to `helm template` without preventing it from being parsed as a flag, so Helm 3 runs the named executable as a post-renderer and feeds it the attacker-controlled rendered chart on standard input.
+
+Because repo-server processes multiple Applications and repositories, successful exploitation can expose accessible repository contents, credentials, and other data handled by the shared service. The exploit runs during manifest generation; it does not require an Application sync or deployment of the uploaded manifests.
+
+All versions from v2.1.0 onward are affected. This is the same Kustomize Helm integration hardened for GHSA-fw5c-w8rc-j7fx; this advisory covers the argument-injection path through the release name.
+
+### Details
+
+`ApplicationService.GetManifestsWithFiles` accepts uploaded source files and generates manifests using an existing Application's settings. Argo CD authorizes this request with `applications,get`.
+
+When the request reaches Kustomize and `--enable-helm` is enabled, Kustomize processes the uploaded helmCharts configuration. The following Kustomization supplies a Helm option where a release name is expected:
+```
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+helmCharts:
+  - name: test
+    releaseName: "--post-renderer=/bin/sh"
+    nameTemplate: test
+```
+Kustomize constructs a command equivalent to:
+```
+helm template \
+  --post-renderer=/bin/sh \
+  /tmp/upload/charts/test \
+  --name-template test
+```
+`releaseName` should identify the Helm release. Kustomize instead allows a value beginning with `--` to reach Helm's option parser. The `nameTemplate` field supplies the naming information Helm requires, allowing the command to proceed without an ordinary release-name argument.
+
+Helm 3 supports running an executable as a post-renderer. After rendering the chart, it starts `/bin/sh` and sends the generated YAML to the process's standard input. The attacker controls that YAML through the uploaded chart, so a template whose rendered output contains a command substitution causes the shell to execute the embedded command. Its output appears in the API's grpc-message response.
+
+The root cause is argument injection in Kustomize's Helm integration. Helm 3's post-renderer execution is intentional functionality; the unsafe behavior is allowing an attacker-controlled release name to select that functionality.
+
+### Proof of concept
+
+An authenticated caller with `applications,get` on an existing Kustomize Application uploads, through `GetManifestsWithFiles`, the Kustomization shown above together with a local chart whose rendered template embeds a shell command substitution, for example:
+```
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: test
+data:
+  result: "$(hostname &gt;&amp;2)"
+```
+During manifest generation Kustomize invokes `helm template --post-renderer=/bin/sh ...`; Helm 3 pipes the rendered YAML to `/bin/sh`, which evaluates the command substitution and runs `hostname`. The repo-server hostname is returned among the post-renderer errors in the API's grpc-message response. A full weaponized exploit script is withheld from this advisory.
+
+### Patches
+
+A patch for this vulnerability has been released in the following Argo CD versions:
+
+* v3.6.7
+* v3.5.13
+* v3.4.19
+
+The fix hardens the helm wrapper that Argo CD installs ahead of `helm` on the `kustomize build` subprocess so that a `helmCharts` release name can no longer smuggle a `--post-renderer` (or other) flag into `helm template`. Kustomize v5.8.2 and later also reject a flag-like release name on their own.
+
+### Workarounds
+
+If your Applications do not need Kustomize's Helm integration, do not enable it (leave `--enable-helm` out of `kustomize.buildOptions` in the `argocd-cm` ConfigMap); the injection is only reachable when Kustomize Helm support is enabled. Replacing the bundled kustomize binary with v5.8.2 or later also closes the injection.
+
+### Credits
+
+The Argo CD team would like to thank @hoang-prod for responsibly disclosing this issue.
+
+### References
+
+* [Related advisory: Kustomize `helmGlobals.chartHome` plants a Helm plugin in repo-server (GHSA-fw5c-w8rc-j7fx)](https://github.com/argoproj/argo-cd/security/advisories/GHSA-fw5c-w8rc-j7fx)
+* [Helm post-rendering documentation](https://helm.sh/docs/topics/advanced/#post-rendering)
+* [Using Kustomize with Argo CD](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/)
+
+### For more information
+
+* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
+* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd
+</description>
+      <guid isPermaLink="false">GHSA-43vj-mr2c-f2gw</guid>
+      <category>CRITICAL</category>
+      <category>argoproj/argo-cd</category>
+      <pubDate>Tue, 15 Dec 2026 21:53:28 +0000</pubDate>
+    </item>
+    <item>
+      <title>[CRITICAL] argoproj/argo-cd — Symlinks into .git let a repository run commands on the repo-server</title>
+      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-32j2-vqvw-hj3m</link>
+      <description>CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H) · CWE-59
+
+Affected:
+- go/github.com/argoproj/argo-cd &gt;= 1.8.0, &lt; 2.0.0
+- go/github.com/argoproj/argo-cd/v2 &gt;= 2.0.0
+- go/github.com/argoproj/argo-cd/v3 &gt;= 3.0.0, &lt; 3.4.19 || &gt;= 3.5.0, &lt; 3.5.13 || &gt;= 3.6.0, &lt; 3.6.7 (patched: 3.4.19, 3.5.13, 3.6.7)
+
+---
+
+### Impact
+
+A repository can make the argocd-repo-server, and the argocd-commit-server when the Source Hydrator is enabled, overwrite files inside their own clone of that repository, including Git's `HEAD` file, by committing symbolic links that point into the clone's `.git` directory. Once `HEAD` is overwritten, Git no longer recognizes the clone and instead treats the checked-out files as a bare Git repository, including a Git configuration file committed to the repository. The next fetch of that repository then runs a command from that committed configuration. An attacker can therefore run arbitrary commands on the repo-server or the commit-server as that server's user.
+
+The repo-server writes through such a link in two places. When an Application uses inline Kustomize patches (set on the Application, or in the repository's own `.argocd-source.yaml`), the repo-server adds them to `kustomization.yaml` and writes the file back; a symlinked `kustomization.yaml` makes it write into `.git`. After building Helm chart dependencies, the repo-server writes a marker file into the chart directory, which a symlink can also redirect into `.git`. The symlink check that rejects links leaving the repository does not reject links into `.git`.
+
+The commit-server writes through such a link when it hydrates manifests: it checks out the hydrated branch and writes `hydrator.metadata`, `README.md`, `manifest.yaml` and `.gitattributes` into it. Its writes are confined to the clone, but `.git` is inside the clone, so a committed link from any of these files into `.git` is followed.
+
+All versions from v1.8.0 onward are affected. v1.7.14 and earlier are not. The Helm write was introduced in [5fdbe20](https://github.com/argoproj/argo-cd/commit/5fdbe2057a878a90eb585d0e85614dfa2751f8eb) (first released in v1.8.0), the Kustomize write in [03c6e1a](https://github.com/argoproj/argo-cd/commit/03c6e1a14e3a4c3d99bbfb3e4f7fa2ef6d9dd095) (first released in v2.9.0), and the commit-server writes with the Source Hydrator in [433b317](https://github.com/argoproj/argo-cd/commit/433b317c358b1bfc59352791254d52e504d83dd4) (first released in v2.14.0).
+
+Three attacker profiles can exploit this:
+
+* **Kustomize route:** a user who can view one Application (`applications, get`, for example the built-in `role:readonly`) and push any branch to the Git repository it tracks, not necessarily the tracked branch. The attacker requests manifests for crafted revisions through the Argo CD API.
+* **Helm route:** anyone who can push to a Git repository tracked by two Applications with Helm sources, with no Argo CD account. This route depends on winning a race between concurrent manifest generations of the same commit on one repo-server, which a push webhook that refreshes both Applications at once makes likely.
+* **Source Hydrator route:** anyone who can push to the branch the Source Hydrator writes hydrated manifests to (or, while that branch does not exist yet, to its sync branch), with no Argo CD account. The Source Hydrator is a Beta feature and is off by default. The command runs during the next hydration of a new commit, with no race.
+
+Commands run as the repo-server user, whose environment includes the Redis password in the standard manifests. Because the clones of all repositories belong to that same user, the attacker can read other projects' repositories and change the manifests the repo-server renders for other projects' Applications. The overwritten clone is not repaired automatically: manifest generation for that repository fails, and the command runs again on later fetches, until the clone is removed.
+
+On the commit-server, the command runs while Argo CD fetches from the repository with the write credentials configured for it, and it can obtain those credentials. The commit-server handles the write credentials of every repository that Applications hydrate into, and it has unrestricted egress in the standard manifests. The commit-server uses a fresh clone for each hydration, so the command runs again on every hydration until the branch is cleaned up.
+
+### Patches
+
+A patch for this vulnerability has been released in the following Argo CD versions:
+
+* v3.6.7
+* v3.5.13
+* v3.4.19
+
+Git is now configured to use a bare repository only when one is named explicitly, both for the Git commands Argo CD runs and in the system Git configuration of the Argo CD image, so files committed to a repository can no longer be used as a Git directory and their configuration is never read.
+
+### Workarounds
+
+Set `safe.bareRepository` to `explicit` in the system Git configuration of the argocd-repo-server and, if you use the Source Hydrator, the argocd-commit-server, by [mounting a custom `/etc/gitconfig`](https://argo-cd.readthedocs.io/en/stable/operator-manual/git_configuration/#system-configuration) from a ConfigMap or building a custom image:
+
+```ini
+[safe]
+	bareRepository = explicit
+```
+
+Keep the Git LFS filter settings of the image's existing `/etc/gitconfig` in the mounted file if you use Git LFS.
+
+### Credits
+
+The Argo CD team would like to thank @oss-scanner for responsibly disclosing this issue.
+
+### References
+
+* [Commit that introduced the Helm dependency marker write](https://github.com/argoproj/argo-cd/commit/5fdbe2057a878a90eb585d0e85614dfa2751f8eb)
+* [Commit that introduced inline Kustomize patches](https://github.com/argoproj/argo-cd/commit/03c6e1a14e3a4c3d99bbfb3e4f7fa2ef6d9dd095)
+* [Commit that introduced the Source Hydrator](https://github.com/argoproj/argo-cd/commit/433b317c358b1bfc59352791254d52e504d83dd4)
+* [Git configuration in Argo CD](https://argo-cd.readthedocs.io/en/stable/operator-manual/git_configuration/)
+
+### For more information
+
+* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
+* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd
+
+</description>
+      <guid isPermaLink="false">GHSA-32j2-vqvw-hj3m</guid>
+      <category>CRITICAL</category>
+      <category>argoproj/argo-cd</category>
+      <pubDate>Tue, 15 Dec 2026 21:53:27 +0000</pubDate>
+    </item>
     <item>
       <title>[MEDIUM] espocrm/espocrm — Stream where on Note data reveals current and past values of fields hidden by field-level security</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-h9ff-3q26-2v3h</link>
@@ -3160,87 +3443,6 @@ Exploitation required an active S/MIME or PGP integration. Neither a trusted cer
       <category>CRITICAL</category>
       <category>zammad/zammad</category>
       <pubDate>Wed, 11 Nov 2026 06:23:16 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — Live updates of macros and AI text tools disclosed their identifiers and group assignments to all logged-in users</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-96vx-3v2r-qq6r</link>
-      <description>CVSS 2.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-862
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Zammad sent live updates about macros and AI text tools to every logged-in user, regardless of their permissions. Whenever one of these records was created, changed or deleted, all open sessions received its internal identifier and the identifiers of the groups it was assigned to. Customers were included, although macros and AI text tools are not available to them at all.&#13;
-&#13;
-Receiving this data required nothing beyond a logged-in account; the identifiers arrived on their own as soon as someone changed such a record.&#13;
-&#13;
-The disclosure was limited to identifiers and group assignments. The name of a macro, the actions it performs, the instructions behind an AI text tool and any ticket or customer data were not included, and nothing could be changed. Installations in which only agents and administrators hold accounts were not affected.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-96vx-3v2r-qq6r</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:15 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] zammad/zammad — Disclosure of user profile data to customer-privileged accounts via the ticket creation form</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-8rq7-c8hj-x7v8</link>
-      <description>CVSS 7.1 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-639
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-When the ticket creation form was opened for a particular customer, Zammad returned that account's stored profile data without checking whether the requesting user was allowed to see it. The request was accepted from accounts holding only customer permissions, and the account it referred to could be freely chosen, so a single low-privileged account could have read the profile of every user on the instance, including agents and administrators.&#13;
-&#13;
-The data returned covered first and last name, email address, telephone and mobile number, VIP status and out-of-office periods, together with the name, domain and VIP status of the account's organization. Passwords, tokens and ticket content were not reachable this way, and nothing could be modified.&#13;
-&#13;
-On instances where self-registration was enabled, anyone able to create an account was in a position to do this; elsewhere it required an existing customer account.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-8rq7-c8hj-x7v8</guid>
-      <category>HIGH</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:14 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] zammad/zammad — AI-generated knowledge base drafts could be saved into categories the agent was not allowed to edit</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-87cw-wjwc-xcw7</link>
-      <description>CVSS 2.3 (CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-862, CWE-863
-
-Affected:
-- other/Zammad &gt;= 7.1.0, &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-When AI assistance generated a knowledge base answer draft from a ticket, the category it was filed under was not checked against the acting agent's permissions. An agent with editor permission on at least one category could therefore end up with a new draft in a category they were only allowed to read, or could not access at all. Creating the same answer manually was correctly refused. Existing answers could not be changed this way.
-
-The drafts were unpublished and tagged as AI-generated, so nothing became publicly visible on its own.
-
-Only installations with an AI provider configured, knowledge base draft generation enabled and per-category editor permissions were affected.</description>
-      <guid isPermaLink="false">GHSA-87cw-wjwc-xcw7</guid>
-      <category>LOW</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:13 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] zammad/zammad — Denial of Service via Unauthenticated Websocket Message</title>
-      <link>https://github.com/zammad/zammad/security/advisories/GHSA-83r6-vc9v-gmh2</link>
-      <description>CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N) · CWE-20, CWE-248
-
-Affected:
-- other/Zammad &lt;= 7.2.2 (patched: 7.2.3)
-
----
-
-Zammad's websocket server could be terminated by a single message from an unauthenticated client. Incoming messages were accepted and processed before any authentication took place, and a message that did not have the expected structure was not rejected but ended the process instead.&#13;
-&#13;
-While the service was down, real-time updates in the classic agent interface stopped and the Zammad Chat widget on public websites was unavailable. Ticket handling over HTTP continued to work, and no data could be read or changed. The service restarted automatically in most deployments, but the message could be repeated at will, and on systemd installations the default restart limit could leave the service stopped until an administrator intervened.&#13;
-</description>
-      <guid isPermaLink="false">GHSA-83r6-vc9v-gmh2</guid>
-      <category>MEDIUM</category>
-      <category>zammad/zammad</category>
-      <pubDate>Wed, 11 Nov 2026 06:23:12 +0000</pubDate>
     </item>
   </channel>
 </rss>
