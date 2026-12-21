@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Sun, 20 Dec 2026 09:54:07 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 11:29:36 +0000</lastBuildDate>
     <item>
       <title>[HIGH] traefik/traefik — Compress middleware: unbounded Accept-Encoding parsing allows unauthenticated memory exhaustion</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-jh7r-pf92-7jp8</link>
@@ -186,7 +186,7 @@ mizore@jxnu.edu.cn</description>
       <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-863
 
 Affected:
-- EspoCRMespocrm/espocrm &gt;= 7.3.0, &lt;= 10.1.5 (patched: 10.1.6)
+- EspoCRM &gt;= 7.3.0, &lt;= 10.1.5 (patched: 10.1.6)
 
 ---
 
