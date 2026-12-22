@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Mon, 21 Dec 2026 11:29:36 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 10:58:49 +0000</lastBuildDate>
     <item>
       <title>[HIGH] traefik/traefik — Compress middleware: unbounded Accept-Encoding parsing allows unauthenticated memory exhaustion</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-jh7r-pf92-7jp8</link>
