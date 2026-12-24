@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Wed, 23 Dec 2026 11:08:10 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 11:09:16 +0000</lastBuildDate>
     <item>
       <title>[HIGH] traefik/traefik — Compress middleware: unbounded Accept-Encoding parsing allows unauthenticated memory exhaustion</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-jh7r-pf92-7jp8</link>
@@ -3474,9 +3474,9 @@ Fixed in Composer 2.11.3 and 2.2.33 (LTS).</description>
       <pubDate>Tue, 24 Nov 2026 09:19:37 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] espocrm/espocrm — Field-level ACL bypass for 'Attachment-Multiple' field in record duplicate and Lead conversion exposing forbidden attachments</title>
+      <title>[MEDIUM] espocrm/espocrm — Field-level ACL bypass for 'Attachment-Multiple' field in record duplicate and Lead conversion exposing forbidden attachments (CVE-2026-147649)</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-6h8h-v548-rrvq</link>
-      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-284, CWE-863
+      <description>CVE-2026-147649 · CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-284, CWE-863
 
 Affected:
 - EspoCRM &lt;=10.0.10 (patched: 10.0.11)
