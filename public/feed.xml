@@ -7,7 +7,248 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Sun, 27 Dec 2026 10:56:49 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 12:46:40 +0000</lastBuildDate>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — Cross-site scripting in the Livechat widget</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-7j2r-h2r9-xrqp</link>
+      <description>CVSS 7.5 (CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H) · CWE-79, CWE-346
+
+Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper validation of messages from other windows in the Livechat widget allows a malicious website to run scripts in the Rocket.Chat origin (cross-site scripting).
+
+## Impact
+An attacker could access the session of a user who is logged in to the same workspace and take over the account, including an administrator account. The victim has to visit a malicious website. This affects workspaces with Livechat enabled.
+
+## Remediation
+Upgrade to a patched version.
+</description>
+      <guid isPermaLink="false">GHSA-7j2r-h2r9-xrqp</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 12:37:37 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — Attacker-selected CAS callback value can be redeemed for another user's session</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-pr2f-7mx5-m6wq</link>
+      <description>Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper session handling in CAS authentication: the login token was not bound to the browser that completed the CAS sign-in. An attacker who gets a user to open a crafted link could use that token to sign in as the user.
+
+## Impact
+An attacker could take over another account, including an administrator account. This affects workspaces with CAS authentication enabled.
+
+## Remediation
+Upgrade to a patched version.
+</description>
+      <guid isPermaLink="false">GHSA-pr2f-7mx5-m6wq</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:05:03 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] RocketChat/Rocket.Chat — Improper input validation allows discovery of private room names</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-9xx6-4vrg-rf76</link>
+      <description>CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-200, CWE-943
+
+Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper input validation in the `getRoomByTypeAndName` method allows an authenticated user to discover the names of private rooms that they cannot access.
+
+## Impact
+An attacker could learn the names of private rooms, which can contain sensitive information. The issue does not give access to the rooms or their messages.
+
+## Remediation
+Upgrade to a patched version.
+</description>
+      <guid isPermaLink="false">GHSA-9xx6-4vrg-rf76</guid>
+      <category>MEDIUM</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:04:47 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] RocketChat/Rocket.Chat — Improper authorization allows changes to direct message encryption</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-88cj-2vhr-pm86</link>
+      <description>CVSS 4.2 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N) · CWE-639, CWE-862
+
+Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper authorization in `saveRoomSettings` allows an authenticated user to change the end-to-end encryption setting of a direct message that they are not a member of.
+
+## Details
+Changing room settings normally requires the `edit-room` permission. Members of a direct message are allowed to turn its encryption on or off without it, but this exception did not check that the user was a member of that direct message. The issue is reachable through the `rooms.saveRoomSettings` REST endpoint and, on 8.x versions, through the `saveRoomSettings` DDP method.
+
+## Preconditions
+- End-to-end encryption is enabled in the workspace.
+- The attacker has a user account and knows the ID of the target direct message. Room IDs of this kind are not easy to guess.
+
+## Impact
+- Encryption can be turned off, so that later messages can be stored unencrypted on the server.
+- Encryption can be turned on, which also disables automatic translation for the members of the direct message.
+- A system message about the change is added to the direct message, attributed to the attacker.
+
+Existing messages and encryption keys are not exposed.
+
+## Remediation
+Upgrade to a patched version, where the user must be a member of the direct message to change its encryption. To detect past abuse, look for encryption change system messages in direct messages from users who are not members.
+</description>
+      <guid isPermaLink="false">GHSA-88cj-2vhr-pm86</guid>
+      <category>MEDIUM</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:04:15 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — SAML signature wrapping: identity elements nested inside ds:Signature are not covered by the signature but are used for login</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-v4fc-75v8-ph8j</link>
+      <description>CVSS 8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) · CWE-347
+
+Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper signature validation in SAML authentication allows an attacker with access to a signed response from the configured identity provider to impersonate another user.
+
+## Impact
+An attacker could take over another account, including an administrator account. This affects workspaces with SAML authentication enabled.
+
+## Remediation
+Upgrade to a patched version.
+
+</description>
+      <guid isPermaLink="false">GHSA-v4fc-75v8-ph8j</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:02:42 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — Username and user ID collision in users.info exposes another user's private data and 2FA secrets</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-w7h6-xr2m-ffjx</link>
+      <description>CWE-639
+
+Affected:
+- other/Rocket.Chat &lt; 8.5.7 (patched: 8.5.7)
+- other/Rocket.Chat &gt;= 8.6.0, &lt; 8.6.6 (patched: 8.6.6)
+- other/Rocket.Chat &gt;= 8.7.0, &lt; 8.7.4 (patched: 8.7.4)
+- other/Rocket.Chat &gt;= 8.8.0, &lt; 8.8.4 (patched: 8.8.4)
+- other/Rocket.Chat &gt;= 8.9.0, &lt; 8.9.3 (patched: 8.9.3)
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper authorization in the `users.info` REST API endpoint allows an authenticated user to have a lookup of another account treated as a lookup of their own, which exposes that account's private data, including authentication secrets.
+
+## Impact
+An attacker could obtain sensitive data of another user. If the attacker also has that user's password, this could lead to account takeover, including of an administrator account.
+
+## Remediation
+Upgrade to a patched version. Then reset two-factor authentication for privileged users and revoke stored OAuth tokens.
+
+</description>
+      <guid isPermaLink="false">GHSA-w7h6-xr2m-ffjx</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:02:28 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] RocketChat/Rocket.Chat — Improper authorization in XMPP federation allows access to private rooms</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-m4r4-5xhv-85vj</link>
+      <description>CWE-862
+
+Affected:
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper authorization in the handling of XMPP room invitations allows a user on a connected XMPP server to add users to private rooms hosted by Rocket.Chat without approval from a room member.
+
+## Impact
+An attacker could read messages of private rooms, including by returning to a room they were banned from. This affects workspaces with native XMPP federation enabled.
+
+## Remediation
+Upgrade to a patched version.
+</description>
+      <guid isPermaLink="false">GHSA-m4r4-5xhv-85vj</guid>
+      <category>HIGH</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:02:17 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] RocketChat/Rocket.Chat — Improper resource limits in XMPP federation allow denial of service</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-phg8-qqm7-7ccp</link>
+      <description>CWE-770
+
+Affected:
+- other/Rocket.Chat &gt;= 9.0.0, &lt; 9.0.2 (patched: 9.0.2)
+- other/Rocket.Chat &gt;= 9.1.0, &lt; 9.1.2 (patched: 9.1.2)
+
+---
+
+## Summary
+Improper resource limits in XMPP server-to-server connection handling allow an unauthenticated remote server to exhaust the memory of the XMPP federation service.
+
+## Impact
+An attacker could stop the XMPP federation service, and repeat the attack after it restarts. This affects workspaces with native XMPP federation enabled.
+
+## Remediation
+Upgrade to a patched version.
+</description>
+      <guid isPermaLink="false">GHSA-phg8-qqm7-7ccp</guid>
+      <category>MEDIUM</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Mon, 28 Dec 2026 09:02:05 +0000</pubDate>
+    </item>
     <item>
       <title>[HIGH] traefik/traefik — Compress middleware: unbounded Accept-Encoding parsing allows unauthenticated memory exhaustion</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-jh7r-pf92-7jp8</link>
@@ -3898,339 +4139,6 @@ The Argo CD team would like to thank @agilgur5 for responsibly disclosing this i
       <category>MEDIUM</category>
       <category>argoproj/argo-cd</category>
       <pubDate>Fri, 20 Nov 2026 03:38:50 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] argoproj/argo-cd — Parameter override files can follow symlinks out of the repository</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-v9xr-fwqf-mgq4</link>
-      <description>CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-59
-
-Affected:
-- go/github.com/argoproj/argo-cd &gt;= 1.8.0, &lt; 2.0.0
-- go/github.com/argoproj/argo-cd/v2 &gt;= 2.0.0, &lt; 2.5.0 (patched: 2.5.0)
-
----
-
-### Impact
-
-Parameter override files (`.argocd-source.yaml` and `.argocd-source-&lt;app-name&gt;.yaml`) could be symlinks, and the repo-server read them without checking where the link pointed. Someone who can push to a repository used by an Application could link an override file to a YAML file elsewhere on the repo-server, for example in another repository's checkout. If that file's structure matched an Application `source` block, its values were merged into the Application's parameters and shown to anyone who can view the Application.
-
-All versions from v1.8.0 onward are affected, up to the patched version below. Override files were introduced in [c49dd8d38](https://github.com/argoproj/argo-cd/commit/c49dd8d383a4f6653d2f806acbec8b41b73ed072) ([#4084](https://github.com/argoproj/argo-cd/pull/4084)).
-
-The attacker needs push access to a repository used by an Application, and permission to view that Application. Only files that parse as an Application `source` block can be read.
-
-### Patches
-
-A patch for this vulnerability has been released in the following Argo CD version:
-
-* v2.5.0
-
-Since v2.5.0, the repo-server rejects any repository that contains a symlink pointing outside the repository before generating manifests, which includes override files. Installations that set `--allow-oob-symlinks` (`reposerver.allow.oob.symlinks`) turn this check off and are still affected.
-
-### Workarounds
-
-Upgrade to v2.5.0 or later, and don't enable `--allow-oob-symlinks`. Before upgrading, limit push access to repositories that Applications use.
-
-### Credits
-
-This issue was found by the Argo CD team.
-
-### References
-
-* Fix: [179d1e0e8](https://github.com/argoproj/argo-cd/commit/179d1e0e8a8859e8cc865c2adc4a8038fca84299) ([#9843](https://github.com/argoproj/argo-cd/pull/9843), issue [#9738](https://github.com/argoproj/argo-cd/issues/9738))
-* Introducing commit: [c49dd8d38](https://github.com/argoproj/argo-cd/commit/c49dd8d383a4f6653d2f806acbec8b41b73ed072) ([#4084](https://github.com/argoproj/argo-cd/pull/4084)), first released in v1.8.0
-* [Store overrides in Git](https://argo-cd.readthedocs.io/en/stable/user-guide/parameters/#store-overrides-in-git)
-
-### For more information
-
-* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
-* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd</description>
-      <guid isPermaLink="false">GHSA-v9xr-fwqf-mgq4</guid>
-      <category>MEDIUM</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:37:09 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] argoproj/argo-cd — Logging out does not revoke local user session tokens, which never expire (CVE-2021-26922)</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-86m4-q4hw-93p2</link>
-      <description>CVE-2021-26922 · CVSS 7.4 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N) · CWE-613
-
-Affected:
-- go/github.com/argoproj/argo-cd &lt; 2.0.0
-
----
-
-### Impact
-
-Logging out of the Argo CD UI deleted the session cookie but did not revoke the session token, and session tokens for local users (including `admin`) had no expiration. Anyone who obtained such a token, for example from a shared machine, browser storage or logs, could keep using it with that user's full permissions after the user logged out, until the user's password was changed.
-
-All versions before v2.0.0 are affected. Only local users with interactive password login, including the built-in `admin` account, are affected; users who log in through SSO are not.
-
-### Patches
-
-A patch for this vulnerability has been released in the following Argo CD version:
-
-* v2.0.0
-
-Session tokens now expire (24 hours by default, configurable with `users.session.duration`), and logging out revokes the token on every API server. The changes were too intrusive to backport to v1.7 or v1.8.
-
-### Workarounds
-
-* Use [SSO](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/#sso) instead of local users.
-* [Disable the `admin` account](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/#disable-admin-user) if you don't need it, and disable interactive login for local users that don't need it.
-* Change the password of the affected local user. This revokes every token issued to that user before the change, even if you set the same password again.
-
-### Credits
-
-The Argo CD team would like to thank Dimitar Kiryakov and Anatoli Krastev of SAP SE (K8S Delivery Team, BTP Foundational Plane) for responsibly disclosing this issue.
-
-### References
-
-* Fix: [#5477](https://github.com/argoproj/argo-cd/pull/5477) ([6e2ee623f](https://github.com/argoproj/argo-cd/commit/6e2ee623f80b89bf7981c2b8cc20bf84bccb527d))
-* [User management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)
-
-### For more information
-
-* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
-* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd</description>
-      <guid isPermaLink="false">GHSA-86m4-q4hw-93p2</guid>
-      <category>HIGH</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:35:31 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] argoproj/argo-cd — A broken Helm repository entry stops Helm dependency builds for all projects</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-94mc-2ch7-r5r5</link>
-      <description>CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H)
-
-Affected:
-- go/github.com/argoproj/argo-cd &gt;= 1.3.0, &lt; 2.0.0
-- go/github.com/argoproj/argo-cd/v2 &gt;= 2.0.0, &lt; 2.6.13 || &gt;= 2.7.0, &lt; 2.7.8 (patched: 2.6.13, 2.7.8)
-
----
-
-### Impact
-
-Before rendering a Helm chart that has dependencies, Argo CD added every Helm repository registered in Argo CD to the Helm configuration, not just the repositories the chart depends on. One broken repository entry was enough to make dependency builds fail for every Helm chart with dependencies, across all projects: for example, two repositories registered with the same name, or a repository whose `index.yaml` contains a non-semver version. A user who can register a Helm repository, including through a project-scoped repository, could use this to stop other teams' Helm applications from generating manifests and syncing.
-
-All versions from v1.3.0 onward are affected, up to the patched versions below. The behavior dates from [4e9772e19](https://github.com/argoproj/argo-cd/commit/4e9772e19b8356e55a9cfe8f2ba5e4398e650f5b) ([#1865](https://github.com/argoproj/argo-cd/pull/1865)), which added Helm repository support.
-
-Workloads that are already deployed keep running; affected Applications can't generate manifests or sync until the broken repository entry is removed.
-
-### Patches
-
-A patch for this vulnerability has been released in the following Argo CD versions:
-
-* v2.8.0
-* v2.7.8
-* v2.6.13
-
-Argo CD now adds only the Helm repositories that the chart's dependencies reference.
-
-### Workarounds
-
-Remove or fix the repository entry that breaks `helm dependency build`, and limit who can create [repositories](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#repositories), including [project-scoped repositories](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/#project-scoped-repositories-and-clusters), using [RBAC](https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/).
-
-### Credits
-
-This issue was found by the Argo CD team.
-
-### References
-
-* Fix: [ea3a67a9f](https://github.com/argoproj/argo-cd/commit/ea3a67a9f36ecfdd76e45174c8ca5743a2069753); backports [#14528](https://github.com/argoproj/argo-cd/pull/14528) (2.7) and [#14529](https://github.com/argoproj/argo-cd/pull/14529) (2.6)
-* Issue: [#14527](https://github.com/argoproj/argo-cd/issues/14527)
-* Introducing commit: [4e9772e19](https://github.com/argoproj/argo-cd/commit/4e9772e19b8356e55a9cfe8f2ba5e4398e650f5b) ([#1865](https://github.com/argoproj/argo-cd/pull/1865)), first released in v1.3.0
-
-### For more information
-
-* Open an issue in [the Argo CD issue tracker](https://github.com/argoproj/argo-cd/issues) or [discussions](https://github.com/argoproj/argo-cd/discussions)
-* Join us on [Slack](https://argoproj.github.io/community/join-slack) in channel #argo-cd</description>
-      <guid isPermaLink="false">GHSA-94mc-2ch7-r5r5</guid>
-      <category>MEDIUM</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:31:59 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — A cross-site scripting (XSS) issue in wp_interactivity_data_wp_context() via the store namespace</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-2frv-jg59-g699</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.4 (patched: 7.1.5)
-- other/WordPress 7.0.0 - 7.0.8 (patched: 7.0.9)
-- other/WordPress 6.9.0 - 6.9.11 (patched: 6.9.12)
-- other/WordPress 6.8.0 - 6.8.12 (patched: 6.8.13)
-- other/WordPress 6.7.0 - 6.7.11 (patched: 6.7.12)
-- other/WordPress 6.6.0 - 6.6.11 (patched: 6.6.12)
-- other/WordPress 6.5.0 - 6.5.14 (patched: 6.5.15)
-
----
-
-`wp_interactivity_data_wp_context()` didn't escape the store namespace for use in an HTML attribute. A plugin or theme that passes an untrusted namespace to the function can allow cross-site scripting.
-
-WordPress 7.1.5 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 6.5.
-
-Discovered and responsibly disclosed by jrfnl.</description>
-      <guid isPermaLink="false">GHSA-2frv-jg59-g699</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Wed, 18 Nov 2026 23:51:50 +0000</pubDate>
-    </item>
-    <item>
-      <title>[LOW] WordPress/wordpress-develop — A malformed regular expression that broadened JSON media type matching, fixed as a hardening measure</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-6955-723v-xvmm</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.4 (patched: 7.1.5)
-- other/WordPress 7.0.0 - 7.0.8 (patched: 7.0.9)
-- other/WordPress 6.9.0 - 6.9.11 (patched: 6.9.12)
-- other/WordPress 6.8.0 - 6.8.12 (patched: 6.8.13)
-- other/WordPress 6.7.0 - 6.7.11 (patched: 6.7.12)
-- other/WordPress 6.6.0 - 6.6.11 (patched: 6.6.12)
-- other/WordPress 6.5.0 - 6.5.14 (patched: 6.5.15)
-- other/WordPress 6.4.0 - 6.4.14 (patched: 6.4.15)
-- other/WordPress 6.3.0 - 6.3.14 (patched: 6.3.15)
-- other/WordPress 6.2.0 - 6.2.15 (patched: 6.2.16)
-- other/WordPress 6.1.0 - 6.1.16 (patched: 6.1.17)
-- other/WordPress 6.0.0 - 6.0.18 (patched: 6.0.19)
-- other/WordPress 5.9.0 - 5.9.20 (patched: 5.9.21)
-- other/WordPress 5.8.0 - 5.8.19 (patched: 5.8.20)
-- other/WordPress 5.7.0 - 5.7.21 (patched: 5.7.22)
-- other/WordPress 5.6.0 - 5.6.23 (patched: 5.6.24)
-
----
-
-`wp_is_json_media_type()` used a regular expression with an unescaped hyphen, so it accepted malformed media types such as `application/foo/bar+json` as JSON. That content-type confusion can make it easier for requests to get past upstream firewall filters. There is no direct vulnerability as a result of this, but the issue is being fixed as a hardening measure.
-
-WordPress 7.1.5 has been released containing hardening, and as a courtesy to users on older branches the hardening has been backported to all branches back to 5.6.
-
-Discovered and responsibly disclosed by Mo Jangda.</description>
-      <guid isPermaLink="false">GHSA-6955-723v-xvmm</guid>
-      <category>LOW</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Wed, 18 Nov 2026 23:51:41 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] WordPress/wordpress-develop — An SQL injection issue in WP_Meta_Query via nested relation values</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-xc9c-4hg4-h4jg</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.4 (patched: 7.1.5)
-- other/WordPress 7.0.0 - 7.0.8 (patched: 7.0.9)
-- other/WordPress 6.9.0 - 6.9.11 (patched: 6.9.12)
-- other/WordPress 6.8.0 - 6.8.12 (patched: 6.8.13)
-- other/WordPress 6.7.0 - 6.7.11 (patched: 6.7.12)
-- other/WordPress 6.6.0 - 6.6.11 (patched: 6.6.12)
-- other/WordPress 6.5.0 - 6.5.14 (patched: 6.5.15)
-- other/WordPress 6.4.0 - 6.4.14 (patched: 6.4.15)
-- other/WordPress 6.3.0 - 6.3.14 (patched: 6.3.15)
-- other/WordPress 6.2.0 - 6.2.15 (patched: 6.2.16)
-- other/WordPress 6.1.0 - 6.1.16 (patched: 6.1.17)
-- other/WordPress 6.0.0 - 6.0.18 (patched: 6.0.19)
-- other/WordPress 5.9.0 - 5.9.20 (patched: 5.9.21)
-- other/WordPress 5.8.0 - 5.8.19 (patched: 5.8.20)
-- other/WordPress 5.7.0 - 5.7.21 (patched: 5.7.22)
-- other/WordPress 5.6.0 - 5.6.23 (patched: 5.6.24)
-- other/WordPress 5.5.0 - 5.5.24 (patched: 5.5.25)
-- other/WordPress 5.4.0 - 5.4.25 (patched: 5.4.26)
-- other/WordPress 5.3.0 - 5.3.27 (patched: 5.3.28)
-- other/WordPress 5.2.0 - 5.2.30 (patched: 5.2.31)
-- other/WordPress 5.1.0 - 5.1.28 (patched: 5.1.29)
-- other/WordPress 5.0.0 - 5.0.31 (patched: 5.0.32)
-- other/WordPress 4.9.0 - 4.9.35 (patched: 4.9.36)
-- other/WordPress 4.8.0 - 4.8.34 (patched: 4.8.35)
-- other/WordPress 4.7.0 - 4.7.39 (patched: 4.7.40)
-
----
-
-`WP_Meta_Query` didn't sanitize the `relation` value of some nested clauses, so it went directly into the generated SQL. A plugin or theme that passes untrusted nested `meta_query` input can allow read access to the database.
-
-WordPress 7.1.5 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.7.
-
-Discovered and responsibly disclosed by cswiers.</description>
-      <guid isPermaLink="false">GHSA-xc9c-4hg4-h4jg</guid>
-      <category>MEDIUM</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Wed, 18 Nov 2026 23:51:34 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] WordPress/wordpress-develop — A reflected cross-site scripting (XSS) issue in the legacy media library popup</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-gm52-6h3w-97v4</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.4 (patched: 7.1.5)
-- other/WordPress 7.0.0 - 7.0.8 (patched: 7.0.9)
-- other/WordPress 6.9.0 - 6.9.11 (patched: 6.9.12)
-- other/WordPress 6.8.0 - 6.8.12 (patched: 6.8.13)
-- other/WordPress 6.7.0 - 6.7.11 (patched: 6.7.12)
-- other/WordPress 6.6.0 - 6.6.11 (patched: 6.6.12)
-- other/WordPress 6.5.0 - 6.5.14 (patched: 6.5.15)
-- other/WordPress 6.4.0 - 6.4.14 (patched: 6.4.15)
-- other/WordPress 6.3.0 - 6.3.14 (patched: 6.3.15)
-- other/WordPress 6.2.0 - 6.2.15 (patched: 6.2.16)
-- other/WordPress 6.1.0 - 6.1.16 (patched: 6.1.17)
-- other/WordPress 6.0.0 - 6.0.18 (patched: 6.0.19)
-- other/WordPress 5.9.0 - 5.9.20 (patched: 5.9.21)
-- other/WordPress 5.8.0 - 5.8.19 (patched: 5.8.20)
-- other/WordPress 5.7.0 - 5.7.21 (patched: 5.7.22)
-- other/WordPress 5.6.0 - 5.6.23 (patched: 5.6.24)
-- other/WordPress 5.5.0 - 5.5.24 (patched: 5.5.25)
-- other/WordPress 5.4.0 - 5.4.25 (patched: 5.4.26)
-- other/WordPress 5.3.0 - 5.3.27 (patched: 5.3.28)
-- other/WordPress 5.2.0 - 5.2.30 (patched: 5.2.31)
-- other/WordPress 5.1.0 - 5.1.28 (patched: 5.1.29)
-- other/WordPress 5.0.0 - 5.0.31 (patched: 5.0.32)
-- other/WordPress 4.9.0 - 4.9.35 (patched: 4.9.36)
-- other/WordPress 4.8.0 - 4.8.34 (patched: 4.8.35)
-- other/WordPress 4.7.0 - 4.7.39 (patched: 4.7.40)
-
----
-
-An attacker can craft a link to the legacy media library popup that makes a REST API error print their markup into an HTML page. When a logged-in user who can upload files opens the link, the script runs in the admin.
-
-WordPress 7.1.5 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.7.
-
-Discovered and responsibly disclosed by Anthropic.</description>
-      <guid isPermaLink="false">GHSA-gm52-6h3w-97v4</guid>
-      <category>HIGH</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Wed, 18 Nov 2026 23:51:27 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] WordPress/wordpress-develop — A multisite privilege escalation issue letting a site Administrator take over a Super Admin account via Customizer menu previews</title>
-      <link>https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-mwj7-xhp9-7773</link>
-      <description>Affected:
-- other/WordPress 7.1.0 - 7.1.4 (patched: 7.1.5)
-- other/WordPress 7.0.0 - 7.0.8 (patched: 7.0.9)
-- other/WordPress 6.9.0 - 6.9.11 (patched: 6.9.12)
-- other/WordPress 6.8.0 - 6.8.12 (patched: 6.8.13)
-- other/WordPress 6.7.0 - 6.7.11 (patched: 6.7.12)
-- other/WordPress 6.6.0 - 6.6.11 (patched: 6.6.12)
-- other/WordPress 6.5.0 - 6.5.14 (patched: 6.5.15)
-- other/WordPress 6.4.0 - 6.4.14 (patched: 6.4.15)
-- other/WordPress 6.3.0 - 6.3.14 (patched: 6.3.15)
-- other/WordPress 6.2.0 - 6.2.15 (patched: 6.2.16)
-- other/WordPress 6.1.0 - 6.1.16 (patched: 6.1.17)
-- other/WordPress 6.0.0 - 6.0.18 (patched: 6.0.19)
-- other/WordPress 5.9.0 - 5.9.20 (patched: 5.9.21)
-- other/WordPress 5.8.0 - 5.8.19 (patched: 5.8.20)
-- other/WordPress 5.7.0 - 5.7.21 (patched: 5.7.22)
-- other/WordPress 5.6.0 - 5.6.23 (patched: 5.6.24)
-- other/WordPress 5.5.0 - 5.5.24 (patched: 5.5.25)
-- other/WordPress 5.4.0 - 5.4.25 (patched: 5.4.26)
-- other/WordPress 5.3.0 - 5.3.27 (patched: 5.3.28)
-- other/WordPress 5.2.0 - 5.2.30 (patched: 5.2.31)
-- other/WordPress 5.1.0 - 5.1.28 (patched: 5.1.29)
-- other/WordPress 5.0.0 - 5.0.31 (patched: 5.0.32)
-- other/WordPress 4.9.0 - 4.9.35 (patched: 4.9.36)
-- other/WordPress 4.8.0 - 4.8.34 (patched: 4.8.35)
-- other/WordPress 4.7.0 - 4.7.39 (patched: 4.7.40)
-
----
-
-On multisite, a site Administrator could replay a Customizer widget hash as the signature for nav menu selective refresh arguments. That let them run a callback of their choice and take over a Super Admin account. The site needs a classic theme with widgets enabled.
-
-WordPress 7.1.5 has been released containing a fix for the vulnerability, and as a courtesy to users on older branches the fix has been backported to all branches back to 4.7.
-
-Discovered and responsibly disclosed by yuvalmiller.</description>
-      <guid isPermaLink="false">GHSA-mwj7-xhp9-7773</guid>
-      <category>HIGH</category>
-      <category>WordPress/wordpress-develop</category>
-      <pubDate>Wed, 18 Nov 2026 23:51:19 +0000</pubDate>
     </item>
   </channel>
 </rss>
