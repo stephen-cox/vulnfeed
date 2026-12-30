@@ -12,19 +12,25 @@ CVE records can come weeks after the advisory. Some security teams, Drupal's for
 one, also give OSV their own records on the day, filed under a package.
 """
 
+import json
 import logging
 import re
 import textwrap
+from io import BytesIO
+from zipfile import ZipFile
 
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
 
 from sources import SourceResult
-from sources.http import MAX_PAGES, post_query
+from sources.http import MAX_PAGES, get_with_retries, post_query
 
 log = logging.getLogger("vulnfeed")
 
 QUERY_URL = "https://api.osv.dev/v1/query"
+
+# Every record for one ecosystem. OSV rebuilds it within minutes of a change.
+EXPORT_URL = "https://storage.googleapis.com/osv-vulnerabilities/{ecosystem}/all.zip"
 
 # Marks copies that come from here, in the feed as well as in memory.
 LABEL_PREFIX = "osv:"
@@ -86,6 +92,41 @@ def fetch_vulnerabilities(package: dict) -> list[dict]:
     return vulnerabilities
 
 
+def is_wildcard(name: str) -> bool:
+    """Whether a package name, or the label made from it, stands for many packages."""
+    return name.endswith("*")
+
+
+def fetch_matching(package: dict, listed: set[str]) -> list[tuple[str, dict]]:
+    """Fetch every OSV record for packages matching a name such as `drupal/*`.
+
+    Returns each with the names it matched. The API has no such search, so this
+    reads the whole ecosystem's export. Records for a package in `listed` are left
+    out: it has an entry of its own, whose label should be the one that is used.
+    """
+    prefix = package["name"].rstrip("*")
+    export = get_with_retries(EXPORT_URL.format(ecosystem=package["ecosystem"]), headers={})
+    matches = []
+
+    with ZipFile(BytesIO(export.content)) as archive:
+        for filename in archive.namelist():
+            content = archive.read(filename)
+            # Parsing only what can match takes a fraction of the time.
+            if prefix.encode() not in content:
+                continue
+            vulnerability = json.loads(content)
+            names = {
+                affected["package"]["name"]
+                for affected in vulnerability.get("affected") or []
+                if "package" in affected
+            }
+            matched = sorted(name for name in names if name.startswith(prefix))
+            if matched and not names & listed:
+                matches.append((", ".join(matched), vulnerability))
+
+    return matches
+
+
 def _cvss(vulnerability: dict) -> dict | None:
     """Score the record's CVSS vector; OSV gives the vector alone."""
     for severity in vulnerability.get("severity") or []:
@@ -100,14 +141,19 @@ def _cvss(vulnerability: dict) -> dict | None:
     return None
 
 
-def _title(vulnerability: dict) -> str:
-    """The record's summary, or the start of its details if it has none."""
+def _title(vulnerability: dict, package: str | None) -> str:
+    """The record's summary, or the start of its details if it has none.
+
+    `package` is given when the label does not say which one this is about.
+    """
     if vulnerability.get("summary"):
-        return vulnerability["summary"]
+        return f"{package}: {vulnerability['summary']}" if package else vulnerability["summary"]
     # Titles are plain text, so Markdown would show up as punctuation.
     details = MARKDOWN_LINK.sub(r"\1", vulnerability.get("details") or "")
     details = details.replace("*", "").replace("`", "")
-    if _is_first_hand(vulnerability):
+    if package:
+        details = f"{package}: {details}"
+    elif _is_first_hand(vulnerability):
         details = f"{vulnerability['id']}: {details}"
     return textwrap.shorten(details, MAX_SUMMARY_LENGTH, placeholder="…") or vulnerability["id"]
 
@@ -117,7 +163,7 @@ def _is_first_hand(vulnerability: dict) -> bool:
     return not vulnerability["id"].startswith(("CVE-", "GHSA-"))
 
 
-def normalise(vulnerability: dict, label: str) -> dict:
+def normalise(vulnerability: dict, label: str, package: str | None = None) -> dict:
     """Bring an OSV record into the shared advisory shape."""
     identifiers = [vulnerability["id"], *(vulnerability.get("aliases") or [])]
     cve_id = next((i for i in identifiers if i.startswith("CVE-")), None)
@@ -146,7 +192,7 @@ def normalise(vulnerability: dict, label: str) -> dict:
         "ghsa_id": ghsa_id or vulnerability["id"],
         "cve_id": cve_id,
         "html_url": html_url,
-        "summary": _title(vulnerability),
+        "summary": _title(vulnerability, package),
         "description": vulnerability.get("details") or "",
         "severity": next(
             (rating for lowest, rating in RATINGS if cvss and cvss["score"] >= lowest), None
@@ -169,13 +215,20 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     """Fetch every repo and package in one `source: osv` entry. OSV needs no token."""
     result = SourceResult()
 
+    packages = feed_config.get("packages") or []
     targets = [(repo, repository_name(repo)) for repo in feed_config.get("repos") or []]
-    targets += [(item, package_name(item)) for item in feed_config.get("packages") or []]
+    targets += [(package, package_name(package)) for package in packages]
+    listed = {str(package.get("name")) for package in packages if isinstance(package, dict)}
 
     for target, name in targets:
         label = f"{LABEL_PREFIX}{name}"
         try:
-            advisories = [normalise(v, label) for v in fetch_vulnerabilities(_query(target))]
+            query = _query(target)
+            if is_wildcard(query["name"]):
+                found = fetch_matching(query, listed)
+                advisories = [normalise(v, label, package) for package, v in found]
+            else:
+                advisories = [normalise(v, label) for v in fetch_vulnerabilities(query)]
         except Exception as exc:
             result.record_failure(label, exc)
             continue

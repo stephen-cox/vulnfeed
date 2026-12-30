@@ -4,9 +4,9 @@ site:
 
 feed:
   # Most recent advisories to publish. Subscribers re-download the whole
-  # feed on every poll, so this bounds it. Sized for GitLab, which can publish
-  # dozens in a day; the newest 250 go back about two months.
-  max_items: 250
+  # feed on every poll, so this bounds it. Sized for GitLab and Drupal's modules,
+  # which can each publish dozens in a day; the newest 400 go back two months.
+  max_items: 400
   # On top of max_items, include at least this many from each repository or
   # package, so busy projects do not crowd out quiet ones.
   min_per_project: 5
@@ -73,10 +73,12 @@ feeds:
   # taiga-events has no records, which would be reported as a possible mistake,
   # and WordPress is listed under both its development repository and its mirror.
   # Drupal, GitLab, Jenkins and Moodle appear only here, because they do not
-  # publish advisories on GitHub. These cover core, not modules or plugins.
+  # publish advisories on GitHub. For GitLab, Jenkins and Moodle that is core
+  # only, without plugins.
   # Drupal is under packages as well: that is where its security team files its
   # own advisories, on the day. The repository's CVEs come up to six weeks later
-  # and add the severity. A module would be another line, such as drupal/webform.
+  # and add the severity. drupal/* is every module. Those have no severity and
+  # are not announced, so also list the ones you use, such as drupal/webform.
   - source: osv
     repos:
       - argoproj/argo-cd
@@ -100,6 +102,8 @@ feeds:
     packages:
       - ecosystem: Packagist
         name: drupal/core
+      - ecosystem: Packagist
+        name: drupal/*
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products

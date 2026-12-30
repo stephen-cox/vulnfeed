@@ -1,7 +1,10 @@
 """Tests for the OSV.dev source, and for merging its CVEs with other copies."""
 
+import json
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from unittest.mock import Mock, patch
+from zipfile import ZipFile
 
 import pytest
 import requests
@@ -67,6 +70,18 @@ class FakeOSV:
         self.repos: dict[str, list[dict]] = {}
         self.page_size = page_size
         self.calls: list[dict] = []
+        self.exports: dict[str, list[dict]] = {}
+
+    def get(self, url, **kwargs):
+        self.calls.append({"url": url, **kwargs})
+        ecosystem = url.removesuffix("/all.zip").rpartition("/")[2]
+        if ecosystem not in self.exports:
+            raise requests.HTTPError("404")
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as archive:
+            for record in self.exports[ecosystem]:
+                archive.writestr(f"{record['id']}.json", json.dumps(record))
+        return Mock(status_code=200, headers={}, content=buffer.getvalue())
 
     def post(self, url, json=None, **kwargs):
         self.calls.append({"url": url, "json": json, **kwargs})
@@ -86,6 +101,7 @@ def api():
     fake = FakeOSV()
     with (
         patch("sources.http.requests.post", side_effect=fake.post),
+        patch("sources.http.requests.get", side_effect=fake.get),
         patch("sources.http.time.sleep"),
     ):
         yield fake
@@ -135,6 +151,94 @@ def test_a_package_is_searched_by_ecosystem_and_name(api) -> None:
 
     assert api.calls[0]["json"] == {"package": package}
     assert [a["repo"] for a in result.advisories] == ["osv:Packagist:Vendor/Widget"]
+
+
+def module_record(module: str, number: int, **extra) -> dict:
+    return (
+        drupal_record(
+            id=f"DRUPAL-CONTRIB-2026-{number}",
+            aliases=[f"CVE-2026-{number}"],
+            details="This module does things.",
+            affected=[{"package": {"ecosystem": "Packagist:x", "name": module}}],
+        )
+        | extra
+    )
+
+
+def fetch_packages(*names, **kwargs):
+    packages = [{"ecosystem": "Packagist", "name": name} for name in names]
+    return osv.fetch_advisories({"source": "osv", "packages": packages}, **kwargs)
+
+
+def test_a_wildcard_matches_every_package_that_starts_the_same_way(api) -> None:
+    api.exports["Packagist"] = [
+        module_record("drupal/key_auth", 1),
+        module_record("drupal/webform", 2, summary="Webform leaks"),
+        module_record("other/drupal", 3, details="Mentions drupal/ in passing."),
+        module_record("x", 4, details="drupal/", affected=[{"ranges": []}]),
+    ]
+
+    result = fetch_packages("drupal/*", token="ghp_secret")
+
+    assert [(a["ghsa_id"], a["summary"]) for a in result.advisories] == [
+        ("DRUPAL-CONTRIB-2026-1", "drupal/key_auth: This module does things."),
+        ("DRUPAL-CONTRIB-2026-2", "drupal/webform: Webform leaks"),
+    ]
+    assert {a["repo"] for a in result.advisories} == {"osv:Packagist:drupal/*"}
+    assert "ghp_secret" not in repr(api.calls)
+
+
+@pytest.mark.parametrize("names", [("drupal/core", "drupal/*"), ("drupal/*", "drupal/core")])
+def test_a_package_with_its_own_entry_is_left_out_of_a_wildcard(api, names) -> None:
+    both = [{"package": {"name": "drupal/core"}}, {"package": {"name": "drupal/drupal"}}]
+    core = drupal_record(affected=both)
+    api.repos["drupal/core"] = [core]
+    api.exports["Packagist"] = [core, module_record("drupal/webform", 2)]
+
+    result = fetch_packages(*names)
+
+    assert {a["ghsa_id"]: a["repo"] for a in result.advisories} == {
+        "DRUPAL-CORE-2026-1": "osv:Packagist:drupal/core",
+        "DRUPAL-CONTRIB-2026-2": "osv:Packagist:drupal/*",
+    }
+    assert len(result.advisories) == 2
+
+
+def test_a_wildcard_that_matches_nothing_is_reported(api) -> None:
+    api.exports["Packagist"] = [module_record("drupal/webform", 1)]
+
+    assert "osv:Packagist:durpal/*" in fetch_packages("durpal/*").warnings[0]
+
+
+def test_wildcard_items_are_kept_when_the_download_fails(tmp_path, api) -> None:
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "feeds:\n  - source: osv\n    repos: [owner/repo]\n"
+        "    packages: [{ecosystem: Packagist, name: drupal/*}]\n"
+    )
+    api.repos["https://github.com/owner/repo"] = [vulnerability("CVE-2026-9")]
+    api.exports["Packagist"] = [module_record("drupal/webform", 1)]
+    assert main(str(config), str(tmp_path / "feed.xml")) == 0
+    before = published(tmp_path)
+
+    api.exports.clear()
+    assert main(str(config), str(tmp_path / "feed.xml")) == 0
+
+    assert "DRUPAL-CONTRIB-2026-1" in before
+    assert published(tmp_path) == before
+
+
+def test_wildcard_matches_count_as_one_project(tmp_path, api) -> None:
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "feed: {max_items: 1, min_per_project: 2}\nfeeds:\n  - source: osv\n"
+        "    packages: [{ecosystem: Packagist, name: drupal/*}]\n"
+    )
+    api.exports["Packagist"] = [module_record(f"drupal/module_{n}", n) for n in range(1, 7)]
+
+    assert main(str(config), str(tmp_path / "feed.xml")) == 0
+
+    assert len(published(tmp_path)) == 2
 
 
 @pytest.mark.parametrize("package", [{"name": "vendor/widget"}, {"ecosystem": "npm"}, None])

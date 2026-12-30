@@ -74,6 +74,11 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 [OSV spells it](https://ossf.github.io/osv-schema/#defined-ecosystems), so `Packagist`
 rather than `composer`.
 
+A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
+Drupal module. All of them count as one project towards `min_per_project`. This downloads
+OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for
+`npm`.
+
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
 list, which records vulnerabilities that attackers are using. Each match is an item of its
@@ -121,7 +126,8 @@ To set it up:
 `published_at`, for use with your own endpoint.
 
 An advisory with no severity is announced too, because it might be critical. Drupal's
-advisories arrive without one.
+advisories arrive without one. The exception is a package matched by a name ending in `*`:
+list the packages you use by name as well, and those are announced.
 
 Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
 already told about the advisory. Use `min_severity: exploited` to hear about nothing else.
