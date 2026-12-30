@@ -235,6 +235,36 @@ def test_a_configuration_mistake_is_reported_without_stopping_the_feed(
     assert "GHSA-1" in (tmp_path / "feed.xml").read_text()
 
 
+def exploited(cve: str, days_old: float = 1) -> dict:
+    return advisory(f"KEV-{cve}", "exploited", days_old, cve_id=cve)
+
+
+@pytest.mark.parametrize("threshold", ["low", "critical", "exploited"])
+def test_exploited_items_are_announced_at_every_threshold(run, webhook, threshold) -> None:
+    settings = f"notifications:\n  min_severity: {threshold}\n"
+    run([], settings)
+    run([exploited("CVE-2026-1")], settings)
+    run([exploited("CVE-2026-1")], settings)
+
+    assert notified(webhook) == ["KEV-CVE-2026-1"]
+
+
+def test_exploitation_is_news_even_if_the_cve_was_seen(run, webhook) -> None:
+    known = advisory("GHSA-1", "low", cve_id="CVE-2026-1")
+    run([known])
+    run([known, exploited("CVE-2026-1")])
+
+    assert notified(webhook) == ["KEV-CVE-2026-1"]
+
+
+def test_an_advisory_is_news_even_if_its_cve_was_already_exploited(run, webhook) -> None:
+    """Zammad's advisory, with the fix, came six days after CISA listed the CVE."""
+    run([exploited("CVE-2026-1")])
+    run([exploited("CVE-2026-1"), advisory("GHSA-1", cve_id="CVE-2026-1")])
+
+    assert notified(webhook) == ["GHSA-1"]
+
+
 def test_whitespace_pasted_around_the_url_is_ignored(run, webhook) -> None:
     run([])
     run([advisory("GHSA-1")], webhook_url=f" {webhook.url}\n")

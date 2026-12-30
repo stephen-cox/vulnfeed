@@ -1,0 +1,370 @@
+"""Tests for the OSV.dev source, and for merging its CVEs with other copies."""
+
+from datetime import UTC, datetime, timedelta
+from unittest.mock import Mock, patch
+
+import pytest
+import requests
+
+from sources import osv
+from vulnfeed import deduplicate_advisories, main, newly_published, read_published_advisories
+
+V3_CRITICAL = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+V4_MEDIUM = "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+ADVISORY_URL = "https://github.com/Owner/Repo/security/advisories/"
+
+
+def days_ago(days: float) -> str:
+    return (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def vulnerability(cve: str = "CVE-2026-1", alias: str | None = None, **extra) -> dict:
+    """An OSV record. With `alias`, one for an advisory the project published itself."""
+    record = {
+        "id": cve,
+        "summary": f"Summary of {cve}",
+        "details": f"Details of {cve}.",
+        "published": days_ago(2),
+        "severity": [{"type": "CVSS_V3", "score": V3_CRITICAL}],
+        "database_specific": {"cwe_ids": ["CWE-287"]},
+        "references": [{"type": "WEB", "url": "https://example.com/report"}],
+    }
+    if alias:
+        record["aliases"] = ["BIT-repo-2026-1", alias]
+        record["references"] = [{"type": "ADVISORY", "url": ADVISORY_URL + alias}]
+    return record | extra
+
+
+def repo_advisory(ghsa_id: str = "GHSA-aaaa-aaaa-aaaa", days: float = 3, **extra) -> dict:
+    return {
+        "ghsa_id": ghsa_id,
+        "html_url": ADVISORY_URL + ghsa_id,
+        "summary": f"Summary of {ghsa_id}",
+        "description": "## Impact\n\nThe project's own words.",
+        "severity": "low",
+        "published_at": days_ago(days),
+        "cvss": {"score": None, "vector_string": None},
+        "cwes": [],
+    } | extra
+
+
+class FakeOSV:
+    """Answers queries as api.osv.dev does, including `{}` for an unknown name."""
+
+    def __init__(self, page_size: int = 1000) -> None:
+        self.repos: dict[str, list[dict]] = {}
+        self.page_size = page_size
+        self.calls: list[dict] = []
+
+    def post(self, url, json=None, **kwargs):
+        self.calls.append({"url": url, "json": json, **kwargs})
+        found = self.repos.get(json["package"]["name"], [])
+        if isinstance(found, Exception):
+            raise found
+        start = int(json.get("page_token") or 0)
+        end = start + self.page_size
+        body: dict = {"vulns": found[start:end]} if found else {}
+        if end < len(found):
+            body["next_page_token"] = str(end)
+        return Mock(status_code=200, headers={}, json=lambda: body)
+
+
+@pytest.fixture
+def api():
+    fake = FakeOSV()
+    with (
+        patch("sources.http.requests.post", side_effect=fake.post),
+        patch("sources.http.time.sleep"),
+    ):
+        yield fake
+
+
+def fetch(*repos, **kwargs):
+    return osv.fetch_advisories({"source": "osv", "repos": list(repos)}, **kwargs)
+
+
+def test_capitalised_names_match(api) -> None:
+    """OSV stores names in lower case and answers any other case with nothing."""
+    api.repos["https://github.com/owner/repo"] = [vulnerability()]
+
+    result = fetch("Owner/Repo")
+
+    assert [a["cve_id"] for a in result.advisories] == ["CVE-2026-1"]
+    assert result.advisories[0]["repo"] == "osv:Owner/Repo"
+    assert result.succeeded == ["osv:Owner/Repo"]
+
+
+def test_every_page_is_fetched(api) -> None:
+    api.page_size = 2
+    api.repos["https://github.com/owner/repo"] = [vulnerability(f"CVE-2026-{n}") for n in range(5)]
+
+    assert len(fetch("owner/repo").advisories) == 5
+
+
+def test_a_repository_with_no_results_is_reported(api) -> None:
+    result = fetch("owner/tpyo")
+
+    assert "osv:owner/tpyo" in result.warnings[0]
+    assert result.failed == []
+
+
+def test_one_failure_does_not_stop_the_others(api) -> None:
+    api.repos["https://github.com/owner/down"] = requests.ConnectionError("boom")
+    api.repos["https://github.com/owner/repo"] = [vulnerability()]
+
+    result = fetch("owner/down", "owner/repo")
+
+    assert result.failed == ["osv:owner/down"]
+    assert len(result.advisories) == 1
+
+
+def test_the_github_token_is_not_sent(api) -> None:
+    api.repos["https://github.com/owner/repo"] = [vulnerability()]
+
+    fetch("owner/repo", token="ghp_secret")
+
+    assert api.calls
+    assert "ghp_secret" not in repr(api.calls)
+
+
+def test_a_record_is_normalised(api) -> None:
+    advisory = osv.normalise(vulnerability("CVE-2026-1"), "osv:owner/repo")
+
+    assert advisory["ghsa_id"] == advisory["cve_id"] == "CVE-2026-1"
+    assert advisory["html_url"] == "https://osv.dev/vulnerability/CVE-2026-1"
+    assert advisory["summary"] == "Summary of CVE-2026-1"
+    assert advisory["description"] == "Details of CVE-2026-1."
+    assert advisory["severity"] == "critical"
+    assert advisory["cvss"] == {"score": 9.8, "vector_string": V3_CRITICAL}
+    assert advisory["cwes"] == [{"cwe_id": "CWE-287"}]
+
+
+def test_a_record_without_a_summary_uses_its_details() -> None:
+    record = vulnerability(details="Rocket.Chat before 8.7.0 " + "is affected " * 40)
+    del record["summary"]
+
+    summary = osv.normalise(record, "osv:owner/repo")["summary"]
+
+    assert summary.startswith("Rocket.Chat before 8.7.0 is affected")
+    assert len(summary) <= 160
+
+
+@pytest.mark.parametrize(
+    ("severity", "expected"),
+    [
+        ([{"type": "CVSS_V4", "score": V4_MEDIUM}], "medium"),
+        (
+            [{"type": "CVSS_V3", "score": V3_CRITICAL.replace("C:H/I:H/A:H", "C:N/I:N/A:L")}],
+            "medium",
+        ),
+        ([{"type": "CVSS_V3", "score": V3_CRITICAL.replace("C:H/I:H/A:H", "C:N/I:N/A:N")}], None),
+        ([{"type": "CVSS_V3", "score": "CVSS:3.1/nonsense"}], None),
+        ([{"type": "Ubuntu", "score": "high"}], None),
+        ([], None),
+    ],
+)
+def test_severity_comes_from_the_cvss_vector(severity, expected) -> None:
+    advisory = osv.normalise(vulnerability(severity=severity), "osv:owner/repo")
+
+    assert advisory["severity"] == expected
+
+
+def test_a_withdrawn_record_is_marked() -> None:
+    record = vulnerability(withdrawn="2026-01-01T00:00:00Z")
+
+    assert osv.normalise(record, "osv:owner/repo")["withdrawn_at"] == "2026-01-01T00:00:00Z"
+
+
+def from_osv(*args, **kwargs) -> dict:
+    return osv.normalise(vulnerability(*args, **kwargs), "osv:Owner/Repo")
+
+
+@pytest.mark.parametrize("osv_first", [True, False])
+def test_osv_only_fills_gaps_in_the_projects_own_advisory(osv_first) -> None:
+    own = repo_advisory(repo="Owner/Repo")
+    copies = [from_osv(alias="GHSA-aaaa-aaaa-aaaa"), own]
+
+    (merged,) = deduplicate_advisories(copies if osv_first else copies[::-1])
+
+    assert merged["cve_id"] == "CVE-2026-1"
+    assert merged["cvss"]["score"] == 9.8
+    assert merged["cwes"] == [{"cwe_id": "CWE-287"}]
+    for kept in (
+        "ghsa_id",
+        "repo",
+        "html_url",
+        "published_at",
+        "summary",
+        "description",
+        "severity",
+    ):
+        assert merged[kept] == own[kept]
+
+
+def test_osv_never_overrides_what_an_advisory_says() -> None:
+    own = repo_advisory(
+        repo="Owner/Repo",
+        cve_id="CVE-2026-1",
+        cvss={"score": 3.1, "vector_string": "CVSS:3.1/AV:L"},
+        cwes=[{"cwe_id": "CWE-79"}],
+    )
+
+    assert deduplicate_advisories([from_osv(), own]) == [own]
+
+
+def test_a_package_copy_is_preferred_to_an_osv_copy() -> None:
+    package = repo_advisory(repo="pip:widget", cve_id="CVE-2026-1", description="Database text")
+
+    (merged,) = deduplicate_advisories([from_osv(), package])
+
+    assert merged["repo"] == "pip:widget"
+    assert merged["description"] == "Database text"
+
+
+def test_merging_three_copies_does_not_depend_on_their_order() -> None:
+    from itertools import permutations
+
+    own = repo_advisory(repo="Owner/Repo")
+    package = repo_advisory(
+        repo="pip:widget", description="Database text", cwes=[{"cwe_id": "CWE-1"}]
+    )
+    copies = [own, package, from_osv(alias="GHSA-aaaa-aaaa-aaaa")]
+
+    results = [deduplicate_advisories(list(order)) for order in permutations(copies)]
+
+    assert all(result == results[0] for result in results)
+    assert results[0][0]["repo"] == "Owner/Repo"
+    assert results[0][0]["cve_id"] == "CVE-2026-1"
+
+
+def test_a_cve_that_only_links_to_an_advisory_stays_separate() -> None:
+    """An incomplete fix gets its own CVE, which links to the advisory it follows.
+
+    Treating the link as a match would hide the new vulnerability.
+    """
+    record = vulnerability(
+        references=[{"type": "WEB", "url": ADVISORY_URL + "GHSA-aaaa-aaaa-aaaa"}]
+    )
+
+    result = deduplicate_advisories(
+        [repo_advisory(repo="Owner/Repo"), osv.normalise(record, "osv:Owner/Repo")]
+    )
+
+    assert {a["ghsa_id"] for a in result} == {"GHSA-aaaa-aaaa-aaaa", "CVE-2026-1"}
+
+
+@pytest.fixture
+def run(tmp_path, api):
+    """Run main() with one repository watched through both GitHub and OSV."""
+
+    def _run(own, vulnerabilities) -> int:
+        config = tmp_path / "config.yaml"
+        config.write_text(
+            "feeds:\n  - source: github\n    repos: [Owner/Repo]\n"
+            "  - source: osv\n    repos: [Owner/Repo]\n"
+        )
+        api.repos["https://github.com/owner/repo"] = vulnerabilities
+        outcome = (
+            {"side_effect": own}
+            if isinstance(own, Exception)
+            else {"return_value": [dict(item) for item in own]}
+        )
+        with patch("sources.github.fetch_repo_advisories", **outcome):
+            return main(str(config), str(tmp_path / "feed.xml"))
+
+    return _run
+
+
+def published(tmp_path) -> dict[str, dict]:
+    return {a["ghsa_id"]: a for a in read_published_advisories(str(tmp_path / "feed.xml")) or []}
+
+
+def test_third_party_cves_are_published_beside_the_projects_own(run, tmp_path) -> None:
+    own = repo_advisory()
+
+    assert (
+        run([own], [vulnerability("CVE-2026-1", own["ghsa_id"]), vulnerability("CVE-2026-2")]) == 0
+    )
+
+    items = published(tmp_path)
+    assert {key: item["repo"] for key, item in items.items()} == {
+        own["ghsa_id"]: "Owner/Repo",
+        "CVE-2026-2": "osv:Owner/Repo",
+    }
+    assert items[own["ghsa_id"]]["cve_id"] == "CVE-2026-1"
+    assert items["CVE-2026-2"]["severity"] == "critical"
+
+
+def test_osv_failing_keeps_its_items(run, tmp_path) -> None:
+    run([repo_advisory()], [vulnerability("CVE-2026-2")])
+
+    assert run([repo_advisory()], requests.ConnectionError("boom")) == 0
+    assert "CVE-2026-2" in published(tmp_path)
+
+
+@pytest.mark.parametrize("aliased", [True, False])
+def test_a_failed_repository_does_not_bring_back_its_old_advisories(tmp_path, aliased) -> None:
+    """OSV dates an advisory by its CVE, which can come months later.
+
+    With the repository's own copy missing, that date would make it look new.
+    """
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "feed:\n  max_items: 1\nfeeds:\n"
+        "  - source: github\n    repos: [Owner/Repo, owner/other]\n"
+        "  - source: osv\n    repos: [Owner/Repo]\n"
+    )
+    feed = tmp_path / "feed.xml"
+    api = FakeOSV()
+    api.repos["https://github.com/owner/repo"] = [
+        vulnerability("CVE-2026-9", "GHSA-olds-olds-olds", published=days_ago(1))
+    ]
+    if not aliased:
+        del api.repos["https://github.com/owner/repo"][0]["aliases"]
+    own = [
+        repo_advisory("GHSA-newe-newe-newe", 5),
+        repo_advisory("GHSA-olds-olds-olds", 90, cve_id="CVE-2026-9"),
+    ]
+    down = False
+
+    def fetch_repo(repo, token=None):
+        if repo == "owner/other":
+            return []
+        if down:
+            raise requests.ConnectionError("boom")
+        return [dict(item) for item in own]
+
+    with (
+        patch("sources.http.requests.post", side_effect=api.post),
+        patch("sources.github.fetch_repo_advisories", side_effect=fetch_repo),
+    ):
+        assert main(str(config), str(feed)) == 0
+        before = read_published_advisories(str(feed))
+        down = True
+        assert main(str(config), str(feed)) == 0
+        after = read_published_advisories(str(feed))
+
+    assert before is not None and after is not None
+    assert [a["ghsa_id"] for a in before] == ["GHSA-newe-newe-newe"]
+    assert [a["ghsa_id"] for a in after] == ["GHSA-newe-newe-newe"]
+    assert newly_published(after, before) == []
+
+
+def test_the_run_fails_when_only_osv_could_be_reached(run, tmp_path) -> None:
+    """A bad GitHub token would otherwise go unnoticed behind a green run."""
+    run([repo_advisory()], [])
+    before = (tmp_path / "feed.xml").read_bytes()
+
+    assert run(requests.HTTPError("401"), [vulnerability()]) == 1
+    assert (tmp_path / "feed.xml").read_bytes() == before
+
+
+def test_osv_can_be_the_only_source(tmp_path, api) -> None:
+    config = tmp_path / "config.yaml"
+    config.write_text("feeds:\n  - source: osv\n    repos: [Owner/Repo]\n")
+    api.repos["https://github.com/owner/repo"] = [
+        vulnerability("CVE-2026-1", "GHSA-aaaa-aaaa-aaaa")
+    ]
+
+    assert main(str(config), str(tmp_path / "feed.xml")) == 0
+    assert list(published(tmp_path)) == ["GHSA-aaaa-aaaa-aaaa"]

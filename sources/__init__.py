@@ -6,7 +6,7 @@ Each source module exposes:
 
 `feed_config` is one entry from the `feeds:` list in config.yaml. The source is
 responsible for isolating failures across its own units of work (repos for
-GitHub, packages for the advisory database) and reporting them via SourceResult,
+GitHub and OSV, packages for the advisory database) and reporting them via SourceResult,
 so one bad entry never stops the rest of the run.
 
 Every source must return advisories in the shape the aggregator consumes:
@@ -15,14 +15,17 @@ Every source must return advisories in the shape the aggregator consumes:
     html_url      str    link to the advisory
     summary       str    one-line title
     description   str    body text (markdown)
-    severity      str    low | medium | high | critical (may be None)
+    severity      str    low | medium | high | critical (may be None), or
+                         exploited for an entry on CISA's list
     published_at  str    ISO 8601 timestamp (may be None)
     repo          str    origin label shown in the feed item title: `owner/name`
-                         for a repository, `ecosystem:name` for a package. The
-                         colon is how duplicates are told apart when merged
+                         for a repository's own advisories, `ecosystem:name`,
+                         `osv:owner/name` or `kev:product` for others. The part
+                         before the colon is how duplicates are told apart
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
-cvss_severities, cwes, vulnerabilities, withdrawn_at.
+cvss_severities, cwes, vulnerabilities, withdrawn_at, published_by (the
+`owner/name`, in lower case, of the repository it may have been copied from).
 """
 
 import logging
@@ -38,12 +41,14 @@ log = logging.getLogger("vulnfeed")
 class SourceResult:
     """Advisories from a source, plus which of its targets worked.
 
-    `warnings` holds problems worth a person's attention that are not failures.
+    `working` names the sources that fetched at least one target. `warnings`
+    holds problems worth a person's attention that are not failures.
     """
 
     advisories: list[dict] = field(default_factory=list)
     succeeded: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    working: set[str] = field(default_factory=set)
     warnings: list[str] = field(default_factory=list)
 
     def record_success(self, target: str, advisories: list[dict]) -> None:
@@ -76,10 +81,12 @@ def get_source(name: str | None) -> Callable[..., SourceResult] | None:
 
     # Imported here rather than at module scope: source modules import
     # SourceResult from this module, so a top-level import would be circular.
-    from sources import ghsa, github
+    from sources import ghsa, github, kev, osv
 
     registry: dict[str, Callable[..., SourceResult]] = {
         "github": github.fetch_advisories,
         "ghsa": ghsa.fetch_advisories,
+        "osv": osv.fetch_advisories,
+        "kev": kev.fetch_advisories,
     }
     return registry.get(name)

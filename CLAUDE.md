@@ -1,12 +1,12 @@
 
 # VulnFeed
 
-Aggregated security advisory RSS feed from GitHub repositories. Runs daily via GitHub Actions and publishes to GitHub Pages.
+Aggregated security advisory RSS feed for chosen open source projects. Runs daily via GitHub Actions and publishes to GitHub Pages.
 
 ## Tech Stack
 
 - Python 3.12
-- feedgen, requests, PyYAML, markdown-it-py
+- feedgen, requests, PyYAML, markdown-it-py, cvss
 - pytest for testing
 - ruff for linting and formatting
 
@@ -20,10 +20,15 @@ vulnfeed/
 ├── sources/                 # Pluggable advisory sources
 │   ├── __init__.py          # SourceResult, source registry
 │   ├── http.py              # Shared retry/timeout/pagination plumbing
-│   └── github.py            # Repository security advisories
+│   ├── github.py            # Repository security advisories
+│   ├── ghsa.py              # GitHub Advisory Database, by package
+│   ├── osv.py               # CVEs from OSV.dev, by repository
+│   └── kev.py               # CISA known exploited vulnerabilities, by product
 ├── templates/index.html     # Landing page template (string.Template)
 ├── tests/test_vulnfeed.py   # Unit tests
 ├── tests/test_ghsa.py       # Advisory database source tests
+├── tests/test_osv.py        # OSV.dev source and merging tests
+├── tests/test_kev.py        # Known exploited vulnerabilities tests
 ├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests
 ├── tests/test_integration.py # Local-HTTP end-to-end tests

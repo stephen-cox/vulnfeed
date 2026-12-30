@@ -15,7 +15,7 @@ feed:
 # Optional: send new advisories to a webhook. Needs the VULNFEED_WEBHOOK_URL
 # Actions secret; see README.md.
 # notifications:
-#   min_severity: critical  # low, medium, high or critical
+#   min_severity: critical  # low, medium, high, critical or exploited
 #   format: slack           # slack, discord or json
 
 feeds:
@@ -66,3 +66,42 @@ feeds:
         name: "@rocket.chat/livechat"
       - ecosystem: npm
         name: "@rocket.chat/message-parser"
+
+  # CVEs that outside researchers had assigned to these projects, which neither
+  # source above returns. Same repositories as the first list, except that
+  # taiga-events has no records, which would be reported as a possible mistake,
+  # and WordPress is listed under both its development repository and its mirror.
+  - source: osv
+    repos:
+      - argoproj/argo-cd
+      - composer/composer
+      - espocrm/espocrm
+      - icinga/icinga2
+      - kimai/kimai
+      - mautic/mautic
+      - open-webui/open-webui
+      - RocketChat/Rocket.Chat
+      - taigaio/taiga-back
+      - taigaio/taiga-front
+      - traefik/traefik
+      - WordPress/WordPress
+      - WordPress/wordpress-develop
+      - zammad/zammad
+
+  # Vulnerabilities CISA has seen being exploited. Names are matched against its
+  # "vendor product" text, so "wordpress core" leaves out plugins. Most products
+  # have never been listed, so finding nothing is normal and is not reported.
+  - source: kev
+    products:
+      - argo cd
+      - composer
+      - espocrm
+      - icinga
+      - kimai
+      - mautic
+      - open webui
+      - rocket.chat
+      - taiga
+      - traefik
+      - wordpress core
+      - zammad

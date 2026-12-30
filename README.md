@@ -1,11 +1,12 @@
 # VulnFeed
 
-Aggregated security advisory RSS feed from GitHub repositories.
+Aggregated security advisory RSS feed for the open source projects you choose.
 
 ## How it works
 
-1. `vulnfeed.py` reads `config.yaml` to get the list of GitHub repositories to monitor.
-2. For each configured repo, it fetches GitHub Security Advisories from the GitHub API.
+1. `vulnfeed.py` reads `config.yaml` to get the list of projects to monitor.
+2. It fetches their advisories from GitHub, CVEs reported by others from OSV.dev, and any
+   vulnerability CISA lists as being exploited.
 3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
    with each advisory's Markdown converted to HTML. Any HTML in an advisory is shown as text.
 
@@ -32,6 +33,14 @@ feeds:
     packages:
       - ecosystem: composer
         name: vendor/package
+
+  - source: osv
+    repos:
+      - owner/repo
+
+  - source: kev
+    products:
+      - product name
 ```
 
 ### Sources
@@ -50,10 +59,24 @@ Most projects want both. `ecosystem` accepts the values GitHub's advisory API us
 A package name that does not exist returns no results rather than an error, so the run
 logs `No advisories found for <package>; check the package name` to make a typo visible.
 
-Advisories arriving from both sources are deduplicated by GHSA ID and then by CVE ID. The
-merged item keeps the repository's name, link and date, and takes everything else from
-whichever record carries more detail. Only advisories that a watched repository did not
-publish itself appear under a package name.
+`source: osv` searches [OSV.dev](https://osv.dev) by repository. Use it to catch CVEs that
+outside researchers had assigned to a project directly, especially for applications that
+are not published as a package. They appear as `osv:owner/repo`. As with packages, a
+repository with no results is reported in case the name is wrong.
+
+`source: kev` watches CISA's
+[Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
+list, which records vulnerabilities that attackers are using. Each match is an item of its
+own, marked `EXPLOITED` and dated when CISA added it, even if the advisory is already in the
+feed. `products` are matched as whole words against CISA's vendor and product names, ignoring
+capitals and punctuation. A misspelled product cannot be detected, because most products are
+never listed.
+
+The same advisory arriving from several sources is published once, matched by GHSA ID and
+then by CVE ID. It keeps the repository's name, link and date, and takes everything else from
+whichever GitHub record carries more detail. OSV only fills in a missing CVE number, severity,
+CVSS score or CWE. Only advisories that a watched repository did not publish itself appear
+under a package or `osv:` name.
 
 The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100`, no
 minimum per project and no age limit. Limits are applied after advisories are sorted
@@ -72,7 +95,7 @@ is off unless `config.yaml` has a `notifications:` section:
 
 ```yaml
 notifications:
-  min_severity: critical  # low, medium, high or critical (default: critical)
+  min_severity: critical  # low, medium, high, critical or exploited (default: critical)
   format: slack           # slack, discord or json (default: json)
 ```
 
@@ -86,6 +109,9 @@ To set it up:
 
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.
+
+Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
+already told about the advisory. Use `min_severity: exploited` to hear about nothing else.
 
 An advisory is new if it was not in the feed that was last published, so turning
 notifications on does not announce what is already there. Advisories more than 30 days old
@@ -102,8 +128,9 @@ that are already in the feed stay there until it can be fetched again, and the r
 succeeds. Failed targets, invalid config entries and package names that match nothing are
 listed in the run's summary on the **Actions** tab.
 
-The run fails, leaving the published feed unchanged, if nothing could be fetched at all.
-That includes a `config.yaml` with no valid entries.
+The run fails, leaving the published feed unchanged, if nothing at all could be fetched. That
+includes a `config.yaml` with no valid entries. It also fails if you use the GitHub sources
+and neither worked, even if OSV or CISA did.
 
 An advisory that cannot be rendered is logged and left out.
 

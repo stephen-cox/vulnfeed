@@ -149,6 +149,20 @@ def test_index_lists_both_source_types() -> None:
     assert "<li>composer:vendor/widget</li>" in html
 
 
+def test_index_lists_osv_and_kev_targets() -> None:
+    feeds = [
+        {"source": "osv", "repos": ["owner/repo"]},
+        {"source": "kev", "products": ["wordpress core"]},
+    ]
+    html = generate_index({"feeds": feeds}, [])
+
+    assert "CVEs from OSV.dev, by repository" in html
+    assert "<li>owner/repo</li>" in html
+    assert "Known exploited vulnerabilities, by product" in html
+    assert "<li>wordpress core</li>" in html
+    assert_well_formed(html)
+
+
 def test_index_handles_a_config_with_no_feeds() -> None:
     html = generate_index({"site": {}}, [])
 
