@@ -102,20 +102,47 @@ def detail_score(advisory: dict) -> int:
     return score
 
 
+# What an advisory is and where it came from, as opposed to what it says.
+IDENTITY_FIELDS = ("ghsa_id", "html_url", "repo", "published_at")
+
+
+def _is_from_package(advisory: dict) -> bool:
+    """Whether the label is a package (`composer:vendor/name`), not a repository.
+
+    GitHub names cannot contain a colon. The label is used because it is all
+    that survives in the published feed, which is read back when a target fails.
+    """
+    return ":" in advisory["repo"]
+
+
+def merge_duplicates(first: dict, second: dict) -> dict:
+    """One record from two copies of an advisory: the fuller one's details, under
+    the repository's identity if either copy came from a repository.
+
+    The database copy is usually the fuller. Keeping its label too would split a
+    project into one per package, and its date can be later, which would make an
+    old advisory look new.
+    """
+    richer, other = sorted(
+        (first, second), key=lambda a: (detail_score(a), not _is_from_package(a)), reverse=True
+    )
+    if _is_from_package(other) or not _is_from_package(richer):
+        return richer
+    return richer | {field: other[field] for field in IDENTITY_FIELDS if other.get(field)}
+
+
 def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     """Collapse duplicates by GHSA ID, then by CVE ID across sources.
 
-    GHSA ID alone was enough while GitHub repositories were the only source. Now
-    that the same vulnerability can arrive as both a repository advisory and a
-    global-database entry, a CVE-level pass is needed too — the two records
-    carry different GHSA IDs but describe one vulnerability.
+    A repository advisory and its database entry normally share a GHSA ID. The
+    CVE pass catches one vulnerability published under two of them.
     """
     by_ghsa: dict[str, dict] = {}
     for advisory in advisories:
-        ghsa_id = advisory["ghsa_id"]
-        incumbent = by_ghsa.get(ghsa_id)
-        if incumbent is None or detail_score(advisory) > detail_score(incumbent):
-            by_ghsa[ghsa_id] = advisory
+        incumbent = by_ghsa.get(advisory["ghsa_id"])
+        by_ghsa[advisory["ghsa_id"]] = (
+            merge_duplicates(incumbent, advisory) if incumbent else advisory
+        )
 
     by_cve: dict[str, dict] = {}
     unique: list[dict] = []
@@ -128,21 +155,16 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
         incumbent = by_cve.get(cve_id)
         if incumbent is None:
             by_cve[cve_id] = advisory
-        elif detail_score(advisory) > detail_score(incumbent):
-            log.info(
-                "Preferring %s over %s for %s (more detail)",
-                advisory["ghsa_id"],
-                incumbent["ghsa_id"],
-                cve_id,
-            )
-            by_cve[cve_id] = advisory
-        else:
-            log.info(
-                "Dropping duplicate %s; %s already covers %s",
-                advisory["ghsa_id"],
-                incumbent["ghsa_id"],
-                cve_id,
-            )
+            continue
+
+        by_cve[cve_id] = merge_duplicates(incumbent, advisory)
+        log.info(
+            "%s and %s both cover %s; publishing it as %s",
+            incumbent["ghsa_id"],
+            advisory["ghsa_id"],
+            cve_id,
+            by_cve[cve_id]["ghsa_id"],
+        )
 
     return unique + list(by_cve.values())
 
