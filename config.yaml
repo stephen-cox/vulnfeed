@@ -66,3 +66,24 @@ feeds:
         name: "@rocket.chat/livechat"
       - ecosystem: npm
         name: "@rocket.chat/message-parser"
+
+  # CVEs that outside researchers had assigned to these projects, which neither
+  # source above returns. Same repositories as the first list, except that
+  # taiga-events has no records, which would be reported as a possible mistake,
+  # and WordPress is listed under both its development repository and its mirror.
+  - source: osv
+    repos:
+      - argoproj/argo-cd
+      - composer/composer
+      - espocrm/espocrm
+      - icinga/icinga2
+      - kimai/kimai
+      - mautic/mautic
+      - open-webui/open-webui
+      - RocketChat/Rocket.Chat
+      - taigaio/taiga-back
+      - taigaio/taiga-front
+      - traefik/traefik
+      - WordPress/WordPress
+      - WordPress/wordpress-develop
+      - zammad/zammad

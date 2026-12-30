@@ -1,7 +1,7 @@
 """Shared HTTP plumbing for advisory sources and notifications.
 
-Every source talks to a paginated JSON API over the same unreliable network, so
-retry policy, timeouts, and Link-header pagination live here rather than being
+Every source talks to a JSON API over the same unreliable network, so retry
+policy, timeouts, and Link-header pagination live here rather than being
 reimplemented per source.
 """
 
@@ -82,6 +82,13 @@ def get_with_retries(url: str, headers: dict, params: dict | None = None) -> req
         lambda: requests.get(url, headers=headers, params=params, timeout=REQUEST_TIMEOUT),
         label=f"GET {url}",
     )
+
+
+def post_query(url: str, query: dict) -> dict:
+    """POST a query to a JSON API and return its answer, retrying transient failures."""
+    return _with_retries(
+        lambda: requests.post(url, json=query, timeout=REQUEST_TIMEOUT), label=f"POST {url}"
+    ).json()
 
 
 def post_json(url: str, payload: dict) -> None:

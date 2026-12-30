@@ -149,6 +149,14 @@ def test_index_lists_both_source_types() -> None:
     assert "<li>composer:vendor/widget</li>" in html
 
 
+def test_index_lists_osv_targets() -> None:
+    html = generate_index({"feeds": [{"source": "osv", "repos": ["owner/repo"]}]}, [])
+
+    assert "CVEs from OSV.dev, by repository" in html
+    assert "<li>owner/repo</li>" in html
+    assert_well_formed(html)
+
+
 def test_index_handles_a_config_with_no_feeds() -> None:
     html = generate_index({"site": {}}, [])
 

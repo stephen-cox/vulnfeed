@@ -1,3 +1,4 @@
+cvss==3.6
 feedgen==1.0.0
 markdown-it-py[linkify]==4.4.0
 requests==2.34.2

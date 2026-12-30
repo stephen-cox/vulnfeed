@@ -20,6 +20,7 @@ from markdown_it.token import Token
 import notifications
 import sources
 import sources.ghsa
+import sources.osv
 
 log = logging.getLogger("vulnfeed")
 
@@ -32,6 +33,9 @@ DEFAULT_MIN_PER_PROJECT = 0
 # Advisories older than this are not announced when they first enter the feed.
 # Raising max_items or min_per_project brings in old ones that are not news.
 NOTIFY_WITHIN = timedelta(days=30)
+
+# The sources that depend on GitHub's API.
+GITHUB_SOURCES = {"github", "ghsa"}
 
 # Sorts advisories with no usable publication time after every real one.
 UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
@@ -108,29 +112,52 @@ def detail_score(advisory: dict) -> int:
 IDENTITY_FIELDS = ("ghsa_id", "html_url", "repo", "published_at")
 
 
-def _is_from_package(advisory: dict) -> bool:
-    """Whether the label is a package (`composer:vendor/name`), not a repository.
+def _is_from_repository(advisory: dict) -> bool:
+    """Whether the project published this copy itself, going by its label.
 
-    GitHub names cannot contain a colon. The label is used because it is all
-    that survives in the published feed, which is read back when a target fails.
+    Other labels contain a colon (`composer:vendor/name`), which GitHub names
+    cannot. The label is used because it is all that survives in the published
+    feed, which is read back when a target fails.
     """
-    return ":" in advisory["repo"]
+    return ":" not in advisory["repo"]
 
 
-def merge_duplicates(first: dict, second: dict) -> dict:
-    """One record from two copies of an advisory: the fuller one's details, under
-    the repository's identity if either copy came from a repository.
+def _preference(advisory: dict) -> tuple:
+    """Sorts copies of an advisory by how good their details are.
 
-    The database copy is usually the fuller. Keeping its label too would split a
+    OSV comes last however many fields it has: its text is a one-paragraph
+    summary of what the others say in full.
+    """
+    return (
+        not advisory["repo"].startswith(sources.osv.LABEL_PREFIX),
+        detail_score(advisory),
+        _is_from_repository(advisory),
+    )
+
+
+def merge_duplicates(copies: list[dict]) -> dict:
+    """One record from several copies of an advisory: the best one's details, under
+    the repository's identity if any copy came from a repository.
+
+    The database copy is usually the fullest. Keeping its label too would split a
     project into one per package, and its date can be later, which would make an
     old advisory look new.
     """
-    richer, other = sorted(
-        (first, second), key=lambda a: (detail_score(a), not _is_from_package(a)), reverse=True
-    )
-    if _is_from_package(other) or not _is_from_package(richer):
-        return richer
-    return richer | {field: other[field] for field in IDENTITY_FIELDS if other.get(field)}
+    best, *others = sorted(copies, key=_preference, reverse=True)
+    merged = dict(best)
+
+    own = next((copy for copy in (best, *others) if _is_from_repository(copy)), None)
+    if own:
+        merged |= {field: own[field] for field in IDENTITY_FIELDS if own.get(field)}
+
+    for copy in others:
+        for field in ("cve_id", "severity", "cwes"):
+            if copy.get(field) and not merged.get(field):
+                merged[field] = copy[field]
+        if _cvss_summary(copy) and not _cvss_summary(merged):
+            merged |= {key: copy.get(key) for key in ("cvss", "cvss_severities")}
+
+    return merged
 
 
 def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
@@ -139,36 +166,32 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     A repository advisory and its database entry normally share a GHSA ID. The
     CVE pass catches one vulnerability published under two of them.
     """
-    by_ghsa: dict[str, dict] = {}
+    by_ghsa: dict[str, list[dict]] = {}
     for advisory in advisories:
-        incumbent = by_ghsa.get(advisory["ghsa_id"])
-        by_ghsa[advisory["ghsa_id"]] = (
-            merge_duplicates(incumbent, advisory) if incumbent else advisory
-        )
+        by_ghsa.setdefault(advisory["ghsa_id"], []).append(advisory)
 
-    by_cve: dict[str, dict] = {}
+    by_cve: dict[str, list[dict]] = {}
     unique: list[dict] = []
-    for advisory in by_ghsa.values():
+    for copies in by_ghsa.values():
+        advisory = merge_duplicates(copies)
         cve_id = advisory.get("cve_id")
-        if not cve_id:
+        if cve_id:
+            by_cve.setdefault(cve_id, []).append(advisory)
+        else:
             unique.append(advisory)
-            continue
 
-        incumbent = by_cve.get(cve_id)
-        if incumbent is None:
-            by_cve[cve_id] = advisory
-            continue
+    for cve_id, copies in by_cve.items():
+        merged = merge_duplicates(copies)
+        if len(copies) > 1:
+            log.info(
+                "%s all cover %s; publishing it as %s",
+                ", ".join(copy["ghsa_id"] for copy in copies),
+                cve_id,
+                merged["ghsa_id"],
+            )
+        unique.append(merged)
 
-        by_cve[cve_id] = merge_duplicates(incumbent, advisory)
-        log.info(
-            "%s and %s both cover %s; publishing it as %s",
-            incumbent["ghsa_id"],
-            advisory["ghsa_id"],
-            cve_id,
-            by_cve[cve_id]["ghsa_id"],
-        )
-
-    return unique + list(by_cve.values())
+    return unique
 
 
 def aggregate_advisories(
@@ -405,7 +428,7 @@ def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
     fg.id(feed_url or "https://github.com/vulnfeed")
     fg.title("VulnFeed — Security Advisories")
     fg.link(href=feed_url or "https://vulnfeed", rel="self")
-    fg.description("Aggregated security advisories from GitHub repositories")
+    fg.description("Aggregated security advisories for open source projects")
 
     for advisory in advisories:
         fg.add_entry(_build_entry(advisory), order="append")
@@ -480,6 +503,9 @@ def _render_targets(config: dict) -> str:
         elif source == "ghsa":
             targets = [sources.ghsa.package_label(package) for package in feed.get("packages", [])]
             heading = "Advisory database, by package"
+        elif source == "osv":
+            targets = list(feed.get("repos", []))
+            heading = "CVEs from OSV.dev, by repository"
         else:
             continue
 
@@ -656,9 +682,34 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
             # Usually a misspelled key, such as `repo:` for `repos:`.
             log.error("The %s entry in config lists nothing to fetch; check its keys", name)
             fetched.failed.append(f"{name} entry with nothing to fetch")
+        if fetched.succeeded:
+            combined.working.add(name)
         combined.merge(fetched)
 
     return combined
+
+
+def reachable(config: dict, result: sources.SourceResult) -> bool:
+    """Whether enough was fetched to publish: something from GitHub, if it is used.
+
+    GitHub supplies most of the feed. If a bad token or an outage took all of it,
+    another source still working must not make the run look healthy.
+    """
+    configured = {feed.get("source") for feed in config.get("feeds", [])}
+    needed = configured & GITHUB_SOURCES or configured
+    return bool(needed & result.working)
+
+
+def without_copies_from_failed_repositories(
+    advisories: list[dict], failed: list[str]
+) -> list[dict]:
+    """Drop OSV's copies of advisories whose own repository could not be fetched.
+
+    With nothing to merge into, an old advisory would appear under the later date
+    of its CVE and look new. What was already published is kept separately.
+    """
+    repositories = {target.lower() for target in failed}
+    return [a for a in advisories if a.get("published_by") not in repositories]
 
 
 def published_for_failed_targets(
@@ -785,11 +836,11 @@ def main(
     if result.failed:
         log.warning("Repos that failed: %s", ", ".join(result.failed))
 
-    if not result.succeeded:
+    if not reachable(config, result):
         # Points at a systemic problem — a bad token, an API outage, no network,
         # or a config that names nothing valid. Leave the published feed alone
         # rather than replacing it with an empty one.
-        log.error("Nothing could be fetched; leaving %s unchanged", output_path)
+        log.error("Nothing useful could be fetched; leaving %s unchanged", output_path)
         return 1
 
     if not result.advisories:
@@ -799,8 +850,9 @@ def main(
     site_url = config.get("site", {}).get("url", "")
     feed_url = f"{site_url}/feed.xml" if site_url else ""
 
-    advisories = renderable_advisories(result.advisories)
-    if result.advisories and not advisories:
+    fetched = without_copies_from_failed_repositories(result.advisories, result.failed)
+    advisories = renderable_advisories(fetched)
+    if fetched and not advisories:
         # Every record failing points at a changed API or a bug here rather than
         # bad data, so skipping them all would publish an empty feed.
         log.error("No advisory could be rendered; leaving %s unchanged", output_path)
