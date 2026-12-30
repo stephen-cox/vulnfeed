@@ -1,13 +1,16 @@
 import logging
 import os
+import re
 import sys
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html import escape
 from string import Template
+from typing import Any
 from xml.etree import ElementTree
 
 import yaml
+from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
 
 import sources
@@ -19,6 +22,13 @@ log = logging.getLogger("vulnfeed")
 # existing forks keep working untouched.
 DEFAULT_MAX_ITEMS = 100
 DEFAULT_MAX_AGE_DAYS: int | None = None
+
+# Sorts advisories with no usable publication time after every real one.
+UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
+
+# Everything outside XML 1.0's character range. No escape exists for these, and
+# lxml raises on them rather than dropping them.
+XML_INVALID = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 def load_config(config_path: str = "config.yaml") -> dict:
@@ -35,7 +45,7 @@ def _published_at(advisory: dict) -> datetime:
     raw = advisory.get("published_at")
     if not raw:
         log.warning("Advisory %s has no published_at; sorting it last", advisory.get("ghsa_id"))
-        return datetime.min.replace(tzinfo=UTC)
+        return UNKNOWN_DATE
 
     parsed = None
     try:
@@ -54,7 +64,7 @@ def _published_at(advisory: dict) -> datetime:
             advisory.get("ghsa_id"),
             raw,
         )
-        return datetime.min.replace(tzinfo=UTC)
+        return UNKNOWN_DATE
 
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
@@ -261,6 +271,26 @@ def advisory_title(advisory: dict) -> str:
     return title
 
 
+def _build_entry(advisory: dict) -> FeedEntry:
+    entry = FeedEntry()
+    entry.id(advisory["ghsa_id"])
+    entry.title(advisory_title(advisory))
+    entry.link(href=advisory["html_url"])
+    entry.description(describe_advisory(advisory))
+    entry.guid(advisory["ghsa_id"], permalink=False)
+
+    published = _published_at(advisory)
+    if published != UNKNOWN_DATE:
+        entry.published(published)
+
+    categories = [{"term": (advisory.get("severity") or "unknown").upper()}]
+    if advisory.get("repo"):
+        categories.append({"term": advisory["repo"]})
+    entry.category(categories)
+
+    return entry
+
+
 def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
     fg = FeedGenerator()
     fg.id(feed_url or "https://github.com/vulnfeed")
@@ -269,21 +299,7 @@ def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
     fg.description("Aggregated security advisories from GitHub repositories")
 
     for advisory in advisories:
-        severity = (advisory.get("severity") or "unknown").upper()
-        repo = advisory.get("repo", "")
-
-        entry = fg.add_entry(order="append")
-        entry.id(advisory["ghsa_id"])
-        entry.title(advisory_title(advisory))
-        entry.link(href=advisory["html_url"])
-        entry.description(describe_advisory(advisory))
-        entry.published(advisory["published_at"])
-        entry.guid(advisory["ghsa_id"], permalink=False)
-
-        categories = [{"term": severity}]
-        if repo:
-            categories.append({"term": repo})
-        entry.category(categories)
+        fg.add_entry(_build_entry(advisory), order="append")
 
     return fg.rss_str(pretty=True)
 
@@ -300,7 +316,7 @@ def _load_template(name: str) -> Template:
 
 def _format_date(advisory: dict) -> str:
     published = _published_at(advisory)
-    if published == datetime.min.replace(tzinfo=UTC):
+    if published == UNKNOWN_DATE:
         return "date unknown"
     return published.strftime("%-d %b %Y")
 
@@ -365,6 +381,41 @@ def _render_targets(config: dict) -> str:
         groups.append(f'  <p>{escape(heading)}</p>\n  <ul class="targets">\n{listed}\n  </ul>')
 
     return "\n".join(groups) if groups else "  <p>Nothing is configured.</p>"
+
+
+def _strip_xml_invalid(value: Any) -> Any:
+    """Remove characters XML cannot hold from every string in a JSON value."""
+    if isinstance(value, str):
+        return XML_INVALID.sub("", value)
+    if isinstance(value, list):
+        return [_strip_xml_invalid(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _strip_xml_invalid(item) for key, item in value.items()}
+    return value
+
+
+def renderable_advisories(advisories: list[dict]) -> list[dict]:
+    """Clean each advisory, leaving out any that still cannot be rendered.
+
+    One malformed record used to abort the run, and because it was fetched again
+    every night the feed stayed frozen until it aged out. Checked against both
+    outputs so the feed and the page always list the same advisories.
+    """
+    renderable = []
+    for raw in advisories:
+        advisory = _strip_xml_invalid(raw)
+        try:
+            _build_entry(advisory).rss_entry()
+            _render_advisory(advisory)
+        except Exception as exc:
+            log.error(
+                "Leaving out advisory %s, which cannot be rendered: %r",
+                advisory.get("ghsa_id"),
+                exc,
+            )
+            continue
+        renderable.append(advisory)
+    return renderable
 
 
 def read_published_advisories(feed_path: str) -> list[dict] | None:
@@ -530,10 +581,15 @@ def main(
     site_url = config.get("site", {}).get("url", "")
     feed_url = f"{site_url}/feed.xml" if site_url else ""
 
+    advisories = renderable_advisories(result.advisories)
+    if result.advisories and not advisories:
+        # Every record failing points at a changed API or a bug here rather than
+        # bad data, so skipping them all would publish an empty feed.
+        log.error("No advisory could be rendered; leaving %s unchanged", output_path)
+        return 1
+
     max_items, max_age_days = feed_limits(config)
-    aggregated = aggregate_advisories(
-        result.advisories, max_items=max_items, max_age_days=max_age_days
-    )
+    aggregated = aggregate_advisories(advisories, max_items=max_items, max_age_days=max_age_days)
 
     if dry_run:
         log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
