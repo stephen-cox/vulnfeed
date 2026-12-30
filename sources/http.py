@@ -1,4 +1,4 @@
-"""Shared HTTP plumbing for advisory sources.
+"""Shared HTTP plumbing for advisory sources and notifications.
 
 Every source talks to a paginated JSON API over the same unreliable network, so
 retry policy, timeouts, and Link-header pagination live here rather than being
@@ -7,6 +7,7 @@ reimplemented per source.
 
 import logging
 import time
+from collections.abc import Callable
 
 import requests
 
@@ -38,23 +39,34 @@ def backoff_seconds(response: requests.Response | None, attempt: int) -> float:
     return float(2**attempt)
 
 
-def get_with_retries(url: str, headers: dict, params: dict | None = None) -> requests.Response:
-    """GET a URL, retrying transient failures with bounded exponential backoff."""
+class DeliveryError(Exception):
+    """A POST that failed, described without the URL it was sent to."""
+
+
+def _with_retries(
+    send: Callable[[], requests.Response], label: str, secret: bool = False
+) -> requests.Response:
+    """Send a request, retrying transient failures with bounded exponential backoff.
+
+    `label` stands for the request in the log. With `secret`, exceptions are
+    logged by type only, because their text contains the URL.
+    """
     for attempt in range(MAX_ATTEMPTS):
         is_last = attempt == MAX_ATTEMPTS - 1
         try:
-            response = requests.get(url, headers=headers, params=params, timeout=REQUEST_TIMEOUT)
+            response = send()
         except requests.RequestException as exc:
             if is_last:
                 raise
             delay = backoff_seconds(None, attempt)
-            log.warning("GET %s failed (%s); retrying in %.0fs", url, exc, delay)
+            reason = type(exc).__name__ if secret else exc
+            log.warning("%s failed (%s); retrying in %.0fs", label, reason, delay)
             time.sleep(delay)
             continue
 
         if not is_last and response.status_code in RETRY_STATUSES:
             delay = backoff_seconds(response, attempt)
-            log.warning("GET %s returned %s; retrying in %.0fs", url, response.status_code, delay)
+            log.warning("%s returned %s; retrying in %.0fs", label, response.status_code, delay)
             time.sleep(delay)
             continue
 
@@ -62,6 +74,30 @@ def get_with_retries(url: str, headers: dict, params: dict | None = None) -> req
         return response
 
     raise RuntimeError("retry loop exhausted without returning")  # pragma: no cover
+
+
+def get_with_retries(url: str, headers: dict, params: dict | None = None) -> requests.Response:
+    """GET a URL, retrying transient failures."""
+    return _with_retries(
+        lambda: requests.get(url, headers=headers, params=params, timeout=REQUEST_TIMEOUT),
+        label=f"GET {url}",
+    )
+
+
+def post_json(url: str, payload: dict) -> None:
+    """POST to a URL that is itself a credential, keeping it out of logs and errors."""
+    # At debug level urllib3 logs the path of every request.
+    logging.getLogger("urllib3").setLevel(logging.INFO)
+    try:
+        _with_retries(
+            lambda: requests.post(url, json=payload, timeout=REQUEST_TIMEOUT),
+            label="Webhook POST",
+            secret=True,
+        )
+    except requests.HTTPError as exc:
+        raise DeliveryError(f"HTTP {exc.response.status_code}") from None
+    except requests.RequestException as exc:
+        raise DeliveryError(type(exc).__name__) from None
 
 
 def paginate(

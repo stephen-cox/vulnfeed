@@ -1,9 +1,10 @@
 ---
 id: TASK-20
 title: Notify on new critical advisories
-status: To Do
+status: Done
 assignee: []
-created_date: '2026-08-22 05:40'
+created_date: '2026-08-22T05:40:00Z'
+updated_date: '2026-12-30T09:51:26Z'
 labels:
   - feature
 milestone: m-1
@@ -30,23 +31,37 @@ Resolve this before implementing. The most likely approach is to diff against th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 config.yaml supports an optional notifications section with a minimum severity threshold
-- [ ] #2 Notifications are off by default so existing fork configs are unaffected
-- [ ] #3 A generic webhook destination is supported, with the URL read from an environment variable
-- [ ] #4 The Actions secret setup for the webhook is documented in README.md
-- [ ] #5 The mechanism for determining a newly seen advisory is chosen and documented, and does not require a new state file
-- [ ] #6 The first run after enabling notifications does not notify for historic advisories
-- [ ] #7 A skipped or failed run does not cause an advisory to be missed on the following run
-- [ ] #8 Only advisories at or above the configured severity trigger a notification
-- [ ] #9 A notification delivery failure is logged and does not abort feed generation
-- [ ] #10 Tests cover threshold filtering, new-vs-seen detection, the first-run case, and a webhook delivery failure
-- [ ] #11 ruff check . and ruff format --check . pass with no errors
+- [x] #1 config.yaml supports an optional notifications section with a minimum severity threshold
+- [x] #2 Notifications are off by default so existing fork configs are unaffected
+- [x] #3 A generic webhook destination is supported, with the URL read from an environment variable
+- [x] #4 The Actions secret setup for the webhook is documented in README.md
+- [x] #5 The mechanism for determining a newly seen advisory is chosen and documented, and does not require a new state file
+- [x] #6 The first run after enabling notifications does not notify for historic advisories
+- [x] #7 A skipped or failed run does not cause an advisory to be missed on the following run
+- [x] #8 Only advisories at or above the configured severity trigger a notification
+- [x] #9 A notification delivery failure is logged and does not abort feed generation
+- [x] #10 Tests cover threshold filtering, new-vs-seen detection, the first-run case, and a webhook delivery failure
+- [x] #11 ruff check . and ruff format --check . pass with no errors
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 All acceptance criteria verified and marked as done
-- [ ] #2 All tests pass
-- [ ] #3 All linting checks pass
-- [ ] #4 Any manual tests pass
+- [x] #1 All acceptance criteria verified and marked as done
+- [x] #2 All tests pass
+- [x] #3 All linting checks pass
+- [x] #4 Any manual tests pass
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added `notifications.py` and an optional `notifications:` config section with `min_severity` and `format` (slack, discord or json). The webhook URL comes from the `VULNFEED_WEBHOOK_URL` Actions secret.
+
+**Newly seen** means in the feed now but not in the last published `public/feed.xml`, by GHSA ID or CVE. No state file is needed, and because only a successful run replaces that file, a failed or skipped run loses nothing. With no earlier feed, nothing is announced. Advisories over 30 days old are never announced, because `min_per_project` and `max_items` can bring old ones into the feed.
+
+The webhook URL is a credential and Actions logs are public, so it is kept out of logs, errors and the run summary, including in verbose mode. Slack and Discord payloads cannot ping a channel.
+
+Limits: an alert that still fails after four attempts is named in the run summary and not sent again. If the feed cannot be pushed after alerts were sent, the next run repeats them. The optional GitHub issue destination was not built.
+
+Verification: 187 tests pass, 24 of them new, using a real local HTTP endpoint. Six deliberate faults, covering URL leaks, repeat alerts and announcing history, were each caught by a test. No message has been sent to a real Slack or Discord channel.
+<!-- SECTION:FINAL_SUMMARY:END -->

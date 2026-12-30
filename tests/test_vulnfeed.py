@@ -307,7 +307,8 @@ def test_generate_feed() -> None:
         items[0].find("link").text
         == "https://github.com/owner/repo/security/advisories/GHSA-1234-5678-9abc"
     )
-    assert items[0].find("description").text == "A SQL injection vulnerability was found."
+    description = items[0].find("description").text
+    assert description == "<p>A SQL injection vulnerability was found.</p>\n"
     assert items[0].find("guid").text == "GHSA-1234-5678-9abc"
 
 
@@ -630,17 +631,62 @@ def test_aggregate_advisories_missing_published_at_does_not_break_max_age() -> N
 
 def test_feed_limits_defaults_when_section_absent() -> None:
     """An unmodified fork config must keep working."""
-    assert feed_limits({"feeds": []}) == (DEFAULT_MAX_ITEMS, None)
+    assert feed_limits({"feeds": []}) == (DEFAULT_MAX_ITEMS, None, 0)
 
 
 def test_feed_limits_reads_configured_values() -> None:
-    config = {"feed": {"max_items": 25, "max_age_days": 90}}
+    config = {"feed": {"max_items": 25, "max_age_days": 90, "min_per_project": 3}}
 
-    assert feed_limits(config) == (25, 90)
+    assert feed_limits(config) == (25, 90, 3)
 
 
 def test_feed_limits_allows_disabling_the_cap() -> None:
-    assert feed_limits({"feed": {"max_items": None}}) == (None, None)
+    assert feed_limits({"feed": {"max_items": None}}) == (None, None, 0)
+
+
+def busy_and_quiet() -> list[dict]:
+    """A busy project with ten recent advisories, and a quiet one with three old ones."""
+    busy = [
+        advisory(f"GHSA-busy-{n}", f"2026-06-{n:02d}T00:00:00Z", repo="busy") for n in range(1, 11)
+    ]
+    quiet = [
+        advisory(f"GHSA-quiet-{n}", f"2026-01-{n:02d}T00:00:00Z", repo="quiet") for n in (1, 2, 3)
+    ]
+    return quiet + busy
+
+
+def test_min_per_project_tops_up_quiet_projects_without_displacing_anything() -> None:
+    capped = aggregate_advisories(busy_and_quiet(), max_items=5)
+    topped_up = aggregate_advisories(busy_and_quiet(), max_items=5, min_per_project=2)
+
+    assert {a["repo"] for a in capped} == {"busy"}
+    assert topped_up[:5] == capped
+    # The newest of the quiet project's, and still newest first.
+    assert [a["ghsa_id"] for a in topped_up[5:]] == ["GHSA-quiet-3", "GHSA-quiet-2"]
+
+
+def test_min_per_project_counts_advisories_already_included() -> None:
+    result = aggregate_advisories(busy_and_quiet(), max_items=11, min_per_project=2)
+
+    assert [a["ghsa_id"] for a in result[10:]] == ["GHSA-quiet-3", "GHSA-quiet-2"]
+
+
+def test_min_per_project_does_not_override_the_age_limit() -> None:
+    result = aggregate_advisories(
+        busy_and_quiet(),
+        max_items=5,
+        min_per_project=2,
+        max_age_days=30,
+        now=datetime(2026, 6, 15, tzinfo=UTC),
+    )
+
+    assert {a["repo"] for a in result} == {"busy"}
+
+
+def test_min_per_project_with_fewer_advisories_than_the_minimum() -> None:
+    result = aggregate_advisories(busy_and_quiet(), max_items=5, min_per_project=50)
+
+    assert len(result) == 13
 
 
 def test_main_applies_configured_feed_limits(tmp_path) -> None:
@@ -712,21 +758,21 @@ def test_describe_advisory_includes_all_metadata() -> None:
     assert "CVE-2026-1234" in described
     assert "CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)" in described
     assert "CWE-89, CWE-20" in described
-    assert "- rubygems/zammad < 6.4.1 (patched: 6.4.1)" in described
-    assert described.endswith("## Summary\nA SQL injection vulnerability.")
+    assert "<li>rubygems/zammad &lt; 6.4.1 (patched: 6.4.1)</li>" in described
+    assert described.endswith("<h2>Summary</h2>\n<p>A SQL injection vulnerability.</p>\n")
 
 
 def test_describe_advisory_omits_absent_metadata() -> None:
     """Every enriched field is optional; absent ones must not leave empty lines."""
     described = describe_advisory(MINIMAL_ADVISORY)
 
-    assert described == "Body only."
+    assert described == "<p>Body only.</p>\n"
 
 
 def test_describe_advisory_survives_missing_keys_entirely() -> None:
     described = describe_advisory({"summary": "No body", "ghsa_id": "GHSA-x"})
 
-    assert described == "No body"
+    assert described == "<p>No body</p>\n"
 
 
 def test_describe_advisory_reads_cvss_severities_fallback() -> None:
@@ -755,13 +801,14 @@ def test_describe_advisory_handles_first_patched_version_object() -> None:
         ],
     }
 
-    assert "- npm/widget >= 2.0, < 2.1.4 (patched: 2.1.4)" in describe_advisory(advisory_ghsa_shape)
+    described = describe_advisory(advisory_ghsa_shape)
+    assert "<li>npm/widget &gt;= 2.0, &lt; 2.1.4 (patched: 2.1.4)</li>" in described
 
 
 def test_describe_advisory_skips_packages_without_a_name() -> None:
     advisory_no_name = {**MINIMAL_ADVISORY, "vulnerabilities": [{"package": {"ecosystem": "npm"}}]}
 
-    assert describe_advisory(advisory_no_name) == "Body only."
+    assert describe_advisory(advisory_no_name) == "<p>Body only.</p>\n"
 
 
 def test_advisory_title_appends_cve_when_present() -> None:
@@ -787,7 +834,7 @@ def test_generate_feed_with_minimal_advisory_is_valid_rss() -> None:
     assert root.tag == "rss"
     assert root.get("version") == "2.0"
     item = root.find("channel").find("item")
-    assert item.find("description").text == "Body only."
+    assert item.find("description").text == "<p>Body only.</p>\n"
     assert item.find("guid").text == "GHSA-min-0000-0000"
 
 

@@ -2,9 +2,10 @@ import logging
 import os
 import re
 import sys
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
-from html import escape
+from html import escape, unescape
 from string import Template
 from typing import Any
 from xml.etree import ElementTree
@@ -12,7 +13,9 @@ from xml.etree import ElementTree
 import yaml
 from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
+from markdown_it import MarkdownIt
 
+import notifications
 import sources
 import sources.ghsa
 
@@ -22,6 +25,11 @@ log = logging.getLogger("vulnfeed")
 # existing forks keep working untouched.
 DEFAULT_MAX_ITEMS = 100
 DEFAULT_MAX_AGE_DAYS: int | None = None
+DEFAULT_MIN_PER_PROJECT = 0
+
+# Advisories older than this are not announced when they first enter the feed.
+# Raising max_items or min_per_project brings in old ones that are not news.
+NOTIFY_WITHIN = timedelta(days=30)
 
 # Sorts advisories with no usable publication time after every real one.
 UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
@@ -143,6 +151,7 @@ def aggregate_advisories(
     advisories: list[dict],
     max_items: int | None = None,
     max_age_days: int | None = None,
+    min_per_project: int = 0,
     now: datetime | None = None,
 ) -> list[dict]:
     """Deduplicate, drop withdrawn advisories, sort newest first, and trim."""
@@ -167,18 +176,28 @@ def aggregate_advisories(
 
     # Applied after sorting, so the newest advisories are the ones retained.
     if max_items is not None and len(ordered) > max_items:
-        log.info("Trimming feed from %d to %d items", len(ordered), max_items)
-        ordered = ordered[:max_items]
+        kept = ordered[:max_items]
+        # A busy project can fill the feed on its own, so top up the quiet ones.
+        # This adds rather than caps the busy ones: a cap would drop advisories
+        # nobody has seen yet whenever a project publishes many at once.
+        counts = Counter(advisory.get("repo") for advisory in kept)
+        for advisory in ordered[max_items:]:
+            if counts[advisory.get("repo")] < min_per_project:
+                counts[advisory.get("repo")] += 1
+                kept.append(advisory)
+        log.info("Trimming feed from %d to %d items", len(ordered), len(kept))
+        ordered = kept
 
     return ordered
 
 
-def feed_limits(config: dict) -> tuple[int | None, int | None]:
+def feed_limits(config: dict) -> tuple[int | None, int | None, int]:
     """Read retention limits from the optional `feed:` config section."""
     feed_config = config.get("feed") or {}
     return (
         feed_config.get("max_items", DEFAULT_MAX_ITEMS),
         feed_config.get("max_age_days", DEFAULT_MAX_AGE_DAYS),
+        feed_config.get("min_per_project") or DEFAULT_MIN_PER_PROJECT,
     )
 
 
@@ -235,12 +254,31 @@ def _affected_packages(advisory: dict) -> list[str]:
     return lines
 
 
-def describe_advisory(advisory: dict) -> str:
-    """Advisory body prefixed with a metadata block.
+def _markdown_renderer() -> MarkdownIt:
+    """Markdown as GitHub writes it, with any HTML in the source shown as text.
 
-    Kept as plain text/markdown rather than HTML: the body GitHub returns is
-    already markdown, and converting it would mean a new dependency and a risk
-    of mangling it. Every field here is optional and absent ones are omitted.
+    Advisories quote exploits, and RSS readers render the result, so nothing
+    from the source may reach them as markup. The renderer also refuses links
+    with unsafe schemes such as `javascript:`.
+    """
+    markdown = MarkdownIt("commonmark", {"html": False, "linkify": True})
+    markdown.enable(["table", "strikethrough", "linkify"])
+    assert markdown.linkify is not None
+    # Only link what is written as a URL. Guessing would turn file names such as
+    # setup.py and run.sh into links to whoever owns those domains.
+    markdown.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    return markdown
+
+
+MARKDOWN = _markdown_renderer()
+
+
+def describe_advisory(advisory: dict) -> str:
+    """Advisory body as HTML, prefixed with a metadata block.
+
+    RSS readers treat a description as HTML, so publishing the Markdown GitHub
+    returns collapsed its formatting and hid anything that looked like a tag.
+    Every field here is optional and absent ones are omitted.
     """
     if "published_description" in advisory:
         # Read back from a published feed, so it already has its metadata block.
@@ -260,16 +298,18 @@ def describe_advisory(advisory: dict) -> str:
 
     blocks = []
     if facts:
-        blocks.append(" · ".join(facts))
+        blocks.append(f"<p>{escape(' · '.join(facts))}</p>\n")
 
     affected = _affected_packages(advisory)
     if affected:
-        blocks.append("Affected:\n" + "\n".join(f"- {line}" for line in affected))
+        items = "\n".join(f"<li>{escape(line)}</li>" for line in affected)
+        blocks.append(f"<p>Affected:</p>\n<ul>\n{items}\n</ul>\n")
+
+    if blocks:
+        blocks.append("<hr />\n")
 
     body = advisory.get("description") or advisory.get("summary") or ""
-    if not blocks:
-        return body
-    return "\n\n".join(blocks) + "\n\n---\n\n" + body
+    return "".join(blocks) + MARKDOWN.render(body)
 
 
 def advisory_title(advisory: dict) -> str:
@@ -429,8 +469,12 @@ def renderable_advisories(advisories: list[dict]) -> list[dict]:
 
 
 def _published_cvss(description: str) -> dict | None:
-    """Recover the CVSS score from the metadata line describe_advisory() writes."""
-    for fact in description.partition("\n")[0].split(" · "):
+    """Recover the CVSS score from the metadata line describe_advisory() writes.
+
+    Feeds published before descriptions were HTML have the same line without tags.
+    """
+    line = description.partition("\n")[0].removeprefix("<p>").removesuffix("</p>")
+    for fact in unescape(line).split(" · "):
         match = PUBLISHED_CVSS.fullmatch(fact)
         if match:
             return {
@@ -558,7 +602,9 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
     return combined
 
 
-def published_for_failed_targets(result: sources.SourceResult, feed_path: str) -> list[dict]:
+def published_for_failed_targets(
+    result: sources.SourceResult, published: list[dict] | None
+) -> list[dict]:
     """Already-published advisories belonging to targets that failed this run.
 
     The feed is rebuilt from scratch every time, so without these a failed
@@ -566,10 +612,57 @@ def published_for_failed_targets(result: sources.SourceResult, feed_path: str) -
     """
     if not result.failed:
         return []
-    published = read_published_advisories(feed_path) or []
-    kept = [advisory for advisory in published if advisory["repo"] in result.failed]
+    kept = [advisory for advisory in published or [] if advisory["repo"] in result.failed]
     log.info("Keeping %d published advisories for targets that failed", len(kept))
     return kept
+
+
+def newly_published(current: list[dict], previous: list[dict] | None) -> list[dict]:
+    """Advisories in the feed now that were not in the last one published.
+
+    The published feed is the only record of what has been seen, and it is only
+    replaced by a run that succeeds, so a failed or skipped run loses nothing.
+    With no earlier feed everything would look new, so nothing is.
+    """
+    if previous is None:
+        return []
+
+    seen = {advisory["ghsa_id"] for advisory in previous}
+    seen |= {advisory["cve_id"] for advisory in previous if advisory.get("cve_id")}
+    cutoff = datetime.now(UTC) - NOTIFY_WITHIN
+    return [
+        advisory
+        for advisory in current
+        if advisory["ghsa_id"] not in seen
+        and advisory.get("cve_id") not in seen
+        and _published_at(advisory) >= cutoff
+    ]
+
+
+def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool) -> list[str]:
+    """Announce new advisories if configured to. Returns any problems, never raises them:
+    by now the feed is ready, and an alert is no reason to lose it."""
+    try:
+        settings = notifications.load_settings(config)
+    except ValueError as exc:
+        return [f"Notifications are off: {exc}"]
+    if settings is None:
+        return []
+
+    matching = [advisory for advisory in new if settings.covers(advisory)]
+    if dry_run:
+        for advisory in matching:
+            log.info("Dry run: would notify about %s", advisory["ghsa_id"])
+        return []
+    webhook_url = (webhook_url or "").strip()
+    if not webhook_url:
+        return [f"Notifications are off: {notifications.WEBHOOK_URL_VARIABLE} is not set"]
+
+    problems = [
+        notifications.send(advisory, advisory_title(advisory), settings, webhook_url)
+        for advisory in matching
+    ]
+    return [problem for problem in problems if problem]
 
 
 def run_summary(result: sources.SourceResult, advisories: list[dict]) -> str:
@@ -599,6 +692,7 @@ def main(
     dry_run: bool = False,
     verbose: bool = False,
     summary_path: str | None = None,
+    webhook_url: str | None = None,
 ) -> int:
     """Generate the feed and index. Returns a process exit code."""
     logging.basicConfig(
@@ -653,30 +747,41 @@ def main(
         log.error("No advisory could be rendered; leaving %s unchanged", output_path)
         return 1
 
-    # Added last so that deduplication prefers a fresh record of equal detail.
-    advisories += published_for_failed_targets(result, output_path)
+    # Read before it is overwritten below.
+    published = read_published_advisories(output_path)
 
-    max_items, max_age_days = feed_limits(config)
-    aggregated = aggregate_advisories(advisories, max_items=max_items, max_age_days=max_age_days)
+    # Added last so that deduplication prefers a fresh record of equal detail.
+    advisories += published_for_failed_targets(result, published)
+
+    max_items, max_age_days, min_per_project = feed_limits(config)
+    aggregated = aggregate_advisories(
+        advisories,
+        max_items=max_items,
+        max_age_days=max_age_days,
+        min_per_project=min_per_project,
+    )
+
+    if dry_run:
+        log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
+    else:
+        os.makedirs(output_dir, exist_ok=True)
+
+        feed_xml = generate_feed(aggregated, feed_url=feed_url)
+        with open(output_path, "wb") as output_file:
+            output_file.write(feed_xml)
+
+        with open(index_path, "w") as index_file:
+            index_file.write(generate_index(config, aggregated))
+
+        log.info("Wrote %d advisories to %s", len(aggregated), output_path)
+
+    for problem in notify(config, newly_published(aggregated, published), webhook_url, dry_run):
+        result.record_warning(problem)
 
     if summary_path:
         with open(summary_path, "a") as summary_file:
             summary_file.write(run_summary(result, aggregated))
 
-    if dry_run:
-        log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
-        return 0
-
-    os.makedirs(output_dir, exist_ok=True)
-
-    feed_xml = generate_feed(aggregated, feed_url=feed_url)
-    with open(output_path, "wb") as output_file:
-        output_file.write(feed_xml)
-
-    with open(index_path, "w") as index_file:
-        index_file.write(generate_index(config, aggregated))
-
-    log.info("Wrote %d advisories to %s", len(aggregated), output_path)
     return 0
 
 
@@ -704,5 +809,6 @@ if __name__ == "__main__":
             dry_run=args.dry_run,
             verbose=args.verbose,
             summary_path=os.getenv("GITHUB_STEP_SUMMARY"),
+            webhook_url=os.getenv(notifications.WEBHOOK_URL_VARIABLE),
         )
     )
