@@ -15,7 +15,7 @@ feed:
 # Optional: send new advisories to a webhook. Needs the VULNFEED_WEBHOOK_URL
 # Actions secret; see README.md.
 # notifications:
-#   min_severity: critical  # low, medium, high or critical
+#   min_severity: critical  # low, medium, high, critical or exploited
 #   format: slack           # slack, discord or json
 
 feeds:
@@ -87,3 +87,21 @@ feeds:
       - WordPress/WordPress
       - WordPress/wordpress-develop
       - zammad/zammad
+
+  # Vulnerabilities CISA has seen being exploited. Names are matched against its
+  # "vendor product" text, so "wordpress core" leaves out plugins. Most products
+  # have never been listed, so finding nothing is normal and is not reported.
+  - source: kev
+    products:
+      - argo cd
+      - composer
+      - espocrm
+      - icinga
+      - kimai
+      - mautic
+      - open webui
+      - rocket.chat
+      - taiga
+      - traefik
+      - wordpress core
+      - zammad

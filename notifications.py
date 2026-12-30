@@ -15,8 +15,9 @@ log = logging.getLogger("vulnfeed")
 
 WEBHOOK_URL_VARIABLE = "VULNFEED_WEBHOOK_URL"
 
-# Least to most severe.
-SEVERITIES = ("low", "medium", "high", "critical")
+# Least to most severe. Exploited is an entry on CISA's list, so every threshold
+# includes it, and it can be a threshold itself.
+SEVERITIES = ("low", "medium", "high", "critical", "exploited")
 FORMATS = ("json", "slack", "discord")
 
 # Discord rejects longer messages. The rest of the 2000 is left for the URL.

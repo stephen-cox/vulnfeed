@@ -15,11 +15,12 @@ Every source must return advisories in the shape the aggregator consumes:
     html_url      str    link to the advisory
     summary       str    one-line title
     description   str    body text (markdown)
-    severity      str    low | medium | high | critical (may be None)
+    severity      str    low | medium | high | critical (may be None), or
+                         exploited for an entry on CISA's list
     published_at  str    ISO 8601 timestamp (may be None)
     repo          str    origin label shown in the feed item title: `owner/name`
                          for a repository's own advisories, `ecosystem:name`,
-                         or `osv:owner/name` for others. The part
+                         `osv:owner/name` or `kev:product` for others. The part
                          before the colon is how duplicates are told apart
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
@@ -80,11 +81,12 @@ def get_source(name: str | None) -> Callable[..., SourceResult] | None:
 
     # Imported here rather than at module scope: source modules import
     # SourceResult from this module, so a top-level import would be circular.
-    from sources import ghsa, github, osv
+    from sources import ghsa, github, kev, osv
 
     registry: dict[str, Callable[..., SourceResult]] = {
         "github": github.fetch_advisories,
         "ghsa": ghsa.fetch_advisories,
         "osv": osv.fetch_advisories,
+        "kev": kev.fetch_advisories,
     }
     return registry.get(name)

@@ -20,6 +20,7 @@ from markdown_it.token import Token
 import notifications
 import sources
 import sources.ghsa
+import sources.kev
 import sources.osv
 
 log = logging.getLogger("vulnfeed")
@@ -122,6 +123,11 @@ def _is_from_repository(advisory: dict) -> bool:
     return ":" not in advisory["repo"]
 
 
+def _is_exploited(advisory: dict) -> bool:
+    """Whether this is news of a vulnerability being used, not a copy of its advisory."""
+    return advisory.get("severity") == sources.kev.EXPLOITED
+
+
 def _preference(advisory: dict) -> tuple:
     """Sorts copies of an advisory by how good their details are.
 
@@ -175,7 +181,7 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     for copies in by_ghsa.values():
         advisory = merge_duplicates(copies)
         cve_id = advisory.get("cve_id")
-        if cve_id:
+        if cve_id and not _is_exploited(advisory):
             by_cve.setdefault(cve_id, []).append(advisory)
         else:
             unique.append(advisory)
@@ -438,7 +444,7 @@ def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
 
 TEMPLATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
-SEVERITY_CLASSES = frozenset({"critical", "high", "medium", "low"})
+SEVERITY_CLASSES = frozenset({sources.kev.EXPLOITED, "critical", "high", "medium", "low"})
 
 
 def _load_template(name: str) -> Template:
@@ -506,6 +512,9 @@ def _render_targets(config: dict) -> str:
         elif source == "osv":
             targets = list(feed.get("repos", []))
             heading = "CVEs from OSV.dev, by repository"
+        elif source == "kev":
+            targets = [str(product) for product in feed.get("products", [])]
+            heading = "Known exploited vulnerabilities, by product"
         else:
             continue
 
@@ -738,13 +747,18 @@ def newly_published(current: list[dict], previous: list[dict] | None) -> list[di
         return []
 
     seen = {advisory["ghsa_id"] for advisory in previous}
-    seen |= {advisory["cve_id"] for advisory in previous if advisory.get("cve_id")}
+    # That a CVE is exploited and that it has an advisory are separate news.
+    seen_cves = {
+        advisory["cve_id"]
+        for advisory in previous
+        if advisory.get("cve_id") and not _is_exploited(advisory)
+    }
     cutoff = datetime.now(UTC) - NOTIFY_WITHIN
     return [
         advisory
         for advisory in current
         if advisory["ghsa_id"] not in seen
-        and advisory.get("cve_id") not in seen
+        and (_is_exploited(advisory) or advisory.get("cve_id") not in seen_cves)
         and _published_at(advisory) >= cutoff
     ]
 
