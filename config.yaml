@@ -31,19 +31,32 @@ feeds:
       - zammad/zammad
 
   # Advisories filed against these projects' published packages, which the
-  # repository endpoint above does not return. Package names could not be
-  # confirmed against the live API when this was added — the run logs
-  # "No advisories found for <package>; check the package name" for any that
-  # are wrong, so check the first run's output and correct or remove them.
+  # repository endpoint above does not return. Each name was checked against the
+  # advisory database's public export on 2026-12-30. Projects missing from this
+  # list, such as EspoCRM and Zammad, have no package in the database.
+  # Go module paths include the major version, so add the new one after a major
+  # release. If a name stops matching, the run summary says so.
   - source: ghsa
     packages:
       - ecosystem: composer
         name: composer/composer
       - ecosystem: composer
-        name: espocrm/espocrm
+        name: kimai/kimai
       - ecosystem: composer
         name: mautic/core
       - ecosystem: pip
         name: open-webui
       - ecosystem: go
         name: github.com/argoproj/argo-cd/v2
+      - ecosystem: go
+        name: github.com/argoproj/argo-cd/v3
+      - ecosystem: go
+        name: github.com/traefik/traefik/v2
+      - ecosystem: go
+        name: github.com/traefik/traefik/v3
+      - ecosystem: npm
+        name: rocket.chat
+      - ecosystem: npm
+        name: "@rocket.chat/livechat"
+      - ecosystem: npm
+        name: "@rocket.chat/message-parser"
