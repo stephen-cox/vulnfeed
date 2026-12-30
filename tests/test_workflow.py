@@ -50,10 +50,11 @@ def test_jobs_that_push_check_out_the_branch_tip() -> None:
     pushing = {
         name: job["steps"]
         for name, job in jobs.items()
-        if any("git push" in step.get("run", "") for step in job["steps"])
+        if any("commit-and-push.sh" in step.get("run", "") for step in job["steps"])
     }
 
     assert set(pushing) == {"build-index", "update-feed"}
+    assert "git push" not in WORKFLOW.read_text()
     for steps in pushing.values():
         checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"]["ref"] == "${{ github.ref }}"
