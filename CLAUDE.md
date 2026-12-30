@@ -6,7 +6,7 @@ Aggregated security advisory RSS feed from GitHub repositories. Runs daily via G
 ## Tech Stack
 
 - Python 3.12
-- feedgen, requests, PyYAML
+- feedgen, requests, PyYAML, markdown-it-py
 - pytest for testing
 - ruff for linting and formatting
 
@@ -23,6 +23,7 @@ vulnfeed/
 ├── templates/index.html     # Landing page template (string.Template)
 ├── tests/test_vulnfeed.py   # Unit tests
 ├── tests/test_ghsa.py       # Advisory database source tests
+├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
 ├── tests/test_resilience.py # Bad data, config and target failures

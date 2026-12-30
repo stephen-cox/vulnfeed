@@ -6,7 +6,8 @@ Aggregated security advisory RSS feed from GitHub repositories.
 
 1. `vulnfeed.py` reads `config.yaml` to get the list of GitHub repositories to monitor.
 2. For each configured repo, it fetches GitHub Security Advisories from the GitHub API.
-3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`.
+3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
+   with each advisory's Markdown converted to HTML. Any HTML in an advisory is shown as text.
 
 ## Configuration
 

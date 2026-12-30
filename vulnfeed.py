@@ -5,7 +5,7 @@ import sys
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
-from html import escape
+from html import escape, unescape
 from string import Template
 from typing import Any
 from xml.etree import ElementTree
@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 import yaml
 from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
+from markdown_it import MarkdownIt
 
 import sources
 import sources.ghsa
@@ -248,12 +249,31 @@ def _affected_packages(advisory: dict) -> list[str]:
     return lines
 
 
-def describe_advisory(advisory: dict) -> str:
-    """Advisory body prefixed with a metadata block.
+def _markdown_renderer() -> MarkdownIt:
+    """Markdown as GitHub writes it, with any HTML in the source shown as text.
 
-    Kept as plain text/markdown rather than HTML: the body GitHub returns is
-    already markdown, and converting it would mean a new dependency and a risk
-    of mangling it. Every field here is optional and absent ones are omitted.
+    Advisories quote exploits, and RSS readers render the result, so nothing
+    from the source may reach them as markup. The renderer also refuses links
+    with unsafe schemes such as `javascript:`.
+    """
+    markdown = MarkdownIt("commonmark", {"html": False, "linkify": True})
+    markdown.enable(["table", "strikethrough", "linkify"])
+    assert markdown.linkify is not None
+    # Only link what is written as a URL. Guessing would turn file names such as
+    # setup.py and run.sh into links to whoever owns those domains.
+    markdown.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    return markdown
+
+
+MARKDOWN = _markdown_renderer()
+
+
+def describe_advisory(advisory: dict) -> str:
+    """Advisory body as HTML, prefixed with a metadata block.
+
+    RSS readers treat a description as HTML, so publishing the Markdown GitHub
+    returns collapsed its formatting and hid anything that looked like a tag.
+    Every field here is optional and absent ones are omitted.
     """
     if "published_description" in advisory:
         # Read back from a published feed, so it already has its metadata block.
@@ -273,16 +293,18 @@ def describe_advisory(advisory: dict) -> str:
 
     blocks = []
     if facts:
-        blocks.append(" · ".join(facts))
+        blocks.append(f"<p>{escape(' · '.join(facts))}</p>\n")
 
     affected = _affected_packages(advisory)
     if affected:
-        blocks.append("Affected:\n" + "\n".join(f"- {line}" for line in affected))
+        items = "\n".join(f"<li>{escape(line)}</li>" for line in affected)
+        blocks.append(f"<p>Affected:</p>\n<ul>\n{items}\n</ul>\n")
+
+    if blocks:
+        blocks.append("<hr />\n")
 
     body = advisory.get("description") or advisory.get("summary") or ""
-    if not blocks:
-        return body
-    return "\n\n".join(blocks) + "\n\n---\n\n" + body
+    return "".join(blocks) + MARKDOWN.render(body)
 
 
 def advisory_title(advisory: dict) -> str:
@@ -442,8 +464,12 @@ def renderable_advisories(advisories: list[dict]) -> list[dict]:
 
 
 def _published_cvss(description: str) -> dict | None:
-    """Recover the CVSS score from the metadata line describe_advisory() writes."""
-    for fact in description.partition("\n")[0].split(" · "):
+    """Recover the CVSS score from the metadata line describe_advisory() writes.
+
+    Feeds published before descriptions were HTML have the same line without tags.
+    """
+    line = description.partition("\n")[0].removeprefix("<p>").removesuffix("</p>")
+    for fact in unescape(line).split(" · "):
         match = PUBLISHED_CVSS.fullmatch(fact)
         if match:
             return {

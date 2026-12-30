@@ -61,7 +61,7 @@ def test_characters_xml_cannot_hold_are_removed(run, tmp_path, bad) -> None:
     exotic = advisory(
         "GHSA-bad",
         summary=f"Escape{bad} injection",
-        description=f"PoC: {bad}[31m\n\ttabs, newlines, é and 🔥 survive",
+        description=f"PoC: {bad}[31m\ttabs,\nnewlines, é and 🔥 survive",
         vulnerabilities=[{"package": {"ecosystem": "pip", "name": f"wid{bad}get"}}],
     )
 
@@ -71,7 +71,7 @@ def test_characters_xml_cannot_hold_are_removed(run, tmp_path, bad) -> None:
     assert set(items) == {"GHSA-bad", "GHSA-ok"}
     assert items["GHSA-bad"]["title"] == "[HIGH] owner/repo — Escape injection"
     assert "pip/widget" in items["GHSA-bad"]["description"]
-    assert "[31m\n\ttabs, newlines, é and 🔥 survive" in items["GHSA-bad"]["description"]
+    assert "[31m\ttabs,\nnewlines, é and 🔥 survive" in items["GHSA-bad"]["description"]
     assert "Escape injection" in (tmp_path / "index.html").read_text()
 
 

@@ -307,7 +307,8 @@ def test_generate_feed() -> None:
         items[0].find("link").text
         == "https://github.com/owner/repo/security/advisories/GHSA-1234-5678-9abc"
     )
-    assert items[0].find("description").text == "A SQL injection vulnerability was found."
+    description = items[0].find("description").text
+    assert description == "<p>A SQL injection vulnerability was found.</p>\n"
     assert items[0].find("guid").text == "GHSA-1234-5678-9abc"
 
 
@@ -757,21 +758,21 @@ def test_describe_advisory_includes_all_metadata() -> None:
     assert "CVE-2026-1234" in described
     assert "CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)" in described
     assert "CWE-89, CWE-20" in described
-    assert "- rubygems/zammad < 6.4.1 (patched: 6.4.1)" in described
-    assert described.endswith("## Summary\nA SQL injection vulnerability.")
+    assert "<li>rubygems/zammad &lt; 6.4.1 (patched: 6.4.1)</li>" in described
+    assert described.endswith("<h2>Summary</h2>\n<p>A SQL injection vulnerability.</p>\n")
 
 
 def test_describe_advisory_omits_absent_metadata() -> None:
     """Every enriched field is optional; absent ones must not leave empty lines."""
     described = describe_advisory(MINIMAL_ADVISORY)
 
-    assert described == "Body only."
+    assert described == "<p>Body only.</p>\n"
 
 
 def test_describe_advisory_survives_missing_keys_entirely() -> None:
     described = describe_advisory({"summary": "No body", "ghsa_id": "GHSA-x"})
 
-    assert described == "No body"
+    assert described == "<p>No body</p>\n"
 
 
 def test_describe_advisory_reads_cvss_severities_fallback() -> None:
@@ -800,13 +801,14 @@ def test_describe_advisory_handles_first_patched_version_object() -> None:
         ],
     }
 
-    assert "- npm/widget >= 2.0, < 2.1.4 (patched: 2.1.4)" in describe_advisory(advisory_ghsa_shape)
+    described = describe_advisory(advisory_ghsa_shape)
+    assert "<li>npm/widget &gt;= 2.0, &lt; 2.1.4 (patched: 2.1.4)</li>" in described
 
 
 def test_describe_advisory_skips_packages_without_a_name() -> None:
     advisory_no_name = {**MINIMAL_ADVISORY, "vulnerabilities": [{"package": {"ecosystem": "npm"}}]}
 
-    assert describe_advisory(advisory_no_name) == "Body only."
+    assert describe_advisory(advisory_no_name) == "<p>Body only.</p>\n"
 
 
 def test_advisory_title_appends_cve_when_present() -> None:
@@ -832,7 +834,7 @@ def test_generate_feed_with_minimal_advisory_is_valid_rss() -> None:
     assert root.tag == "rss"
     assert root.get("version") == "2.0"
     item = root.find("channel").find("item")
-    assert item.find("description").text == "Body only."
+    assert item.find("description").text == "<p>Body only.</p>\n"
     assert item.find("guid").text == "GHSA-min-0000-0000"
 
 
