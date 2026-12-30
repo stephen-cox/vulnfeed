@@ -12,6 +12,12 @@ feed:
   # Drop anything published longer ago than this.
   max_age_days: 365
 
+# Optional: send new advisories to a webhook. Needs the VULNFEED_WEBHOOK_URL
+# Actions secret; see README.md.
+# notifications:
+#   min_severity: critical  # low, medium, high or critical
+#   format: slack           # slack, discord or json
+
 feeds:
   - source: github
     repos:

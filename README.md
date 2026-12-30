@@ -63,6 +63,36 @@ top of `max_items`. Advisories older than `max_age_days` are never added.
 
 Advisories that GitHub has withdrawn are excluded automatically.
 
+### Notifications
+
+VulnFeed can post each new advisory to a webhook, such as a Slack or Discord channel. This
+is off unless `config.yaml` has a `notifications:` section:
+
+```yaml
+notifications:
+  min_severity: critical  # low, medium, high or critical (default: critical)
+  format: slack           # slack, discord or json (default: json)
+```
+
+To set it up:
+
+1. Create an incoming webhook in Slack or Discord and copy its URL.
+2. In your repository, go to **Settings → Secrets and variables → Actions** and add a
+   repository secret named `VULNFEED_WEBHOOK_URL` with that URL. Do not put the URL in
+   `config.yaml`: anyone who has it can post to your channel.
+3. Add the section above to `config.yaml`.
+
+`format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
+`published_at`, for use with your own endpoint.
+
+An advisory is new if it was not in the feed that was last published, so turning
+notifications on does not announce what is already there. Advisories more than 30 days old
+are never announced. If a run fails, the next one announces what it missed. If the feed
+cannot be pushed after alerts were sent, the next run sends them again.
+
+If an alert cannot be delivered after several attempts, the feed is still published and the
+run's summary names the advisory. That alert is not sent again.
+
 ### When something fails
 
 A repository or package that cannot be fetched does not stop the others. Its advisories

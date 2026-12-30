@@ -15,6 +15,7 @@ from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
 from markdown_it import MarkdownIt
 
+import notifications
 import sources
 import sources.ghsa
 
@@ -25,6 +26,10 @@ log = logging.getLogger("vulnfeed")
 DEFAULT_MAX_ITEMS = 100
 DEFAULT_MAX_AGE_DAYS: int | None = None
 DEFAULT_MIN_PER_PROJECT = 0
+
+# Advisories older than this are not announced when they first enter the feed.
+# Raising max_items or min_per_project brings in old ones that are not news.
+NOTIFY_WITHIN = timedelta(days=30)
 
 # Sorts advisories with no usable publication time after every real one.
 UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
@@ -597,7 +602,9 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
     return combined
 
 
-def published_for_failed_targets(result: sources.SourceResult, feed_path: str) -> list[dict]:
+def published_for_failed_targets(
+    result: sources.SourceResult, published: list[dict] | None
+) -> list[dict]:
     """Already-published advisories belonging to targets that failed this run.
 
     The feed is rebuilt from scratch every time, so without these a failed
@@ -605,10 +612,57 @@ def published_for_failed_targets(result: sources.SourceResult, feed_path: str) -
     """
     if not result.failed:
         return []
-    published = read_published_advisories(feed_path) or []
-    kept = [advisory for advisory in published if advisory["repo"] in result.failed]
+    kept = [advisory for advisory in published or [] if advisory["repo"] in result.failed]
     log.info("Keeping %d published advisories for targets that failed", len(kept))
     return kept
+
+
+def newly_published(current: list[dict], previous: list[dict] | None) -> list[dict]:
+    """Advisories in the feed now that were not in the last one published.
+
+    The published feed is the only record of what has been seen, and it is only
+    replaced by a run that succeeds, so a failed or skipped run loses nothing.
+    With no earlier feed everything would look new, so nothing is.
+    """
+    if previous is None:
+        return []
+
+    seen = {advisory["ghsa_id"] for advisory in previous}
+    seen |= {advisory["cve_id"] for advisory in previous if advisory.get("cve_id")}
+    cutoff = datetime.now(UTC) - NOTIFY_WITHIN
+    return [
+        advisory
+        for advisory in current
+        if advisory["ghsa_id"] not in seen
+        and advisory.get("cve_id") not in seen
+        and _published_at(advisory) >= cutoff
+    ]
+
+
+def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool) -> list[str]:
+    """Announce new advisories if configured to. Returns any problems, never raises them:
+    by now the feed is ready, and an alert is no reason to lose it."""
+    try:
+        settings = notifications.load_settings(config)
+    except ValueError as exc:
+        return [f"Notifications are off: {exc}"]
+    if settings is None:
+        return []
+
+    matching = [advisory for advisory in new if settings.covers(advisory)]
+    if dry_run:
+        for advisory in matching:
+            log.info("Dry run: would notify about %s", advisory["ghsa_id"])
+        return []
+    webhook_url = (webhook_url or "").strip()
+    if not webhook_url:
+        return [f"Notifications are off: {notifications.WEBHOOK_URL_VARIABLE} is not set"]
+
+    problems = [
+        notifications.send(advisory, advisory_title(advisory), settings, webhook_url)
+        for advisory in matching
+    ]
+    return [problem for problem in problems if problem]
 
 
 def run_summary(result: sources.SourceResult, advisories: list[dict]) -> str:
@@ -638,6 +692,7 @@ def main(
     dry_run: bool = False,
     verbose: bool = False,
     summary_path: str | None = None,
+    webhook_url: str | None = None,
 ) -> int:
     """Generate the feed and index. Returns a process exit code."""
     logging.basicConfig(
@@ -692,8 +747,11 @@ def main(
         log.error("No advisory could be rendered; leaving %s unchanged", output_path)
         return 1
 
+    # Read before it is overwritten below.
+    published = read_published_advisories(output_path)
+
     # Added last so that deduplication prefers a fresh record of equal detail.
-    advisories += published_for_failed_targets(result, output_path)
+    advisories += published_for_failed_targets(result, published)
 
     max_items, max_age_days, min_per_project = feed_limits(config)
     aggregated = aggregate_advisories(
@@ -703,24 +761,27 @@ def main(
         min_per_project=min_per_project,
     )
 
+    if dry_run:
+        log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
+    else:
+        os.makedirs(output_dir, exist_ok=True)
+
+        feed_xml = generate_feed(aggregated, feed_url=feed_url)
+        with open(output_path, "wb") as output_file:
+            output_file.write(feed_xml)
+
+        with open(index_path, "w") as index_file:
+            index_file.write(generate_index(config, aggregated))
+
+        log.info("Wrote %d advisories to %s", len(aggregated), output_path)
+
+    for problem in notify(config, newly_published(aggregated, published), webhook_url, dry_run):
+        result.record_warning(problem)
+
     if summary_path:
         with open(summary_path, "a") as summary_file:
             summary_file.write(run_summary(result, aggregated))
 
-    if dry_run:
-        log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
-        return 0
-
-    os.makedirs(output_dir, exist_ok=True)
-
-    feed_xml = generate_feed(aggregated, feed_url=feed_url)
-    with open(output_path, "wb") as output_file:
-        output_file.write(feed_xml)
-
-    with open(index_path, "w") as index_file:
-        index_file.write(generate_index(config, aggregated))
-
-    log.info("Wrote %d advisories to %s", len(aggregated), output_path)
     return 0
 
 
@@ -748,5 +809,6 @@ if __name__ == "__main__":
             dry_run=args.dry_run,
             verbose=args.verbose,
             summary_path=os.getenv("GITHUB_STEP_SUMMARY"),
+            webhook_url=os.getenv(notifications.WEBHOOK_URL_VARIABLE),
         )
     )

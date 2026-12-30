@@ -16,6 +16,7 @@ Aggregated security advisory RSS feed from GitHub repositories. Runs daily via G
 vulnfeed/
 ├── config.yaml              # List of GitHub repos to monitor (edit this to customize)
 ├── vulnfeed.py              # Main script — aggregate, generate RSS and index
+├── notifications.py         # Webhook alerts for new advisories
 ├── sources/                 # Pluggable advisory sources
 │   ├── __init__.py          # SourceResult, source registry
 │   ├── http.py              # Shared retry/timeout/pagination plumbing
@@ -26,6 +27,7 @@ vulnfeed/
 ├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
+├── tests/test_notifications.py # Webhook alert tests
 ├── tests/test_resilience.py # Bad data, config and target failures
 ├── tests/test_workflow.py   # Workflow concurrency tests
 ├── tests/test_commit_and_push.py # CI commit script tests
@@ -60,7 +62,7 @@ pip install -r requirements.txt
 - `ruff check .` — lint
 - `ruff format --check .` — check formatting
 - `ruff format .` — auto-format
-- `mypy` — type check (vulnfeed.py and sources/)
+- `mypy` — type check (vulnfeed.py, notifications.py and sources/)
 
 ---
 
