@@ -3,11 +3,23 @@
   <channel>
     <title>VulnFeed — Security Advisories</title>
     <link>https://stephen-cox.github.io/vulnfeed/feed.xml</link>
-    <description>Aggregated security advisories from GitHub repositories</description>
+    <description>Aggregated security advisories for open source projects</description>
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Wed, 30 Dec 2026 11:31:29 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 15:00:29 +0000</lastBuildDate>
+    <item>
+      <title>[MEDIUM] osv:RocketChat/Rocket.Chat — Rocket.Chat through 9.1.2 Forged Video-Conference Call Notification via notify-room-users Stream (CVE-2026-162049)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-162049</link>
+      <description>&lt;p&gt;CVE-2026-162049 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-345&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Rocket.Chat through 9.1.2 contains an insufficient verification of data authenticity vulnerability in the notify-room-users DDP stream handler that relays video-conference events without calling VideoConf.validateAction(). Authenticated room members can send forged call events with an arbitrary caller uid and nonexistent callId, making other members' clients display spoofed incoming calls from impersonated users.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-162049</guid>
+      <category>MEDIUM</category>
+      <category>osv:RocketChat/Rocket.Chat</category>
+      <pubDate>Tue, 29 Dec 2026 18:12:50 +0000</pubDate>
+    </item>
     <item>
       <title>[HIGH] RocketChat/Rocket.Chat — Cross-site scripting in the Livechat widget</title>
       <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-7j2r-h2r9-xrqp</link>
@@ -226,6 +238,18 @@
       <pubDate>Mon, 28 Dec 2026 09:02:05 +0000</pubDate>
     </item>
     <item>
+      <title>[MEDIUM] osv:kimai/kimai — Kimai before 2.72.0 Information Disclosure via Twig Sandbox StrictPolicy (CVE-2026-158302)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-158302</link>
+      <description>&lt;p&gt;CVE-2026-158302 · CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-693&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Kimai before 2.72.0 contains a protection mechanism failure in the StrictPolicy Twig sandbox that allows privileged users to read request object properties because checkPropertyAllowed() is empty. Users with the upload_invoice_template permission can upload invoice templates iterating app.request.server and app.request.cookies to expose APP_SECRET, DATABASE_URL and cookies in rendered invoices.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-158302</guid>
+      <category>MEDIUM</category>
+      <category>osv:kimai/kimai</category>
+      <pubDate>Tue, 22 Dec 2026 22:15:11 +0000</pubDate>
+    </item>
+    <item>
       <title>[HIGH] traefik/traefik — Compress middleware: unbounded Accept-Encoding parsing allows unauthenticated memory exhaustion</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-jh7r-pf92-7jp8</link>
       <description>&lt;p&gt;CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N) · CWE-770&lt;/p&gt;
@@ -304,6 +328,18 @@
       <category>HIGH</category>
       <category>traefik/traefik</category>
       <pubDate>Fri, 18 Dec 2026 08:44:16 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] osv:RocketChat/Rocket.Chat — Rocket.Chat before 9.0.0 NoSQL Injection via updateOutgoingIntegration and updateIncomingIntegration (CVE-2026-155369)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-155369</link>
+      <description>&lt;p&gt;CVE-2026-155369 · CVSS 7.1 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:N/SC:N/SI:N/SA:N) · CWE-943&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Rocket.Chat before 9.0.0 contains a NoSQL injection vulnerability that allows authenticated users with manage-own integrations permissions to modify other users' integrations by passing MongoDB operator objects as integrationId. Attackers can supply operators like $ne or $regex so the ownership check matches their own integration while findOneAndUpdate overwrites another user's token, URLs, target channel and script.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-155369</guid>
+      <category>HIGH</category>
+      <category>osv:RocketChat/Rocket.Chat</category>
+      <pubDate>Thu, 17 Dec 2026 22:38:48 +0000</pubDate>
     </item>
     <item>
       <title>[MEDIUM] espocrm/espocrm — Non-ACL scopes not stripped from scoped OAuth tokens of admin users</title>
@@ -1897,9 +1933,27 @@ curl -X POST &amp;quot;$BASE/api/v1/terminals/poc-terminals-default/p/restricted
       <pubDate>Thu, 17 Dec 2026 20:02:28 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — Stored XSS via unescaped Application status in the status badge</title>
+      <title>[EXPLOITED] kev:argo cd — Argo Project Argo CD Improper Authentication Vulnerability (CVE-2024-37152)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2024-37152</link>
+      <description>&lt;p&gt;CVE-2024-37152 · CWE-287, CWE-306&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Argo CD contains an improper authentication vulnerability that could allow an unauthenticated attacker to access settings through the /api/v1/settings endpoint. The affected response hides other sensitive settings but exposes the passwordPattern setting.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-12-16.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-12-19 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://github.com/argoproj/argo-cd/security/advisories/GHSA-87p9-x75h-p4j2"&gt;https://github.com/argoproj/argo-cd/security/advisories/GHSA-87p9-x75h-p4j2&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37152"&gt;https://nvd.nist.gov/vuln/detail/CVE-2024-37152&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2024-37152</guid>
+      <category>EXPLOITED</category>
+      <category>kev:argo cd</category>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] argoproj/argo-cd — Stored XSS via unescaped Application status in the status badge (CVE-2026-159568)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-88wr-8qw5-5gwv</link>
-      <description>&lt;p&gt;CVSS 8.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N) · CWE-79, CWE-116, CWE-269, CWE-306, CWE-915&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159568 · CVSS 8.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N) · CWE-79, CWE-116, CWE-269, CWE-306, CWE-915&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 1.2.0, &amp;lt; 2.0.0&lt;/li&gt;
@@ -1942,9 +1996,9 @@ curl -X POST &amp;quot;$BASE/api/v1/terminals/poc-terminals-default/p/restricted
       <pubDate>Tue, 15 Dec 2026 21:53:30 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — Extension proxy forwards client-supplied user group and target cluster headers to backends</title>
+      <title>[HIGH] argoproj/argo-cd — Extension proxy forwards client-supplied user group and target cluster headers to backends (CVE-2026-159571)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-fjhc-m6c2-3224</link>
-      <description>&lt;p&gt;CVSS 8.2 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N) · CWE-20&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159571 · CVSS 8.2 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N) · CWE-20&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.9.0&lt;/li&gt;
@@ -1987,9 +2041,9 @@ curl -X POST &amp;quot;$BASE/api/v1/terminals/poc-terminals-default/p/restricted
       <pubDate>Tue, 15 Dec 2026 21:53:29 +0000</pubDate>
     </item>
     <item>
-      <title>[CRITICAL] argoproj/argo-cd — A Kustomize Helm release name can run commands in the repo-server</title>
+      <title>[CRITICAL] argoproj/argo-cd — A Kustomize Helm release name can run commands in the repo-server (CVE-2026-159564)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-43vj-mr2c-f2gw</link>
-      <description>&lt;p&gt;CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H)&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159564 · CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H) · CWE-88&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.1.0&lt;/li&gt;
@@ -2061,9 +2115,9 @@ data:
       <pubDate>Tue, 15 Dec 2026 21:53:28 +0000</pubDate>
     </item>
     <item>
-      <title>[CRITICAL] argoproj/argo-cd — Symlinks into .git let a repository run commands on the repo-server</title>
+      <title>[CRITICAL] argoproj/argo-cd — Symlinks into .git let a repository run commands on the repo-server (CVE-2026-159562)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-32j2-vqvw-hj3m</link>
-      <description>&lt;p&gt;CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H) · CWE-59&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159562 · CVSS 9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H) · CWE-59&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 1.8.0, &amp;lt; 2.0.0&lt;/li&gt;
@@ -2549,6 +2603,18 @@ The test did not demonstrate container escape or command execution on the underl
       <pubDate>Mon, 07 Dec 2026 09:25:34 +0000</pubDate>
     </item>
     <item>
+      <title>[MEDIUM] osv:RocketChat/Rocket.Chat — Rocket.Chat through 9.0.1 Message Disclosure via livechat/message Endpoint (CVE-2026-145809)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-145809</link>
+      <description>&lt;p&gt;CVE-2026-145809 · CVSS 6.3 (CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-639&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Rocket.Chat through 9.0.1 contains an information disclosure vulnerability that allows unauthenticated livechat visitors to read arbitrary messages by supplying an existing message _id. Attackers can POST to /api/v1/livechat/message with a known message ID to retrieve private group, direct, and other omnichannel messages with sender and attachment metadata.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-145809</guid>
+      <category>MEDIUM</category>
+      <category>osv:RocketChat/Rocket.Chat</category>
+      <pubDate>Sun, 06 Dec 2026 18:29:27 +0000</pubDate>
+    </item>
+    <item>
       <title>[HIGH] espocrm/espocrm — Auth delay DoS in opt-in username failed attempts limitation mechanism</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-qj87-75fr-jxvq</link>
       <description>&lt;p&gt;CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) · CWE-400&lt;/p&gt;
@@ -2626,6 +2692,18 @@ The test did not demonstrate container escape or command execution on the underl
       <category>MEDIUM</category>
       <category>espocrm/espocrm</category>
       <pubDate>Sat, 05 Dec 2026 15:20:06 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] osv:taigaio/taiga-back — Taiga taiga-back through 6.10.2 SSRF via Webhook Private-Address Check Bypass (CVE-2026-142263)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-142263</link>
+      <description>&lt;p&gt;CVE-2026-142263 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:L/SI:N/SA:N) · CWE-918&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Taiga taiga-back through 6.10.2 contains a server-side request forgery vulnerability that allows project administrators to reach internal addresses by bypassing validate_private_url() webhook checks. Attackers can target the 100.64.0.0/10 shared address space or use DNS rebinding, then read cloud metadata responses in the webhook log.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-142263</guid>
+      <category>MEDIUM</category>
+      <category>osv:taigaio/taiga-back</category>
+      <pubDate>Wed, 02 Dec 2026 16:49:35 +0000</pubDate>
     </item>
     <item>
       <title>[CRITICAL] zammad/zammad — Case conversion and regular expression vulnerabilities in bundled Ruby</title>
@@ -2793,9 +2871,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 01 Dec 2026 16:04:50 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — A single unauthenticated request crashes the API server</title>
+      <title>[HIGH] argoproj/argo-cd — A single unauthenticated request crashes the API server (CVE-2026-159566)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-w7rw-fg89-2cjf</link>
-      <description>&lt;p&gt;CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) · CWE-476&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159566 · CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) · CWE-476&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 0.5.0, &amp;lt; 2.0.0&lt;/li&gt;
@@ -2842,9 +2920,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:51:03 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — Helm chart home link allows stored XSS in the application details view</title>
+      <title>[HIGH] argoproj/argo-cd — Helm chart home link allows stored XSS in the application details view (CVE-2026-159537)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-rxm8-qc6h-3c8h</link>
-      <description>&lt;p&gt;CVSS 7.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:N) · CWE-79&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159537 · CVSS 7.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:N) · CWE-79&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.8.0&lt;/li&gt;
@@ -2884,9 +2962,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:51:02 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] argoproj/argo-cd — Generated Dex configuration containing SSO secrets is written world-readable</title>
+      <title>[MEDIUM] argoproj/argo-cd — Generated Dex configuration containing SSO secrets is written world-readable (CVE-2026-159575)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-8cfq-7w4v-ggm3</link>
-      <description>&lt;p&gt;CVSS 6.5 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N) · CWE-538, CWE-732&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159575 · CVSS 6.5 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N) · CWE-538, CWE-732&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 0.3.3, &amp;lt; 2.0.0&lt;/li&gt;
@@ -2933,9 +3011,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:51:01 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — ApplicationSet delete API ignores the allowed ApplicationSet namespaces</title>
+      <title>[HIGH] argoproj/argo-cd — ApplicationSet delete API ignores the allowed ApplicationSet namespaces (CVE-2026-159576)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-rvmf-gjc9-wjgq</link>
-      <description>&lt;p&gt;CVSS 7.1 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:N/I:L/A:H) · CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159576 · CVSS 7.1 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:N/I:L/A:H) · CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.8.0&lt;/li&gt;
@@ -2993,9 +3071,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:50:59 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] argoproj/argo-cd — Repository create with upsert overwrites existing repositories without the update permission</title>
+      <title>[HIGH] argoproj/argo-cd — Repository create with upsert overwrites existing repositories without the update permission (CVE-2026-159570)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-mfgm-4p7x-3ccr</link>
-      <description>&lt;p&gt;CVSS 7.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:N) · CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159570 · CVSS 7.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:N) · CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.14.0&lt;/li&gt;
@@ -3037,9 +3115,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:50:58 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] argoproj/argo-cd — Helm release name is evaluated as a template, disclosing repo-server environment variables</title>
+      <title>[MEDIUM] argoproj/argo-cd — Helm release name is evaluated as a template, disclosing repo-server environment variables (CVE-2026-159565)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-v2hj-322q-6cg4</link>
-      <description>&lt;p&gt;CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N) · CWE-526, CWE-1336&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159565 · CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N) · CWE-526, CWE-1336&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 1.5.0, &amp;lt; 2.0.0&lt;/li&gt;
@@ -3093,9 +3171,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 16:50:57 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] argoproj/argo-cd — Bitbucket Cloud webhook sends stored repository credentials to a host taken from the webhook payload</title>
+      <title>[MEDIUM] argoproj/argo-cd — Bitbucket Cloud webhook sends stored repository credentials to a host taken from the webhook payload (CVE-2026-159574)</title>
       <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-q4f6-wc8m-r246</link>
-      <description>&lt;p&gt;CVSS 6.8 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N) · CWE-522, CWE-918&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-159574 · CVSS 6.8 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N) · CWE-522, CWE-918&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/argoproj/argo-cd/v3 &amp;gt;= 3.1.0, &amp;lt; 3.4.15 || &amp;gt;= 3.5.0, &amp;lt; 3.5.9 || &amp;gt;= 3.6.0, &amp;lt; 3.6.3 (patched: 3.6.3, 3.5.9, 3.4.15)&lt;/li&gt;
@@ -3186,9 +3264,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 09:18:54 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] traefik/traefik — Trailing-dot hosts evade TLS-option conflict detection</title>
+      <title>[MEDIUM] traefik/traefik — Trailing-dot hosts evade TLS-option conflict detection (CVE-2026-147641)</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-9657-c2gv-wjpj</link>
-      <description>&lt;p&gt;CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N)&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-147641 · CVSS 6.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N) · CWE-289&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/traefik/traefik/v2 &amp;gt;= v2.0.0, &amp;lt;= v2.11.63 (patched: v2.11.64)&lt;/li&gt;
@@ -3214,9 +3292,9 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 08:47:24 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] traefik/traefik — Provider credentials exposed in debug logs, support dumps and anonymous usage statistics</title>
+      <title>[MEDIUM] traefik/traefik — Provider credentials exposed in debug logs, support dumps and anonymous usage statistics (CVE-2026-147639)</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-42x2-976f-ph52</link>
-      <description>&lt;p&gt;CVSS 5.6 (CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-532&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-147639 · CVSS 5.6 (CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-532&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/traefik/traefik/v3 &amp;gt;= v3.0.0, &amp;lt;= v3.7.19 (patched: v3.7.20)&lt;/li&gt;
@@ -3240,9 +3318,10 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Tue, 24 Nov 2026 08:47:23 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] traefik/traefik — Unauthenticated memory exhaustion: the Compress middleware's Brotli writer holds megabytes per response in flight, unbounded (the Brotli counterpart of GHSA-x5pf-cqh3-2gv8)</title>
+      <title>[HIGH] traefik/traefik — Unauthenticated memory exhaustion: the Compress middleware's Brotli writer holds megabytes per response in flight, unbounded (the Brotli counterpart of GHSA-x5pf-cqh3-2gv8) (CVE-2026-147640)</title>
       <link>https://github.com/traefik/traefik/security/advisories/GHSA-3rh5-223h-cpwr</link>
-      <description>&lt;p&gt;Affected:&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-147640 · CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N) · CWE-770&lt;/p&gt;
+&lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;go/github.com/traefik/traefik/v3 &amp;gt;= v3.0.0, &amp;lt;= v3.7.19 (patched: v3.7.20)&lt;/li&gt;
 &lt;li&gt;go/github.com/traefik/traefik/v3 &amp;gt;= v3.8.0-rc.1, &amp;lt;= v3.8.0-rc.3 (patched: v3.8.0)&lt;/li&gt;
@@ -3263,274 +3342,6 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <category>HIGH</category>
       <category>traefik/traefik</category>
       <pubDate>Tue, 24 Nov 2026 08:47:21 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] argoproj/argo-cd — Secret masking is skipped when last-applied-configuration is not valid JSON (incomplete fix for CVE-2026-45737)</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-jj8j-82j2-7ph7</link>
-      <description>&lt;p&gt;CVSS 6.3 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N) · CWE-200&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v3 &amp;gt;= 3.2.12, &amp;lt; 3.3.0 || &amp;gt;= 3.3.10, &amp;lt; 3.3.14 || &amp;gt;= 3.4.2, &amp;lt; 3.4.7 || = 3.5.0 (patched: 3.3.14, 3.4.7, 3.5.1, 3.6.0)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;The fix for &lt;a href="https://github.com/argoproj/argo-cd/security/advisories/GHSA-rg3g-4rw9-gqrp"&gt;GHSA-rg3g-4rw9-gqrp&lt;/a&gt; (CVE-2026-45737) masks Secret values stored in the &lt;code&gt;kubectl.kubernetes.io/last-applied-configuration&lt;/code&gt; annotation before showing diffs. It only did so when the annotation contained valid JSON. If a Secret's annotation could not be parsed, the masking step was skipped and the annotation, including any plaintext &lt;code&gt;data&lt;/code&gt; or &lt;code&gt;stringData&lt;/code&gt; values in it, was returned unmasked. Users who can view the Application's diff, including through server-side diff, could read those values.&lt;/p&gt;
-&lt;p&gt;The affected versions are those that include the CVE-2026-45737 fix but not this one: v3.2.12 and later 3.2 releases, v3.3.10 through v3.3.13, v3.4.2 through v3.4.6, and v3.5.0. Earlier versions are affected by CVE-2026-45737 itself.&lt;/p&gt;
-&lt;p&gt;An attacker needs permission to view the Application, and the live Secret must carry a &lt;code&gt;last-applied-configuration&lt;/code&gt; annotation that isn't valid JSON.&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD versions:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v3.6.0&lt;/li&gt;
-&lt;li&gt;v3.5.1&lt;/li&gt;
-&lt;li&gt;v3.4.7&lt;/li&gt;
-&lt;li&gt;v3.3.14&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;Secret masking now fails closed: an annotation that can't be parsed is replaced entirely.&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Remove the &lt;code&gt;kubectl.kubernetes.io/last-applied-configuration&lt;/code&gt; annotation from Secrets, or manage them with &lt;a href="https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/#server-side-apply"&gt;server-side apply&lt;/a&gt;, which doesn't add it.&lt;/li&gt;
-&lt;li&gt;Limit who can view Applications that manage Secrets using &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"&gt;RBAC&lt;/a&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;The Argo CD team would like to thank @MarwenOnGit for responsibly disclosing this issue. The Argo CD team also found and fixed it independently; thanks to @pjiang-dev and @agaudreault for the fix.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/994e271bcc3c591540bbe778bf09df303dcbf5f7"&gt;994e271bc&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/28989"&gt;#28989&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Incomplete fix of: &lt;a href="https://github.com/argoproj/argo-cd/security/advisories/GHSA-rg3g-4rw9-gqrp"&gt;GHSA-rg3g-4rw9-gqrp&lt;/a&gt; (CVE-2026-45737)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-jj8j-82j2-7ph7</guid>
-      <category>MEDIUM</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 04:04:43 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] argoproj/argo-cd — ApplicationSet cluster generator exposes cluster credentials through the last-applied-configuration annotation</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-hr74-g9pw-j38m</link>
-      <description>&lt;p&gt;CVSS 7.7 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N) · CWE-200&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.4.0&lt;/li&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v3 &amp;gt;= 3.0.0, &amp;lt; 3.3.19 || &amp;gt;= 3.4.0, &amp;lt; 3.4.13 || &amp;gt;= 3.5.0, &amp;lt; 3.5.7 || &amp;gt;= 3.6.0-rc1, &amp;lt; 3.6.0 (patched: 3.3.19, 3.4.13, 3.5.7, 3.6.0)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;The ApplicationSet cluster generator passes the annotations of each cluster Secret to the template as parameters. That included &lt;code&gt;kubectl.kubernetes.io/last-applied-configuration&lt;/code&gt;, which &lt;code&gt;kubectl apply&lt;/code&gt; (and Argo CD's default client-side apply) adds to an object and which holds the full applied manifest, including the Secret's &lt;code&gt;config&lt;/code&gt; with the cluster's credentials. A user who can create or update an ApplicationSet could copy that annotation into a generated Application, for example into &lt;code&gt;spec.info&lt;/code&gt;, and read the credentials of every cluster registered in Argo CD.&lt;/p&gt;
-&lt;p&gt;All versions from v2.4.0 onward are affected, up to the patched versions below. The cluster generator has exposed annotations since ApplicationSets were merged into Argo CD in &lt;a href="https://github.com/argoproj/argo-cd/commit/c77cf66aa1f7298216c91e9592f21bc5d924141c"&gt;c77cf66aa&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/8864"&gt;#8864&lt;/a&gt;).&lt;/p&gt;
-&lt;p&gt;Only cluster Secrets created or updated with client-side &lt;code&gt;kubectl apply&lt;/code&gt; carry the annotation; clusters added with &lt;code&gt;argocd cluster add&lt;/code&gt; or through the API don't. The attacker needs permission to create or update ApplicationSets, for example through the ApplicationSet API or ApplicationSets in any namespace, and to read the generated Applications.&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD versions:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v3.6.0&lt;/li&gt;
-&lt;li&gt;v3.5.7&lt;/li&gt;
-&lt;li&gt;v3.4.13&lt;/li&gt;
-&lt;li&gt;v3.3.19&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;The cluster generator no longer exposes &lt;code&gt;kubectl.kubernetes.io/last-applied-configuration&lt;/code&gt; or Argo CD's own state annotations as parameters.&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Remove the annotation from existing &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#clusters"&gt;cluster Secrets&lt;/a&gt; with &lt;code&gt;kubectl annotate secret &amp;lt;name&amp;gt; -n argocd kubectl.kubernetes.io/last-applied-configuration-&lt;/code&gt;, and manage them with &lt;a href="https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/#server-side-apply"&gt;server-side apply&lt;/a&gt;, which doesn't add it.&lt;/li&gt;
-&lt;li&gt;Limit ApplicationSet create and update permissions to Argo CD admins using &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"&gt;RBAC&lt;/a&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;This issue was found by the Argo CD team. Thanks to @gdsoumya for the fix.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/bc7becfbfdf0e8c166d9de826eb956751c0a717c"&gt;bc7becfbf&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/30448"&gt;#30448&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Introducing commit: &lt;a href="https://github.com/argoproj/argo-cd/commit/c77cf66aa1f7298216c91e9592f21bc5d924141c"&gt;c77cf66aa&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/8864"&gt;#8864&lt;/a&gt;), first released in v2.4.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-hr74-g9pw-j38m</guid>
-      <category>HIGH</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:59:51 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] argoproj/argo-cd — Symlinks in a tar archive allow writing files outside the extraction directory</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-rq7v-q562-vwcq</link>
-      <description>&lt;p&gt;CVSS 8.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:L) · CWE-22, CWE-59&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.4.0&lt;/li&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v3 &amp;gt;= 3.0.0, &amp;lt; 3.3.16 || &amp;gt;= 3.4.0, &amp;lt; 3.4.11 || &amp;gt;= 3.5.0, &amp;lt; 3.5.5 || = 3.6.0-rc1 || = 3.6.0-rc2 (patched: 3.3.16, 3.4.11, 3.5.5, 3.6.0-rc3)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;When extracting a tar archive, Argo CD checked each entry's destination path by its text only, without resolving symlinks that earlier entries in the same archive had already created. An archive could create a symlink inside the destination, then a second symlink through it that pointed outside, and then a regular file through that chain. The file was then written to a location of the attacker's choice outside the extraction directory, and extraction reported success.&lt;/p&gt;
-&lt;p&gt;Two components extract archives supplied by the caller:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;repo-server&lt;/strong&gt;, through the &lt;code&gt;GetManifestsWithFiles&lt;/code&gt; API used for local diffs and syncs. Any user who can view an Application, which includes the built-in &lt;code&gt;role:readonly&lt;/code&gt;, can send an archive. In a standard deployment the repo-server's writable locations are &lt;code&gt;/tmp&lt;/code&gt; and its mounted volumes, where an attacker can tamper with other Applications' repository checkouts and cached charts.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Config Management Plugin (CMP) sidecars&lt;/strong&gt;, which receive archives from the repo-server. A sidecar usually has a writable filesystem, so a file write there can replace the plugin's own executable and run code with the plugin's credentials on the next manifest generation.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;All versions from v2.4.0 onward are affected, up to the patched versions below. Archive extraction was introduced in &lt;a href="https://github.com/argoproj/argo-cd/commit/41db812474b3f81e02a0ef82761d6d0f006afc34"&gt;41db81247&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/8600"&gt;#8600&lt;/a&gt;).&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD versions:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v3.6.0 (and v3.6.0-rc3)&lt;/li&gt;
-&lt;li&gt;v3.5.5&lt;/li&gt;
-&lt;li&gt;v3.4.11&lt;/li&gt;
-&lt;li&gt;v3.3.16&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;Extraction now goes through Go's &lt;code&gt;os.Root&lt;/code&gt;, which refuses to write outside the destination directory, and rejects entries whose parent path contains a symlink.&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Restrict who can view Applications (&lt;code&gt;applications, get&lt;/code&gt;) using &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"&gt;RBAC&lt;/a&gt;. The built-in &lt;code&gt;role:readonly&lt;/code&gt; grants it to every authenticated user by default.&lt;/li&gt;
-&lt;li&gt;Run the repo-server and CMP sidecars with &lt;code&gt;readOnlyRootFilesystem: true&lt;/code&gt;, which the default manifests set for the repo-server, so that the only writable locations are temporary volumes.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;The Argo CD team would like to thank @savio-doyensec of Doyensec, in collaboration with @claude and Anthropic Research, for discovering and responsibly disclosing this issue, and @AdamKorcz and @iabdullah215 for independently reporting it.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/484181673835e1edede6b8652bdd4fc4fd84a917"&gt;484181673&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/28881"&gt;#28881&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Introducing commit: &lt;a href="https://github.com/argoproj/argo-cd/commit/41db812474b3f81e02a0ef82761d6d0f006afc34"&gt;41db81247&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/8600"&gt;#8600&lt;/a&gt;), first released in v2.4.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-rq7v-q562-vwcq</guid>
-      <category>HIGH</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:49:28 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] argoproj/argo-cd — ApplicationSet SCM provider allowlist not enforced for Bitbucket Cloud and Azure DevOps pull request generators</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-8f76-vwjj-hxgq</link>
-      <description>&lt;p&gt;CVSS 8.5 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H) · CWE-863&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.8.0, &amp;lt; 2.10.0 (patched: 2.10.0)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;With ApplicationSets in any namespace, users who aren't Argo CD admins can manage their own ApplicationSets, and the &lt;code&gt;--allowed-scm-providers&lt;/code&gt; setting limits which SCM hosts their generators may contact. The Pull Request generator didn't apply that allowlist to Bitbucket Cloud or Azure DevOps. A user who can create or update an ApplicationSet could point one of those generators at a host they control and set &lt;code&gt;tokenRef&lt;/code&gt; to any Secret in the Argo CD namespace. The ApplicationSet controller then sent that Secret's value to the attacker's host. The leaked Secret could be &lt;code&gt;argocd-secret&lt;/code&gt;, whose token signing key lets the attacker mint an admin token.&lt;/p&gt;
-&lt;p&gt;All versions from v2.8.0 onward are affected, up to the patched version below. ApplicationSets in any namespace were introduced in &lt;a href="https://github.com/argoproj/argo-cd/commit/e8f512686e262691f8161141255725187c0558b4"&gt;e8f512686&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/12378"&gt;#12378&lt;/a&gt;).&lt;/p&gt;
-&lt;p&gt;Only installations that enable ApplicationSets in any namespace and let users who aren't admins create or update ApplicationSets are affected. The attacker must run a host that can receive the request.&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD version:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v2.10.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;The SCM provider allowlist now applies to every SCM and Pull Request generator, and SCM providers can be disabled entirely. Since v2.14.0, &lt;code&gt;tokenRef&lt;/code&gt; can additionally be restricted to Secrets labeled &lt;code&gt;argocd.argoproj.io/secret-type: scm-creds&lt;/code&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/20309"&gt;#20309&lt;/a&gt;).&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Disable ApplicationSets in any namespace, or limit ApplicationSet create and update permissions, through every mechanism, to Argo CD admins.&lt;/li&gt;
-&lt;li&gt;Restrict network egress from the ApplicationSet controller to trusted SCM hosts, including hosts inside the cluster.&lt;/li&gt;
-&lt;li&gt;To limit the damage of a leaked signing key, disable the &lt;code&gt;admin&lt;/code&gt; account and limit the permissions of local accounts and project roles.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;See &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Appset-Any-Namespace/#scm-providers-secrets-consideration"&gt;SCM Providers secrets consideration&lt;/a&gt;.&lt;/p&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;This issue was found by the Argo CD team.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/43fe01a113c35db31c3110c03d5f3be344a43ecb"&gt;43fe01a11&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/15248"&gt;#15248&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Additional hardening: &lt;a href="https://github.com/argoproj/argo-cd/commit/a25378f1efcc09dc25a4169927e57bf2e15accca"&gt;a25378f1e&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/20309"&gt;#20309&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Introducing commit: &lt;a href="https://github.com/argoproj/argo-cd/commit/e8f512686e262691f8161141255725187c0558b4"&gt;e8f512686&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/12378"&gt;#12378&lt;/a&gt;), first released in v2.8.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-8f76-vwjj-hxgq</guid>
-      <category>HIGH</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:47:14 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] argoproj/argo-cd — Unauthenticated webhook request with an empty repository path crashes the API server</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-h67h-99w8-xf8r</link>
-      <description>&lt;p&gt;CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) · CWE-129&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd &amp;gt;= 0.4.0, &amp;lt; 2.0.0&lt;/li&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.0.0&lt;/li&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v3 &amp;gt;= 3.0.0, &amp;lt; 3.1.0 (patched: 3.1.0)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;A webhook push event whose repository URL has no path, such as &lt;code&gt;http://my.domain.com&lt;/code&gt;, made the API server index past the end of an empty string while matching the event to Applications. The resulting panic happened in a webhook worker goroutine, outside any request recovery, so the whole &lt;code&gt;argocd-server&lt;/code&gt; process crashed. &lt;code&gt;/api/webhook&lt;/code&gt; doesn't use Argo CD authentication and is usually reachable from the internet, so anyone could crash the API server repeatedly with a single unauthenticated request.&lt;/p&gt;
-&lt;p&gt;All versions from v0.4.0 onward are affected, up to the patched version below. The unchecked index was introduced with webhook support in &lt;a href="https://github.com/argoproj/argo-cd/commit/ac938fe8a3af46f7aac07d607bfdd0a375e74103"&gt;ac938fe8a&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/160"&gt;#160&lt;/a&gt;).&lt;/p&gt;
-&lt;p&gt;A webhook secret for the provider used in the request blocks this, but providers without a configured secret accept unsigned events, so in practice most installations were exposed.&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD version:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v3.1.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;The fix was not backported; Argo CD 3.0 and earlier are out of support.&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;p&gt;Configure a &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/"&gt;webhook secret&lt;/a&gt; for every Git provider, or block access to &lt;code&gt;/api/webhook&lt;/code&gt; at your ingress or load balancer if you don't use webhooks.&lt;/p&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;The Argo CD team would like to thank @regiontog for responsibly disclosing this issue.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/3e7625a255807d0207d8ac50cba5d94c975b84a4"&gt;3e7625a25&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/23042"&gt;#23042&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Introducing commit: &lt;a href="https://github.com/argoproj/argo-cd/commit/ac938fe8a3af46f7aac07d607bfdd0a375e74103"&gt;ac938fe8a&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/160"&gt;#160&lt;/a&gt;), first released in v0.4.0&lt;/li&gt;
-&lt;li&gt;&lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/"&gt;Webhook configuration&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-h67h-99w8-xf8r</guid>
-      <category>HIGH</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:41:41 +0000</pubDate>
-    </item>
-    <item>
-      <title>[MEDIUM] argoproj/argo-cd — Unauthenticated pprof endpoints on the controller and API server metrics ports</title>
-      <link>https://github.com/argoproj/argo-cd/security/advisories/GHSA-9mrf-wvv5-62p9</link>
-      <description>&lt;p&gt;CVSS 5.4 (CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L) · CWE-489&lt;/p&gt;
-&lt;p&gt;Affected:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;go/github.com/argoproj/argo-cd/v2 &amp;gt;= 2.2.0, &amp;lt; 2.13.0 (patched: 2.13.0)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;h3&gt;Impact&lt;/h3&gt;
-&lt;p&gt;The application controller and the API server served Go's &lt;code&gt;pprof&lt;/code&gt; profiling endpoints (&lt;code&gt;/debug/pprof/&lt;/code&gt;) on their metrics ports, always on and with no authentication. Anyone who could reach those ports could download CPU and heap profiles and other runtime details, which can contain sensitive data, and could trigger profiling that uses extra resources on the component.&lt;/p&gt;
-&lt;p&gt;All versions from v2.2.0 onward are affected, up to the patched version below. The endpoints were added in &lt;a href="https://github.com/argoproj/argo-cd/commit/49b71522c447da73d9e395de2aabd8d4c5176c3e"&gt;49b71522c&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/7533"&gt;#7533&lt;/a&gt;).&lt;/p&gt;
-&lt;p&gt;The metrics ports are usually not exposed through an Ingress, so an attacker typically needs network access from inside the cluster.&lt;/p&gt;
-&lt;h3&gt;Patches&lt;/h3&gt;
-&lt;p&gt;A patch for this vulnerability has been released in the following Argo CD version:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;v2.13.0&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;Since v2.13.0 the profiling endpoints are off by default and return 401 unless explicitly enabled with &lt;code&gt;controller.profile.enabled&lt;/code&gt;, &lt;code&gt;server.profile.enabled&lt;/code&gt;, &lt;code&gt;reposerver.profile.enabled&lt;/code&gt; or &lt;code&gt;applicationsetcontroller.profile.enabled&lt;/code&gt; in &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/argocd-cmd-params-cm-yaml/"&gt;&lt;code&gt;argocd-cmd-params-cm&lt;/code&gt;&lt;/a&gt;.&lt;/p&gt;
-&lt;h3&gt;Workarounds&lt;/h3&gt;
-&lt;p&gt;Restrict network access to the application controller and API server &lt;a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/metrics/"&gt;metrics&lt;/a&gt; ports, for example with Kubernetes NetworkPolicies, so that only your monitoring system can reach them.&lt;/p&gt;
-&lt;h3&gt;Credits&lt;/h3&gt;
-&lt;p&gt;The Argo CD team would like to thank @agilgur5 for responsibly disclosing this issue.&lt;/p&gt;
-&lt;h3&gt;References&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Fix: &lt;a href="https://github.com/argoproj/argo-cd/commit/26fb098ae85e00dd453eabd010c557f2b34fec3a"&gt;26fb098ae&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/19327"&gt;#19327&lt;/a&gt;)&lt;/li&gt;
-&lt;li&gt;Introducing commit: &lt;a href="https://github.com/argoproj/argo-cd/commit/49b71522c447da73d9e395de2aabd8d4c5176c3e"&gt;49b71522c&lt;/a&gt; (&lt;a href="https://github.com/argoproj/argo-cd/pull/7533"&gt;#7533&lt;/a&gt;), first released in v2.2.0&lt;/li&gt;
-&lt;li&gt;&lt;a href="https://mmcloughlin.com/posts/your-pprof-is-showing"&gt;Your pprof is showing&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;For more information&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Open an issue in &lt;a href="https://github.com/argoproj/argo-cd/issues"&gt;the Argo CD issue tracker&lt;/a&gt; or &lt;a href="https://github.com/argoproj/argo-cd/discussions"&gt;discussions&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Join us on &lt;a href="https://argoproj.github.io/community/join-slack"&gt;Slack&lt;/a&gt; in channel #argo-cd&lt;/li&gt;
-&lt;/ul&gt;
-</description>
-      <guid isPermaLink="false">GHSA-9mrf-wvv5-62p9</guid>
-      <category>MEDIUM</category>
-      <category>argoproj/argo-cd</category>
-      <pubDate>Fri, 20 Nov 2026 03:38:50 +0000</pubDate>
     </item>
     <item>
       <title>[LOW] WordPress/wordpress-develop — A cross-site scripting (XSS) issue in wp_interactivity_data_wp_context() via the store namespace</title>
@@ -3711,6 +3522,18 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Wed, 18 Nov 2026 23:51:19 +0000</pubDate>
     </item>
     <item>
+      <title>[HIGH] osv:RocketChat/Rocket.Chat — Rocket.Chat versions 0.61.0 before 3.11.4, 3.12.x before 3.12.4 and 3.13.x before 3.13.2 contain a missing authorization vulnerability allowing unauthenticated… (CVE-2021-48022)</title>
+      <link>https://osv.dev/vulnerability/CVE-2021-48022</link>
+      <description>&lt;p&gt;CVE-2021-48022 · CVSS 8.7 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X)&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Rocket.Chat versions 0.61.0 before 3.11.4, 3.12.x before 3.12.4 and 3.13.x before 3.13.2 contain a missing authorization vulnerability allowing unauthenticated attackers to read any room's messages via the livechat:loadHistory Meteor method. Attackers can mint a guest token through livechat:registerGuest and send POST requests to /api/v1/method.callAnon with a target rid parameter to retrieve message history without membership checks. Exploitation evidence was first observed by the Shadowserver Foundation on 2025-02-13.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2021-48022</guid>
+      <category>HIGH</category>
+      <category>osv:RocketChat/Rocket.Chat</category>
+      <pubDate>Wed, 18 Nov 2026 16:17:50 +0000</pubDate>
+    </item>
+    <item>
       <title>[MEDIUM] composer/composer — Inline repository HTTP credentials sent to attacker controlled dist mirrors supplied in `composer.lock` / `installed.json`</title>
       <link>https://github.com/composer/composer/security/advisories/GHSA-x82q-x274-r6pq</link>
       <description>&lt;p&gt;CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N) · CWE-200, CWE-522&lt;/p&gt;
@@ -3802,6 +3625,37 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <category>HIGH</category>
       <category>composer/composer</category>
       <pubDate>Tue, 10 Nov 2026 09:13:18 +0000</pubDate>
+    </item>
+    <item>
+      <title>[EXPLOITED] kev:wordpress core — WordPress WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability (CVE-2026-119977)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-119977</link>
+      <description>&lt;p&gt;CVE-2026-119977 · CWE-367&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;WordPress WordPress Core contains a time-of-check time-of-use (TOCTOU) race condition vulnerability that could allow unauthenticated attackers to execute code on the server during the upgrade window. This is due to predictable, web-accessible staging paths used during full-package core upgrades.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-11-03.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-11-06 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://wordpress.org/news/2026/10/wordpress-7-1-4"&gt;https://wordpress.org/news/2026/10/wordpress-7-1-4&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.wordfence.com/threat-intel/vulnerabilities/wordpress-core/wordpress-core-470-713-unauthenticated-upgrade-window-staged-installer-remote-code-execution"&gt;https://www.wordfence.com/threat-intel/vulnerabilities/wordpress-core/wordpress-core-470-713-unauthenticated-upgrade-window-staged-installer-remote-code-execution&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-119977"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-119977&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-119977</guid>
+      <category>EXPLOITED</category>
+      <category>kev:wordpress core</category>
+      <pubDate>Tue, 03 Nov 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] osv:WordPress/WordPress — WordPress Core 4.7.0 - 7.1.3 - Unauthenticated Upgrade-Window Staged-Installer Remote Code Execution (CVE-2026-119977)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-119977</link>
+      <description>&lt;p&gt;CVE-2026-119977 · CVSS 8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-367&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;WordPress Core is vulnerable to Remote Code Execution in versions 4.7 through 7.1.3. This is due to predictable, web-accessible staging paths used during full-package core upgrades. This makes it possible for unauthenticated attackers to execute code on the server during the upgrade window.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-119977</guid>
+      <category>HIGH</category>
+      <category>osv:WordPress/WordPress</category>
+      <pubDate>Sat, 31 Oct 2026 05:33:07 +0000</pubDate>
     </item>
     <item>
       <title>[MEDIUM] icinga/icinga2 — /v1/objects: supposedly inaccessible related objects can be accessed in filter expressions</title>
@@ -4022,9 +3876,89 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Mon, 26 Oct 2026 10:53:05 +0000</pubDate>
     </item>
     <item>
+      <title>[EXPLOITED] kev:zammad — Zammad GmbH Zammad Improper Privilege Management Vulnerability (CVE-2026-102490)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-102490</link>
+      <description>&lt;p&gt;CVE-2026-102490 · CWE-269&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Zammad GmbH Zammad contains an improper privilege management vulnerability that can allow the local zammad user to escalate privileges to root. This vulnerability can be chained with CVE-2026-102489.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-10-02.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-10-05 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://zammad.com/en/product/releases/"&gt;https://zammad.com/en/product/releases/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297/2"&gt;https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297/2&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102490"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-102490&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-102490</guid>
+      <category>EXPLOITED</category>
+      <category>kev:zammad</category>
+      <pubDate>Fri, 02 Oct 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[EXPLOITED] kev:zammad — Zammad GmbH Zammad Session Fixation Vulnerability (CVE-2026-102489)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-102489</link>
+      <description>&lt;p&gt;CVE-2026-102489 · CWE-384&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Zammad GmbH Zammad contains a session fixation vulnerability that can lead to remote code execution as the zammad user. This vulnerability can be chained with CVE-2026-102490.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-10-02.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-10-05 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://zammad.com/en/product/releases/"&gt;https://zammad.com/en/product/releases/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297/2"&gt;https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297/2&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102489"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-102489&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-102489</guid>
+      <category>EXPLOITED</category>
+      <category>kev:zammad</category>
+      <pubDate>Fri, 02 Oct 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[EXPLOITED] kev:wordpress core — WordPress Core Remote File Inclusion Vulnerability (CVE-2026-87902)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-87902</link>
+      <description>&lt;p&gt;CVE-2026-87902 · CWE-98&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;WordPress Core contains a remote file inclusion vulnerability which could allow an unauthenticated attacker to make page-template resolution include a chosen readable local &lt;code&gt;.php&lt;/code&gt; file outside the active theme directories, leading to remote code execution.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-09-25.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-09-28 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp"&gt;https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-87902"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-87902&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-87902</guid>
+      <category>EXPLOITED</category>
+      <category>kev:wordpress core</category>
+      <pubDate>Fri, 25 Sep 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] osv:espocrm/espocrm — EspoCRM through 10.0.8 Weak Token Generation via rand() (CVE-2026-92298)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-92298</link>
+      <description>&lt;p&gt;CVE-2026-92298 · CVSS 6.3 (CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-338&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;EspoCRM through 10.0.8 uses PHP's rand() function to generate tokens for lead-capture opt-in, event invitation, and campaign URLs instead of a cryptographically secure generator. Remote unauthenticated attackers can guess these roughly 31-bit tokens to confirm opt-ins, accept or decline event invitations on behalf of other contacts, and access event details.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-92298</guid>
+      <category>MEDIUM</category>
+      <category>osv:espocrm/espocrm</category>
+      <pubDate>Wed, 16 Sep 2026 01:57:46 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] osv:RocketChat/Rocket.Chat — Rocket.Chat in versions before 8.8.0, 8.7.1, 8.6.2, 8.5.3, 8.4.6, 8.3.8, 8.2.8, 8.1.8, and 7.10.15 has a REST API endpoint POST /api/v1/livechat/visitor that… (CVE-2026-65644)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-65644</link>
+      <description>&lt;p&gt;CVE-2026-65644 · CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N) · CWE-79&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Rocket.Chat in versions before 8.8.0, 8.7.1, 8.6.2, 8.5.3, 8.4.6, 8.3.8, 8.2.8, 8.1.8, and 7.10.15 has a REST API endpoint POST /api/v1/livechat/visitor that accepts an unauthenticated, unsanitized name field for Livechat visitors. This name is stored raw and later rendered via dangerouslySetInnerHTML in the Omnichannel Queue side panel (InquireSidePanelItem.tsx), injecting a real, clickable HTML link - pointing to any attacker-controlled domain, with arbitrary social-engineering text - into the DOM of any agent viewing the queue.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-65644</guid>
+      <category>HIGH</category>
+      <category>osv:RocketChat/Rocket.Chat</category>
+      <pubDate>Fri, 21 Aug 2026 02:53:43 +0000</pubDate>
+    </item>
+    <item>
       <title>[LOW] kimai/kimai — API /api/teams/{id}/activities/{activityId} removes team activity access without requiring permissions_activity (CVE-2026-84804)</title>
       <link>https://github.com/kimai/kimai/security/advisories/GHSA-mc86-77vp-82g3</link>
-      <description>&lt;p&gt;CVE-2026-84804 · CWE-284, CWE-862&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-84804 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N) · CWE-284, CWE-862&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;composer/kimai/kimai &amp;lt; 2.65.0 (patched: 2.65.0)&lt;/li&gt;
@@ -4051,7 +3985,7 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
     <item>
       <title>[LOW] kimai/kimai — Regular users can set admin-only work-contract fields via API (CVE-2026-84805)</title>
       <link>https://github.com/kimai/kimai/security/advisories/GHSA-5mpc-5cg2-g99r</link>
-      <description>&lt;p&gt;CVE-2026-84805&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-84805 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-862&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;composer/kimai/kimai &amp;gt;= 2.61.0, &amp;lt; 2.63.0 (patched: 2.63.0)&lt;/li&gt;
@@ -4074,7 +4008,7 @@ The rate preferences are correctly disabled for low-privilege users. However, th
     <item>
       <title>[MEDIUM] kimai/kimai — Team Access endpoints allow ACL modification with `view` entity permission (CVE-2026-84806)</title>
       <link>https://github.com/kimai/kimai/security/advisories/GHSA-gmm9-hfxg-7v29</link>
-      <description>&lt;p&gt;CVE-2026-84806 · CWE-732, CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-84806 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-732, CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;composer/kimai/kimai &amp;lt; 2.63.0 (patched: 2.63.0)&lt;/li&gt;
@@ -4103,7 +4037,7 @@ POST /api/teams/{id}/activities/{activityId}
     <item>
       <title>[LOW] kimai/kimai — API Timesheet lists ignore team restrictions on activities (CVE-2026-84808)</title>
       <link>https://github.com/kimai/kimai/security/advisories/GHSA-c6j4-35fc-x3hw</link>
-      <description>&lt;p&gt;CVE-2026-84808 · CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-84808 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;composer/kimai/kimai &amp;lt;=2.64.0 (patched: 2.65.0)&lt;/li&gt;
@@ -4130,7 +4064,7 @@ POST /api/teams/{id}/activities/{activityId}
     <item>
       <title>[MEDIUM] kimai/kimai — Creating a default team could grant team lead rights on an existing team (CVE-2026-84807)</title>
       <link>https://github.com/kimai/kimai/security/advisories/GHSA-hvq2-5gh2-rgvv</link>
-      <description>&lt;p&gt;CVE-2026-84807 · CWE-266, CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-84807 · CVSS 5.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-266, CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;composer/kimai/kimai &amp;lt; 2.65.0 (patched: 2.65.0)&lt;/li&gt;
@@ -4154,6 +4088,66 @@ POST /api/activities/{id}/team
       <category>MEDIUM</category>
       <category>kimai/kimai</category>
       <pubDate>Wed, 19 Aug 2026 08:20:56 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] osv:taigaio/taiga-back — Taiga taiga-back Private Project Member Roster Disclosure via Unauthenticated filters_data Endpoints (CVE-2026-65055)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-65055</link>
+      <description>&lt;p&gt;CVE-2026-65055 · CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N) · CWE-862&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Taiga 6.10.1 contains a missing authorization vulnerability that allows unauthenticated attackers to disclose the full member roster and internal workflow configuration of any private project by supplying a project ID to the filters_data API endpoints on UserStory, Task, Issue, and Epic viewsets. Attackers can send unauthenticated GET requests to the filters_data endpoints with sequential integer project IDs to enumerate private project membership details including user IDs, full names, and gravatar hashes, bypassing the access controls that correctly restrict other project API endpoints.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-65055</guid>
+      <category>MEDIUM</category>
+      <category>osv:taigaio/taiga-back</category>
+      <pubDate>Tue, 21 Jul 2026 20:43:53 +0000</pubDate>
+    </item>
+    <item>
+      <title>[EXPLOITED] kev:wordpress core — WordPress Core SQL Injection Vulnerability (CVE-2026-60137)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-60137</link>
+      <description>&lt;p&gt;CVE-2026-60137 · CWE-89&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;WordPress Core contains a SQL injection vulnerability when a plugin or theme passes untrusted input to the parameter. This vulnerability can be chained with CVE-2026-63030 to allow an unauthenticated attacker to gain remote code execution on default WordPress installations.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-07-21.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-08-04 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://wordpress.org/news/2026/07/wordpress-7-0-2-release/"&gt;https://wordpress.org/news/2026/07/wordpress-7-0-2-release/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-60137"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-60137&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-60137</guid>
+      <category>EXPLOITED</category>
+      <category>kev:wordpress core</category>
+      <pubDate>Tue, 21 Jul 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[EXPLOITED] kev:wordpress core — WordPress Core Interpretation Conflict Vulnerability (CVE-2026-63030)</title>
+      <link>https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-63030</link>
+      <description>&lt;p&gt;CVE-2026-63030 · CWE-436&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;WordPress Core contains an interpretation conflict vulnerability that could allow an attacker to perform SQL Injection and achieve Remote Code Execution. This vulnerability can be chained with CVE-2026-60137.&lt;/p&gt;
+&lt;p&gt;CISA added this to its list of known exploited vulnerabilities on 2026-07-21.&lt;/p&gt;
+&lt;p&gt;US federal agencies were given until 2026-07-24 to fix it.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://wordpress.org/news/2026/07/wordpress-7-0-2-release/"&gt;https://wordpress.org/news/2026/07/wordpress-7-0-2-release/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-63030"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-63030&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">KEV-CVE-2026-63030</guid>
+      <category>EXPLOITED</category>
+      <category>kev:wordpress core</category>
+      <pubDate>Tue, 21 Jul 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>[MEDIUM] osv:taigaio/taiga-back — Taiga &lt; 6.10.2 - Unauthorized Due-Date Creation via API Viewsets (CVE-2026-59097)</title>
+      <link>https://osv.dev/vulnerability/CVE-2026-59097</link>
+      <description>&lt;p&gt;CVE-2026-59097 · CVSS 6.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N) · CWE-862&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;Taiga before 6.10.2 contains a missing authorization vulnerability that allows unauthenticated remote attackers to create default due-date records in any project by exploiting unprotected POST endpoints on the user-story, task, and issue due-date API viewsets. Attackers can supply an arbitrary project identifier to these endpoints, which bypass permission checks and apply the AllowAny default, to pre-empt project administrators from initializing due dates by creating records before they can do so themselves.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2026-59097</guid>
+      <category>MEDIUM</category>
+      <category>osv:taigaio/taiga-back</category>
+      <pubDate>Thu, 02 Jul 2026 19:42:04 +0000</pubDate>
     </item>
     <item>
       <title>[MEDIUM] taigaio/taiga-front — XSS in taiga-front (CVE-2026-41250)</title>
@@ -4186,6 +4180,18 @@ POST /api/activities/{id}/team
       <category>MEDIUM</category>
       <category>composer:kimai/kimai</category>
       <pubDate>Wed, 11 Feb 2026 15:30:27 +0000</pubDate>
+    </item>
+    <item>
+      <title>[HIGH] osv:espocrm/espocrm — EspoCRM 5.7.0 prior to 5.9.0 contains an authentication token reuse vulnerability that allows authenticated attackers to bypass two-factor authentication by… (CVE-2020-37094)</title>
+      <link>https://osv.dev/vulnerability/CVE-2020-37094</link>
+      <description>&lt;p&gt;CVE-2020-37094 · CVSS 8.6 (CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X)&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;EspoCRM 5.7.0 prior to 5.9.0 contains an authentication token reuse vulnerability that allows authenticated attackers to bypass two-factor authentication by exploiting token-to-password-hash mapping in application/Espo/Core/Utils/Authentication/Espo.php. Attackers can obtain an authentication token for a controlled account and replay it against any victim account sharing the same password, since tokens are bound to password hashes rather than unique per-user values, bypassing the victim's 2FA protections.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">CVE-2020-37094</guid>
+      <category>HIGH</category>
+      <category>osv:espocrm/espocrm</category>
+      <pubDate>Tue, 03 Feb 2026 22:16:25 +0000</pubDate>
     </item>
   </channel>
 </rss>
