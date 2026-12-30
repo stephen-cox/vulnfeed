@@ -17,7 +17,9 @@ Every source must return advisories in the shape the aggregator consumes:
     description   str    body text (markdown)
     severity      str    low | medium | high | critical (may be None)
     published_at  str    ISO 8601 timestamp (may be None)
-    repo          str    origin label shown in the feed item title
+    repo          str    origin label shown in the feed item title: `owner/name`
+                         for a repository, `ecosystem:name` for a package. The
+                         colon is how duplicates are told apart when merged
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
 cvss_severities, cwes, vulnerabilities, withdrawn_at.

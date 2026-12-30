@@ -50,8 +50,10 @@ Most projects want both. `ecosystem` accepts the values GitHub's advisory API us
 A package name that does not exist returns no results rather than an error, so the run
 logs `No advisories found for <package>; check the package name` to make a typo visible.
 
-Advisories arriving from both sources are deduplicated by GHSA ID and then by CVE ID,
-keeping whichever record carries more detail.
+Advisories arriving from both sources are deduplicated by GHSA ID and then by CVE ID. The
+merged item keeps the repository's name, link and date, and takes everything else from
+whichever record carries more detail. Only advisories that a watched repository did not
+publish itself appear under a package name.
 
 The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100`, no
 minimum per project and no age limit. Limits are applied after advisories are sorted

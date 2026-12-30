@@ -14,6 +14,8 @@ import yaml
 from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
 from markdown_it import MarkdownIt
+from markdown_it.rules_core import StateCore
+from markdown_it.token import Token
 
 import notifications
 import sources
@@ -102,20 +104,47 @@ def detail_score(advisory: dict) -> int:
     return score
 
 
+# What an advisory is and where it came from, as opposed to what it says.
+IDENTITY_FIELDS = ("ghsa_id", "html_url", "repo", "published_at")
+
+
+def _is_from_package(advisory: dict) -> bool:
+    """Whether the label is a package (`composer:vendor/name`), not a repository.
+
+    GitHub names cannot contain a colon. The label is used because it is all
+    that survives in the published feed, which is read back when a target fails.
+    """
+    return ":" in advisory["repo"]
+
+
+def merge_duplicates(first: dict, second: dict) -> dict:
+    """One record from two copies of an advisory: the fuller one's details, under
+    the repository's identity if either copy came from a repository.
+
+    The database copy is usually the fuller. Keeping its label too would split a
+    project into one per package, and its date can be later, which would make an
+    old advisory look new.
+    """
+    richer, other = sorted(
+        (first, second), key=lambda a: (detail_score(a), not _is_from_package(a)), reverse=True
+    )
+    if _is_from_package(other) or not _is_from_package(richer):
+        return richer
+    return richer | {field: other[field] for field in IDENTITY_FIELDS if other.get(field)}
+
+
 def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     """Collapse duplicates by GHSA ID, then by CVE ID across sources.
 
-    GHSA ID alone was enough while GitHub repositories were the only source. Now
-    that the same vulnerability can arrive as both a repository advisory and a
-    global-database entry, a CVE-level pass is needed too — the two records
-    carry different GHSA IDs but describe one vulnerability.
+    A repository advisory and its database entry normally share a GHSA ID. The
+    CVE pass catches one vulnerability published under two of them.
     """
     by_ghsa: dict[str, dict] = {}
     for advisory in advisories:
-        ghsa_id = advisory["ghsa_id"]
-        incumbent = by_ghsa.get(ghsa_id)
-        if incumbent is None or detail_score(advisory) > detail_score(incumbent):
-            by_ghsa[ghsa_id] = advisory
+        incumbent = by_ghsa.get(advisory["ghsa_id"])
+        by_ghsa[advisory["ghsa_id"]] = (
+            merge_duplicates(incumbent, advisory) if incumbent else advisory
+        )
 
     by_cve: dict[str, dict] = {}
     unique: list[dict] = []
@@ -128,21 +157,16 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
         incumbent = by_cve.get(cve_id)
         if incumbent is None:
             by_cve[cve_id] = advisory
-        elif detail_score(advisory) > detail_score(incumbent):
-            log.info(
-                "Preferring %s over %s for %s (more detail)",
-                advisory["ghsa_id"],
-                incumbent["ghsa_id"],
-                cve_id,
-            )
-            by_cve[cve_id] = advisory
-        else:
-            log.info(
-                "Dropping duplicate %s; %s already covers %s",
-                advisory["ghsa_id"],
-                incumbent["ghsa_id"],
-                cve_id,
-            )
+            continue
+
+        by_cve[cve_id] = merge_duplicates(incumbent, advisory)
+        log.info(
+            "%s and %s both cover %s; publishing it as %s",
+            incumbent["ghsa_id"],
+            advisory["ghsa_id"],
+            cve_id,
+            by_cve[cve_id]["ghsa_id"],
+        )
 
     return unique + list(by_cve.values())
 
@@ -254,6 +278,39 @@ def _affected_packages(advisory: dict) -> list[str]:
     return lines
 
 
+# GitHub turns these into a collapsible section. With any other attribute they
+# are more likely part of a quoted exploit, so those are left to be shown.
+DISCLOSURE_TAG = re.compile(r"</?(?:details|summary)(?:\s+open)?\s*>", re.IGNORECASE)
+
+
+def _hide_disclosure_tags(state: StateCore) -> None:
+    """Drop <details> and <summary> tags from body text, keeping what they wrap."""
+    kept: list[Token] = []
+    skip_closing = False
+    for token in state.tokens:
+        if skip_closing:
+            skip_closing = False
+            continue
+
+        tags = 0
+        for child in token.children or []:
+            if child.type == "text":
+                child.content, count = DISCLOSURE_TAG.subn("", child.content)
+                tags += count
+
+        # A paragraph or heading that held nothing else would be left empty.
+        emptied = tags and not any(
+            child.content.strip() or child.type not in ("text", "softbreak")
+            for child in token.children or []
+        )
+        if emptied and kept[-1].type in ("paragraph_open", "heading_open"):
+            kept.pop()
+            skip_closing = True
+            continue
+        kept.append(token)
+    state.tokens = kept
+
+
 def _markdown_renderer() -> MarkdownIt:
     """Markdown as GitHub writes it, with any HTML in the source shown as text.
 
@@ -267,6 +324,8 @@ def _markdown_renderer() -> MarkdownIt:
     # Only link what is written as a URL. Guessing would turn file names such as
     # setup.py and run.sh into links to whoever owns those domains.
     markdown.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    # Before text_join, which merges escaped tags (`\\<details>`) into plain text.
+    markdown.core.ruler.before("text_join", "hide_disclosure_tags", _hide_disclosure_tags)
     return markdown
 
 

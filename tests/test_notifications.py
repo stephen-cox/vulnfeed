@@ -57,14 +57,23 @@ def webhook():
 
 @pytest.fixture
 def run(tmp_path, webhook):
-    def _run(fetched, settings="notifications:\n  min_severity: critical\n", **kwargs) -> int:
+    def _run(
+        fetched, settings="notifications:\n  min_severity: critical\n", database=None, **kwargs
+    ) -> int:
         config = tmp_path / "config.yaml"
-        config.write_text(f"{settings}feeds:\n  - source: github\n    repos: [owner/repo]\n")
+        packages = "  - source: ghsa\n    packages: [{ecosystem: pip, name: widget}]\n"
+        config.write_text(
+            f"{settings}feeds:\n  - source: github\n    repos: [owner/repo]\n"
+            f"{packages if database else ''}"
+        )
         outcome = {"side_effect": fetched} if isinstance(fetched, Exception) else {}
         if not outcome:
             outcome = {"return_value": [dict(item) for item in fetched]}
         kwargs.setdefault("webhook_url", webhook.url)
-        with patch("sources.github.fetch_repo_advisories", **outcome):
+        with (
+            patch("sources.github.fetch_repo_advisories", **outcome),
+            patch("sources.ghsa.fetch_package_advisories", return_value=database or []),
+        ):
             return main(str(config), str(tmp_path / "feed.xml"), **kwargs)
 
     return _run
@@ -126,6 +135,18 @@ def test_the_same_cve_under_another_id_is_not_new(run, webhook) -> None:
     run([advisory("GHSA-repo", cve_id="CVE-2026-0001")])
     webhook.received.clear()
     run([advisory("GHSA-database", cve_id="CVE-2026-0001")])
+
+    assert webhook.received == []
+
+
+def test_a_later_database_copy_is_not_new(run, webhook) -> None:
+    """The database lists an advisory again once reviewed, under a newer date."""
+    settings = "feed:\n  max_items: 1\nnotifications:\n  min_severity: critical\n"
+    fetched = [advisory("GHSA-latest", days_old=5), advisory("GHSA-old", days_old=60)]
+    run(fetched, settings)
+
+    reviewed = advisory("GHSA-old", days_old=2, cwes=[{"cwe_id": "CWE-79"}])
+    run(fetched, settings, database=[reviewed])
 
     assert webhook.received == []
 

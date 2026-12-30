@@ -20,6 +20,7 @@ from vulnfeed import (
     generate_feed,
     load_config,
     main,
+    read_published_advisories,
 )
 
 ADVISORY_URL = "https://api.github.com/repos/owner/repo/security-advisories"
@@ -941,19 +942,87 @@ def test_detail_score_ranks_the_richer_record_higher() -> None:
 
 def test_deduplicate_collapses_the_same_cve_from_two_sources() -> None:
     """One vulnerability, two GHSA IDs — the old GHSA-only dedup published both."""
-    result = deduplicate_advisories([REPO_RECORD, GLOBAL_RECORD])
-
-    assert len(result) == 1
-    assert result[0]["ghsa_id"] == "GHSA-from-database"
+    assert len(deduplicate_advisories([REPO_RECORD, GLOBAL_RECORD])) == 1
 
 
-def test_deduplicate_prefers_the_richer_record_regardless_of_order() -> None:
-    assert deduplicate_advisories([GLOBAL_RECORD, REPO_RECORD])[0]["ghsa_id"] == (
-        "GHSA-from-database"
-    )
-    assert deduplicate_advisories([REPO_RECORD, GLOBAL_RECORD])[0]["ghsa_id"] == (
-        "GHSA-from-database"
-    )
+@pytest.mark.parametrize("same_id", [True, False], ids=["same-ghsa", "same-cve"])
+@pytest.mark.parametrize("database_first", [True, False])
+def test_deduplicate_keeps_the_repository_identity_and_the_richer_details(
+    same_id, database_first
+) -> None:
+    """Taking the database's label split one project into several."""
+    database = {**GLOBAL_RECORD, "published_at": "2026-06-09T00:00:00Z"}
+    if same_id:
+        database["ghsa_id"] = REPO_RECORD["ghsa_id"]
+    records = [database, REPO_RECORD] if database_first else [REPO_RECORD, database]
+
+    (merged,) = deduplicate_advisories(records)
+
+    for field in ("ghsa_id", "html_url", "repo", "published_at"):
+        assert merged[field] == REPO_RECORD[field]
+    for field in ("description", "cvss", "cwes", "vulnerabilities"):
+        assert merged[field] == GLOBAL_RECORD[field]
+
+
+def test_deduplicate_merges_every_copy_of_an_advisory() -> None:
+    """One advisory can match several packages, such as two Go major versions."""
+    copies = [
+        {**GLOBAL_RECORD, "ghsa_id": "GHSA-from-repo", "repo": label}
+        for label in ("go:widget/v2", "go:widget/v3")
+    ]
+
+    for records in ([*copies, REPO_RECORD], [copies[0], REPO_RECORD, copies[1]]):
+        (merged,) = deduplicate_advisories(records)
+        assert merged["repo"] == "owner/repo"
+        assert merged["description"] == "Fuller body."
+
+
+def test_deduplicate_keeps_a_richer_repository_record_whole() -> None:
+    rich_repo = {**GLOBAL_RECORD, **REPO_RECORD}
+    sparse_database = {**REPO_RECORD, "repo": "composer:vendor/widget"}
+
+    assert deduplicate_advisories([sparse_database, rich_repo]) == [rich_repo]
+
+
+def test_deduplicate_recognises_copies_read_back_from_the_feed(tmp_path) -> None:
+    """Published items are reused when a target fails, and carry only their label."""
+    feed = tmp_path / "feed.xml"
+    feed.write_bytes(generate_feed([GLOBAL_RECORD]))
+    published = read_published_advisories(str(feed))
+    assert published is not None
+
+    (merged,) = deduplicate_advisories([*published, REPO_RECORD])
+
+    assert merged["repo"] == "owner/repo"
+    assert merged["ghsa_id"] == "GHSA-from-repo"
+
+
+def test_deduplicate_falls_back_to_the_database_date() -> None:
+    (merged,) = deduplicate_advisories([{**REPO_RECORD, "published_at": None}, GLOBAL_RECORD])
+
+    assert merged["published_at"] == GLOBAL_RECORD["published_at"]
+
+
+def test_deduplicate_keeps_the_package_label_for_third_party_advisories() -> None:
+    assert deduplicate_advisories([GLOBAL_RECORD]) == [GLOBAL_RECORD]
+
+
+def test_min_per_project_counts_database_copies_as_the_project() -> None:
+    """Traefik counted three times, once per label, and was topped up each time."""
+    repo = [
+        advisory(f"GHSA-{n:02d}", f"2026-05-{n:02d}T00:00:00Z", repo="owner/busy")
+        for n in range(1, 21)
+    ]
+    database = [
+        {**GLOBAL_RECORD, "ghsa_id": a["ghsa_id"], "cve_id": None, "repo": label}
+        for a in repo
+        for label in ("go:busy/v2", "go:busy/v3")
+    ]
+
+    result = aggregate_advisories(repo + database, max_items=10, min_per_project=5)
+
+    assert len(result) == 10
+    assert {a["repo"] for a in result} == {"owner/busy"}
 
 
 def test_deduplicate_keeps_distinct_cves() -> None:
@@ -983,7 +1052,7 @@ def test_deduplicate_collapses_repeated_ghsa_ids() -> None:
 def test_aggregate_deduplicates_across_sources_end_to_end() -> None:
     result = aggregate_advisories([REPO_RECORD, GLOBAL_RECORD])
 
-    assert [a["ghsa_id"] for a in result] == ["GHSA-from-database"]
+    assert [a["ghsa_id"] for a in result] == ["GHSA-from-repo"]
 
 
 def test_aggregate_drops_a_withdrawn_duplicate_before_dedup() -> None:
