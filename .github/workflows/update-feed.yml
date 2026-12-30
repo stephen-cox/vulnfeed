@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -57,7 +57,7 @@ jobs:
       # The branch tip, not the commit that triggered the run: a run ahead of this
       # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
 
@@ -91,7 +91,7 @@ jobs:
       # The branch tip, not the commit that triggered the run: a run ahead of this
       # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
 

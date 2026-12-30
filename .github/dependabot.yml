@@ -8,9 +8,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # One pull request per ecosystem. Separate ones edit neighbouring lines, so
+    # merging any of them left the rest in conflict.
+    groups:
+      python:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
