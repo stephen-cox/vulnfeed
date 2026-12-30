@@ -37,7 +37,11 @@ class Settings:
 
     def covers(self, advisory: dict) -> bool:
         severity = (advisory.get("severity") or "").lower()
-        return severity in SEVERITIES[SEVERITIES.index(self.min_severity) :]
+        if severity not in SEVERITIES:
+            # Drupal's advisories arrive unrated, and by the time a rating is filled in
+            # they are no longer new. Silence could hide a critical one.
+            return self.min_severity != "exploited"
+        return SEVERITIES.index(severity) >= SEVERITIES.index(self.min_severity)
 
 
 def load_settings(config: dict) -> Settings | None:

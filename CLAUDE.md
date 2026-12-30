@@ -22,7 +22,7 @@ vulnfeed/
 │   ├── http.py              # Shared retry/timeout/pagination plumbing
 │   ├── github.py            # Repository security advisories
 │   ├── ghsa.py              # GitHub Advisory Database, by package
-│   ├── osv.py               # CVEs from OSV.dev, by repository
+│   ├── osv.py               # CVEs from OSV.dev, by repository or package
 │   └── kev.py               # CISA known exploited vulnerabilities, by product
 ├── templates/index.html     # Landing page template (string.Template)
 ├── tests/test_vulnfeed.py   # Unit tests

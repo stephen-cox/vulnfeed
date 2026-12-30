@@ -37,6 +37,9 @@ feeds:
   - source: osv
     repos:
       - owner/repo
+    packages:             # optional
+      - ecosystem: Packagist
+        name: vendor/package
 
   - source: kev
     products:
@@ -62,7 +65,14 @@ logs `No advisories found for <package>; check the package name` to make a typo 
 `source: osv` searches [OSV.dev](https://osv.dev) by repository. Use it to catch CVEs that
 outside researchers had assigned to a project directly, especially for applications that
 are not published as a package. They appear as `osv:owner/repo`. As with packages, a
-repository with no results is reported in case the name is wrong.
+repository with no results is reported in case the name is wrong. For a repository that is
+not on GitHub, give its full URL, such as `https://gitlab.com/gitlab-org/gitlab`.
+
+It can also search by package. Use this for projects whose security team gives OSV its own
+advisories, as Drupal does for core (`drupal/core`) and modules (`drupal/webform`): those
+arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
+[OSV spells it](https://ossf.github.io/osv-schema/#defined-ecosystems), so `Packagist`
+rather than `composer`.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
@@ -109,6 +119,9 @@ To set it up:
 
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.
+
+An advisory with no severity is announced too, because it might be critical. Drupal's
+advisories arrive without one.
 
 Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
 already told about the advisory. Use `min_severity: exploited` to hear about nothing else.

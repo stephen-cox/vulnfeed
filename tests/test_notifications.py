@@ -154,12 +154,14 @@ def test_a_later_database_copy_is_not_new(run, webhook) -> None:
 @pytest.mark.parametrize(
     ("threshold", "expected"),
     [
-        ("critical", {"critical"}),
-        ("high", {"critical", "high"}),
-        ("low", {"critical", "high", "medium", "low"}),
+        ("exploited", set()),
+        ("critical", {"critical", None}),
+        ("high", {"critical", "high", None}),
+        ("low", {"critical", "high", "medium", "low", None}),
     ],
 )
 def test_severity_threshold(run, webhook, threshold, expected) -> None:
+    """An unrated advisory is announced, since nothing says it is not critical."""
     run([])
     severities = ["critical", "high", "medium", "low", None]
     run(
