@@ -2,6 +2,8 @@
 
 from html.parser import HTMLParser
 
+import pytest
+
 from vulnfeed import generate_index, main, read_published_advisories
 
 VOID_ELEMENTS = frozenset(
@@ -240,6 +242,27 @@ def test_index_only_round_trips_severity_repo_and_cve(tmp_path) -> None:
     assert [a["repo"] for a in recovered] == ["owner/repo", "owner/repo"]
     assert [a["cve_id"] for a in recovered] == ["CVE-2026-1234", None]
     assert [a["ghsa_id"] for a in recovered] == ["GHSA-1", "GHSA-2"]
+
+
+@pytest.mark.parametrize(
+    ("cvss", "shown"),
+    [
+        ({"score": 9.8, "vector_string": "CVSS:3.1/AV:N"}, "<span>CVSS 9.8 (CVSS:3.1/AV:N)</span>"),
+        ({"score": 7, "vector_string": None}, "<span>CVSS 7</span>"),
+        ({"score": None, "vector_string": "CVSS:3.1/AV:N"}, "<span>CVSS CVSS:3.1/AV:N</span>"),
+        (None, None),
+    ],
+    ids=["both", "score", "vector", "neither"],
+)
+def test_cvss_survives_being_read_back_from_the_feed(tmp_path, cvss, shown) -> None:
+    from vulnfeed import generate_feed
+
+    feed_path = tmp_path / "feed.xml"
+    feed_path.write_bytes(generate_feed([{**ADVISORIES[0], "cvss": cvss}]))
+
+    html = generate_index(CONFIG, read_published_advisories(str(feed_path)))
+
+    assert shown in html if shown else "<span>CVSS" not in html
 
 
 def test_index_only_before_any_feed_exists_shows_the_placeholder(tmp_path) -> None:

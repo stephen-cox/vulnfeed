@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 import pytest
+import requests
 
 from vulnfeed import main
 
@@ -148,3 +149,94 @@ def test_an_invalid_entry_is_a_failure_but_valid_ones_still_publish(
     failures = [r.getMessage() for r in caplog.records if "that failed" in r.getMessage()]
     assert len(failures) == 1
     assert reported in failures[0]
+
+
+DETAILED = {
+    "cve_id": "CVE-2026-0001",
+    "cvss": {"score": 9.8, "vector_string": "CVSS:3.1/AV:N/AC:L"},
+    "cwes": [{"cwe_id": "CWE-79"}],
+    "vulnerabilities": [{"package": {"ecosystem": "pip", "name": "widget"}}],
+    "description": "## Heading\n\n---\n\nBody with <b>markup</b> & more",
+}
+DOWN = requests.ConnectionError("down")
+
+
+def test_a_failed_target_keeps_its_published_advisories(run, tmp_path) -> None:
+    """They vanished until the next successful fetch, then looked new again."""
+    healthy = {
+        "owner/flaky": [advisory("GHSA-flaky", **DETAILED)],
+        "owner/repo": [advisory("GHSA-ok")],
+    }
+    run(healthy)
+    before = feed_items(tmp_path)
+    page_before = (tmp_path / "index.html").read_text()
+    assert "CVSS 9.8" in page_before
+
+    # Twice, because the second run reads back what the first one kept.
+    for _ in range(2):
+        assert run({**healthy, "owner/flaky": DOWN}) == 0
+        assert feed_items(tmp_path) == before
+        assert "CVSS 9.8 (CVSS:3.1/AV:N/AC:L)" in (tmp_path / "index.html").read_text()
+
+
+def test_fresh_data_replaces_kept_advisories_after_recovery(run, tmp_path) -> None:
+    other = {"owner/repo": [advisory("GHSA-ok")]}
+    run({"owner/flaky": [advisory("GHSA-1"), advisory("GHSA-gone")], **other})
+    run({"owner/flaky": DOWN, **other})
+    run({"owner/flaky": [advisory("GHSA-1", summary="Corrected")], **other})
+
+    items = feed_items(tmp_path)
+    assert set(items) == {"GHSA-1", "GHSA-ok"}
+    assert items["GHSA-1"]["title"] == "[HIGH] owner/flaky — Corrected"
+
+
+def test_targets_removed_from_the_config_are_not_kept(run, tmp_path) -> None:
+    run({"owner/dropped": [advisory("GHSA-dropped")], "owner/flaky": [advisory("GHSA-flaky")]})
+    run({"owner/repo": [advisory("GHSA-ok")], "owner/flaky": DOWN})
+
+    assert set(feed_items(tmp_path)) == {"GHSA-ok", "GHSA-flaky"}
+
+
+def test_kept_advisories_still_count_towards_the_limits(run, tmp_path) -> None:
+    feeds = (
+        "feed:\n  max_items: 1\nfeeds:\n  - source: github\n    repos: [owner/flaky, owner/repo]\n"
+    )
+    newer = advisory("GHSA-newer", published_at="2026-05-01T00:00:00Z")
+    run({"owner/flaky": [advisory("GHSA-older")], "owner/repo": []}, feeds=feeds)
+    run({"owner/flaky": DOWN, "owner/repo": [newer]}, feeds=feeds)
+
+    assert set(feed_items(tmp_path)) == {"GHSA-newer"}
+
+
+def test_run_summary_lists_failures_and_empty_package_lookups(run, tmp_path) -> None:
+    """A partial failure leaves the run green, so the summary has to show it."""
+    summary = tmp_path / "summary.md"
+    summary.write_text("earlier step\n")
+    feeds = (
+        "feeds:\n  - source: github\n    repos: [owner/flaky, owner/repo]\n"
+        "  - source: ghsa\n    packages:\n      - {ecosystem: pip, name: typo}\n"
+    )
+    fetched = {"owner/flaky": [advisory("GHSA-flaky")], "owner/repo": [advisory("GHSA-ok")]}
+
+    with patch("sources.ghsa.fetch_package_advisories", return_value=[]):
+        run(fetched, feeds=feeds)
+        run({**fetched, "owner/flaky": DOWN}, feeds=feeds, summary_path=str(summary))
+
+    text = summary.read_text()
+    assert text.startswith("earlier step\n")
+    assert "Advisories published: 2" in text
+    assert "- `owner/flaky`" in text
+    assert "1 previously published" in text
+    assert "No advisories found for pip:typo" in text
+    assert "`owner/repo`" not in text
+
+
+def test_run_summary_is_brief_when_nothing_is_wrong(run, tmp_path) -> None:
+    summary = tmp_path / "summary.md"
+
+    run({"owner/repo": [advisory("GHSA-ok")]}, summary_path=str(summary))
+
+    text = summary.read_text()
+    assert "Advisories published: 1" in text
+    assert "Failed" not in text
+    assert "Warnings" not in text

@@ -96,7 +96,7 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
             # A misspelled package name returns an empty list rather than a 404,
             # so without this a typo would silently contribute nothing —
             # exactly the kind of quiet coverage hole this source exists to fix.
-            log.warning("No advisories found for %s; check the package name", label)
+            result.record_warning(f"No advisories found for {label}; check the package name")
 
         result.record_success(label, [normalise(a, label) for a in advisories])
 
