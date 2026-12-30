@@ -27,9 +27,11 @@ vulnfeed/
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
 ├── tests/test_resilience.py # Bad data, config and target failures
 ├── tests/test_workflow.py   # Workflow concurrency tests
+├── tests/test_commit_and_push.py # CI commit script tests
 ├── requirements.txt         # Python dependencies
 ├── pyproject.toml            # ruff and pytest config
 ├── .github/
+│   ├── commit-and-push.sh   # Commits generated files, retrying if main moved
 │   ├── dependabot.yml       # Weekly pip and github-actions updates
 │   └── workflows/
 │       ├── update-feed.yml  # Checks, scheduled feed build, Pages deploy

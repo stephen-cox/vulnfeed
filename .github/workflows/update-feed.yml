@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -57,7 +57,7 @@ jobs:
       # The branch tip, not the commit that triggered the run: a run ahead of this
       # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
 
@@ -73,17 +73,8 @@ jobs:
         run: python vulnfeed.py --index-only
 
       - name: Commit index if changed
-        run: |
-          git add public/index.html
-          if git diff --cached --quiet; then
-            echo "No changes to index.html"
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: regenerate index.html"
-          git push
+        run: >-
+          bash .github/commit-and-push.sh "chore: regenerate index.html" public/index.html
 
       - name: Upload site for deployment
         uses: actions/upload-pages-artifact@v5
@@ -100,7 +91,7 @@ jobs:
       # The branch tip, not the commit that triggered the run: a run ahead of this
       # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
 
@@ -118,17 +109,9 @@ jobs:
         run: python vulnfeed.py
 
       - name: Commit and push if changed
-        run: |
-          git add public/feed.xml public/index.html
-          if git diff --cached --quiet; then
-            echo "No changes"
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: update generated security feed"
-          git push
+        run: >-
+          bash .github/commit-and-push.sh "chore: update generated security feed"
+          public/feed.xml public/index.html
 
       - name: Upload site for deployment
         uses: actions/upload-pages-artifact@v5
