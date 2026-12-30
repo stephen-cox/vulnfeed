@@ -520,9 +520,15 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
         if fetch is None:
             # Previously a bare `continue`, which silently ignored typos.
             log.error("Unsupported source %r in config; skipping this feed entry", name)
+            combined.failed.append(f"unsupported source {name!r}")
             continue
 
-        combined.merge(fetch(feed, token=token))
+        fetched = fetch(feed, token=token)
+        if not fetched.succeeded and not fetched.failed:
+            # Usually a misspelled key, such as `repo:` for `repos:`.
+            log.error("The %s entry in config lists nothing to fetch; check its keys", name)
+            fetched.failed.append(f"{name} entry with nothing to fetch")
+        combined.merge(fetched)
 
     return combined
 
@@ -567,11 +573,11 @@ def main(
     if result.failed:
         log.warning("Repos that failed: %s", ", ".join(result.failed))
 
-    if result.failed and not result.succeeded:
-        # Every repo failing points at a systemic problem — a bad token, an API
-        # outage, no network. Leave the published feed alone rather than
-        # replacing it with an empty one.
-        log.error("Every configured repo failed; leaving %s unchanged", output_path)
+    if not result.succeeded:
+        # Points at a systemic problem — a bad token, an API outage, no network,
+        # or a config that names nothing valid. Leave the published feed alone
+        # rather than replacing it with an empty one.
+        log.error("Nothing could be fetched; leaving %s unchanged", output_path)
         return 1
 
     if not result.advisories:

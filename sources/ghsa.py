@@ -82,6 +82,7 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     for package in feed_config.get("packages", []):
         if not package.get("name"):
             log.error("Skipping ghsa package entry with no name: %r", package)
+            result.failed.append(f"ghsa package with no name: {package!r}")
             continue
 
         label = package_label(package)

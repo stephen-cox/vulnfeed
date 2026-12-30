@@ -106,3 +106,45 @@ def test_feed_is_kept_when_no_advisory_can_be_rendered(run, tmp_path) -> None:
     assert run({"owner/repo": [advisory("GHSA-1", summary=None)]}) == 1
 
     assert (tmp_path / "feed.xml").read_bytes() == PREVIOUS_FEED
+
+
+@pytest.mark.parametrize(
+    "feeds",
+    [
+        "feeds:\n  - source: githb\n    repos: [owner/repo]\n",
+        "feeds:\n  - source: github\n    repo: [owner/repo]\n",
+        "feeds:\n  - source: ghsa\n    packages:\n      - nme: widget\n",
+        "feeds: []\n",
+        "feed:\n  - source: github\n    repos: [owner/repo]\n",
+    ],
+    ids=["source-typo", "repos-typo", "name-typo", "no-feeds", "feeds-typo"],
+)
+def test_an_invalid_config_does_not_replace_the_feed(run, tmp_path, feeds) -> None:
+    """Fetching nothing was reported as success, publishing an empty feed."""
+    (tmp_path / "feed.xml").write_bytes(PREVIOUS_FEED)
+
+    assert run({"owner/repo": [advisory("GHSA-1")]}, feeds=feeds) == 1
+
+    assert (tmp_path / "feed.xml").read_bytes() == PREVIOUS_FEED
+
+
+@pytest.mark.parametrize(
+    ("entry", "reported"),
+    [
+        ("  - source: githb\n    repos: [owner/other]\n", "githb"),
+        ("  - source: github\n    repo: [owner/other]\n", "github"),
+        ("  - source: ghsa\n    packages:\n      - nme: widget\n", "widget"),
+    ],
+    ids=["source-typo", "repos-typo", "name-typo"],
+)
+def test_an_invalid_entry_is_a_failure_but_valid_ones_still_publish(
+    run, tmp_path, caplog, entry, reported
+) -> None:
+    feeds = f"feeds:\n  - source: github\n    repos: [owner/repo]\n{entry}"
+
+    assert run({"owner/repo": [advisory("GHSA-1")]}, feeds=feeds) == 0
+
+    assert set(feed_items(tmp_path)) == {"GHSA-1"}
+    failures = [r.getMessage() for r in caplog.records if "that failed" in r.getMessage()]
+    assert len(failures) == 1
+    assert reported in failures[0]
