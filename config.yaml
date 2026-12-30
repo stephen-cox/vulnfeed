@@ -4,8 +4,9 @@ site:
 
 feed:
   # Most recent advisories to publish. Subscribers re-download the whole
-  # feed on every poll, so this bounds it.
-  max_items: 100
+  # feed on every poll, so this bounds it. Sized for GitLab, which can publish
+  # dozens in a day; the newest 250 go back about two months.
+  max_items: 250
   # On top of max_items, include at least this many from each repository or
   # package, so busy projects do not crowd out quiet ones.
   min_per_project: 5
@@ -71,14 +72,23 @@ feeds:
   # source above returns. Same repositories as the first list, except that
   # taiga-events has no records, which would be reported as a possible mistake,
   # and WordPress is listed under both its development repository and its mirror.
+  # Drupal, GitLab, Jenkins and Moodle appear only here, because they do not
+  # publish advisories on GitHub. These cover core, not modules or plugins.
+  # Drupal is under packages as well: that is where its security team files its
+  # own advisories, on the day. The repository's CVEs come up to six weeks later
+  # and add the severity. A module would be another line, such as drupal/webform.
   - source: osv
     repos:
       - argoproj/argo-cd
       - composer/composer
       - espocrm/espocrm
+      - https://git.drupalcode.org/project/drupal
+      - https://gitlab.com/gitlab-org/gitlab
       - icinga/icinga2
+      - jenkinsci/jenkins
       - kimai/kimai
       - mautic/mautic
+      - moodle/moodle
       - open-webui/open-webui
       - RocketChat/Rocket.Chat
       - taigaio/taiga-back
@@ -87,6 +97,9 @@ feeds:
       - WordPress/WordPress
       - WordPress/wordpress-develop
       - zammad/zammad
+    packages:
+      - ecosystem: Packagist
+        name: drupal/core
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products
@@ -94,13 +107,19 @@ feeds:
   - source: kev
     products:
       - argo cd
+      - civicrm
       - composer
+      - drupal
       - espocrm
+      - gitlab
       - icinga
+      - jenkins
       - kimai
       - mautic
+      - moodle
       - open webui
       - rocket.chat
+      - symfony
       - taiga
       - traefik
       - wordpress core
