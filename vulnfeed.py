@@ -132,11 +132,14 @@ def _preference(advisory: dict) -> tuple:
     """Sorts copies of an advisory by how good their details are.
 
     OSV comes last however many fields it has: its text is a one-paragraph
-    summary of what the others say in full.
+    summary of what the others say in full. Between OSV's own copies the first to
+    be published wins, so that one arriving weeks later only fills in gaps and
+    does not bring an advisory back as if it were new.
     """
+    from_osv = advisory["repo"].startswith(sources.osv.LABEL_PREFIX)
     return (
-        not advisory["repo"].startswith(sources.osv.LABEL_PREFIX),
-        detail_score(advisory),
+        not from_osv,
+        -_published_at(advisory).timestamp() if from_osv else detail_score(advisory),
         _is_from_repository(advisory),
     )
 
@@ -510,8 +513,9 @@ def _render_targets(config: dict) -> str:
             targets = [sources.ghsa.package_label(package) for package in feed.get("packages", [])]
             heading = "Advisory database, by package"
         elif source == "osv":
-            targets = list(feed.get("repos", []))
-            heading = "CVEs from OSV.dev, by repository"
+            targets = [sources.osv.repository_name(repo) for repo in feed.get("repos") or []]
+            targets += [sources.osv.package_name(item) for item in feed.get("packages") or []]
+            heading = "CVEs from OSV.dev, by repository or package"
         elif source == "kev":
             targets = [str(product) for product in feed.get("products", [])]
             heading = "Known exploited vulnerabilities, by product"

@@ -154,12 +154,14 @@ def test_a_later_database_copy_is_not_new(run, webhook) -> None:
 @pytest.mark.parametrize(
     ("threshold", "expected"),
     [
-        ("critical", {"critical"}),
-        ("high", {"critical", "high"}),
-        ("low", {"critical", "high", "medium", "low"}),
+        ("exploited", set()),
+        ("critical", {"critical", None}),
+        ("high", {"critical", "high", None}),
+        ("low", {"critical", "high", "medium", "low", None}),
     ],
 )
 def test_severity_threshold(run, webhook, threshold, expected) -> None:
+    """An unrated advisory is announced, since nothing says it is not critical."""
     run([])
     severities = ["critical", "high", "medium", "low", None]
     run(
@@ -168,6 +170,23 @@ def test_severity_threshold(run, webhook, threshold, expected) -> None:
     )
 
     assert {payload["severity"] for payload in webhook.received} == expected
+
+
+@pytest.mark.parametrize(
+    ("label", "severity", "announced"),
+    [
+        ("osv:Packagist:drupal/core", None, True),
+        ("osv:Packagist:drupal/webform", "unknown", True),
+        ("osv:Packagist:drupal/*", None, False),
+        ("osv:Packagist:drupal/*", "medium", False),
+        ("osv:Packagist:drupal/*", "critical", True),
+    ],
+)
+def test_a_wildcard_match_has_to_be_rated_to_be_announced(label, severity, announced) -> None:
+    """Otherwise every Drupal module there is would be announced, in use or not."""
+    settings = notifications.Settings(min_severity="critical")
+
+    assert settings.covers({"repo": label, "severity": severity}) is announced
 
 
 def test_transient_failures_are_retried(run, webhook) -> None:

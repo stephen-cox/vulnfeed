@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from html import escape
 
 from sources.http import DeliveryError, post_json
+from sources.osv import is_wildcard
 
 log = logging.getLogger("vulnfeed")
 
@@ -37,7 +38,12 @@ class Settings:
 
     def covers(self, advisory: dict) -> bool:
         severity = (advisory.get("severity") or "").lower()
-        return severity in SEVERITIES[SEVERITIES.index(self.min_severity) :]
+        if severity not in SEVERITIES:
+            # Drupal's advisories arrive unrated, and by the time a rating is filled in
+            # they are no longer new. Silence could hide a critical one. That is not
+            # worth hearing about every module there is, most of them not in use.
+            return self.min_severity != "exploited" and not is_wildcard(advisory["repo"])
+        return SEVERITIES.index(severity) >= SEVERITIES.index(self.min_severity)
 
 
 def load_settings(config: dict) -> Settings | None:

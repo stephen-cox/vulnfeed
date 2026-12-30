@@ -20,8 +20,9 @@ Every source must return advisories in the shape the aggregator consumes:
     published_at  str    ISO 8601 timestamp (may be None)
     repo          str    origin label shown in the feed item title: `owner/name`
                          for a repository's own advisories, `ecosystem:name`,
-                         `osv:owner/name` or `kev:product` for others. The part
-                         before the colon is how duplicates are told apart
+                         `osv:` and a repository or package, or `kev:product`
+                         for others. The part before the colon is how
+                         duplicates are told apart
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
 cvss_severities, cwes, vulnerabilities, withdrawn_at, published_by (the
