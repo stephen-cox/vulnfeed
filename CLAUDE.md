@@ -25,6 +25,8 @@ vulnfeed/
 ├── tests/test_ghsa.py       # Advisory database source tests
 ├── tests/test_index.py      # Landing page tests
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
+├── tests/test_resilience.py # Bad data, config and target failures
+├── tests/test_workflow.py   # Workflow concurrency tests
 ├── requirements.txt         # Python dependencies
 ├── pyproject.toml            # ruff and pytest config
 ├── .github/

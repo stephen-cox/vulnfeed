@@ -34,11 +34,15 @@ log = logging.getLogger("vulnfeed")
 
 @dataclass
 class SourceResult:
-    """Advisories from a source, plus which of its targets worked."""
+    """Advisories from a source, plus which of its targets worked.
+
+    `warnings` holds problems worth a person's attention that are not failures.
+    """
 
     advisories: list[dict] = field(default_factory=list)
     succeeded: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     def record_success(self, target: str, advisories: list[dict]) -> None:
         self.advisories.extend(advisories)
@@ -52,10 +56,15 @@ class SourceResult:
             log.exception("Unexpected error fetching advisories for %s", target, exc_info=error)
         self.failed.append(target)
 
+    def record_warning(self, message: str) -> None:
+        log.warning(message)
+        self.warnings.append(message)
+
     def merge(self, other: "SourceResult") -> None:
         self.advisories.extend(other.advisories)
         self.succeeded.extend(other.succeeded)
         self.failed.extend(other.failed)
+        self.warnings.extend(other.warnings)
 
 
 def get_source(name: str | None) -> Callable[..., SourceResult] | None:

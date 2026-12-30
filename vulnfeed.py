@@ -1,13 +1,16 @@
 import logging
 import os
+import re
 import sys
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html import escape
 from string import Template
+from typing import Any
 from xml.etree import ElementTree
 
 import yaml
+from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
 
 import sources
@@ -19,6 +22,19 @@ log = logging.getLogger("vulnfeed")
 # existing forks keep working untouched.
 DEFAULT_MAX_ITEMS = 100
 DEFAULT_MAX_AGE_DAYS: int | None = None
+
+# Sorts advisories with no usable publication time after every real one.
+UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
+
+# Everything outside XML 1.0's character range. No escape exists for these, and
+# lxml raises on them rather than dropping them.
+XML_INVALID = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+# The CVSS part of the metadata line in a published description, in each form
+# _cvss_summary() writes: score and vector, score alone, or vector alone.
+PUBLISHED_CVSS = re.compile(
+    r"CVSS (?:(?P<score>\d+(?:\.\d+)?)(?: \((?P<vector>\S+)\))?|(?P<vector_only>CVSS:\S+))"
+)
 
 
 def load_config(config_path: str = "config.yaml") -> dict:
@@ -35,7 +51,7 @@ def _published_at(advisory: dict) -> datetime:
     raw = advisory.get("published_at")
     if not raw:
         log.warning("Advisory %s has no published_at; sorting it last", advisory.get("ghsa_id"))
-        return datetime.min.replace(tzinfo=UTC)
+        return UNKNOWN_DATE
 
     parsed = None
     try:
@@ -54,7 +70,7 @@ def _published_at(advisory: dict) -> datetime:
             advisory.get("ghsa_id"),
             raw,
         )
-        return datetime.min.replace(tzinfo=UTC)
+        return UNKNOWN_DATE
 
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
@@ -226,6 +242,10 @@ def describe_advisory(advisory: dict) -> str:
     already markdown, and converting it would mean a new dependency and a risk
     of mangling it. Every field here is optional and absent ones are omitted.
     """
+    if "published_description" in advisory:
+        # Read back from a published feed, so it already has its metadata block.
+        return advisory["published_description"]
+
     facts = []
     if advisory.get("cve_id"):
         facts.append(advisory["cve_id"])
@@ -261,6 +281,26 @@ def advisory_title(advisory: dict) -> str:
     return title
 
 
+def _build_entry(advisory: dict) -> FeedEntry:
+    entry = FeedEntry()
+    entry.id(advisory["ghsa_id"])
+    entry.title(advisory_title(advisory))
+    entry.link(href=advisory["html_url"])
+    entry.description(describe_advisory(advisory))
+    entry.guid(advisory["ghsa_id"], permalink=False)
+
+    published = _published_at(advisory)
+    if published != UNKNOWN_DATE:
+        entry.published(published)
+
+    categories = [{"term": (advisory.get("severity") or "unknown").upper()}]
+    if advisory.get("repo"):
+        categories.append({"term": advisory["repo"]})
+    entry.category(categories)
+
+    return entry
+
+
 def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
     fg = FeedGenerator()
     fg.id(feed_url or "https://github.com/vulnfeed")
@@ -269,21 +309,7 @@ def generate_feed(advisories: list[dict], feed_url: str = "") -> bytes:
     fg.description("Aggregated security advisories from GitHub repositories")
 
     for advisory in advisories:
-        severity = (advisory.get("severity") or "unknown").upper()
-        repo = advisory.get("repo", "")
-
-        entry = fg.add_entry(order="append")
-        entry.id(advisory["ghsa_id"])
-        entry.title(advisory_title(advisory))
-        entry.link(href=advisory["html_url"])
-        entry.description(describe_advisory(advisory))
-        entry.published(advisory["published_at"])
-        entry.guid(advisory["ghsa_id"], permalink=False)
-
-        categories = [{"term": severity}]
-        if repo:
-            categories.append({"term": repo})
-        entry.category(categories)
+        fg.add_entry(_build_entry(advisory), order="append")
 
     return fg.rss_str(pretty=True)
 
@@ -300,7 +326,7 @@ def _load_template(name: str) -> Template:
 
 def _format_date(advisory: dict) -> str:
     published = _published_at(advisory)
-    if published == datetime.min.replace(tzinfo=UTC):
+    if published == UNKNOWN_DATE:
         return "date unknown"
     return published.strftime("%-d %b %Y")
 
@@ -367,14 +393,61 @@ def _render_targets(config: dict) -> str:
     return "\n".join(groups) if groups else "  <p>Nothing is configured.</p>"
 
 
+def _strip_xml_invalid(value: Any) -> Any:
+    """Remove characters XML cannot hold from every string in a JSON value."""
+    if isinstance(value, str):
+        return XML_INVALID.sub("", value)
+    if isinstance(value, list):
+        return [_strip_xml_invalid(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _strip_xml_invalid(item) for key, item in value.items()}
+    return value
+
+
+def renderable_advisories(advisories: list[dict]) -> list[dict]:
+    """Clean each advisory, leaving out any that still cannot be rendered.
+
+    One malformed record used to abort the run, and because it was fetched again
+    every night the feed stayed frozen until it aged out. Checked against both
+    outputs so the feed and the page always list the same advisories.
+    """
+    renderable = []
+    for raw in advisories:
+        advisory = _strip_xml_invalid(raw)
+        try:
+            _build_entry(advisory).rss_entry()
+            _render_advisory(advisory)
+        except Exception as exc:
+            log.error(
+                "Leaving out advisory %s, which cannot be rendered: %r",
+                advisory.get("ghsa_id"),
+                exc,
+            )
+            continue
+        renderable.append(advisory)
+    return renderable
+
+
+def _published_cvss(description: str) -> dict | None:
+    """Recover the CVSS score from the metadata line describe_advisory() writes."""
+    for fact in description.partition("\n")[0].split(" · "):
+        match = PUBLISHED_CVSS.fullmatch(fact)
+        if match:
+            return {
+                "score": match["score"],
+                "vector_string": match["vector"] or match["vector_only"],
+            }
+    return None
+
+
 def read_published_advisories(feed_path: str) -> list[dict] | None:
-    """Recover the page's advisory list from an already-published feed.
+    """Recover the advisory list from an already-published feed.
 
     `--index-only` runs on every push and does not fetch. Without this it would
     rebuild the page with an empty list and wipe the advisories until the next
     scheduled run. The committed feed is the record of what is published, and
     since this module also writes it, its title format can be parsed back
-    reliably.
+    reliably. A full run also uses it, to keep advisories for failed targets.
 
     Returns None when there is no feed to read.
     """
@@ -410,6 +483,7 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
             summary, _, trailing = summary.rpartition(" (")
             cve_id = trailing[:-1]
 
+        description = item.findtext("description") or ""
         advisories.append(
             {
                 "ghsa_id": item.findtext("guid") or "",
@@ -419,6 +493,8 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
                 "published_at": item.findtext("pubDate"),
                 "repo": repo,
                 "cve_id": cve_id,
+                "cvss": _published_cvss(description),
+                "published_description": description,
             }
         )
 
@@ -469,11 +545,50 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
         if fetch is None:
             # Previously a bare `continue`, which silently ignored typos.
             log.error("Unsupported source %r in config; skipping this feed entry", name)
+            combined.failed.append(f"unsupported source {name!r}")
             continue
 
-        combined.merge(fetch(feed, token=token))
+        fetched = fetch(feed, token=token)
+        if not fetched.succeeded and not fetched.failed:
+            # Usually a misspelled key, such as `repo:` for `repos:`.
+            log.error("The %s entry in config lists nothing to fetch; check its keys", name)
+            fetched.failed.append(f"{name} entry with nothing to fetch")
+        combined.merge(fetched)
 
     return combined
+
+
+def published_for_failed_targets(result: sources.SourceResult, feed_path: str) -> list[dict]:
+    """Already-published advisories belonging to targets that failed this run.
+
+    The feed is rebuilt from scratch every time, so without these a failed
+    target's advisories would vanish until its next successful fetch.
+    """
+    if not result.failed:
+        return []
+    published = read_published_advisories(feed_path) or []
+    kept = [advisory for advisory in published if advisory["repo"] in result.failed]
+    log.info("Keeping %d published advisories for targets that failed", len(kept))
+    return kept
+
+
+def run_summary(result: sources.SourceResult, advisories: list[dict]) -> str:
+    """Markdown for the Actions run page, where a partial failure still looks green."""
+    kept = sum("published_description" in advisory for advisory in advisories)
+    lines = [
+        "## VulnFeed",
+        "",
+        f"- Advisories published: {len(advisories)}",
+        f"- Targets fetched: {len(result.succeeded)}",
+    ]
+    if result.failed:
+        lines += ["", f"### Failed targets ({len(result.failed)})", ""]
+        lines += [f"- `{target}`" for target in result.failed]
+        lines += ["", f"{kept} previously published advisories were kept for these targets."]
+    if result.warnings:
+        lines += ["", f"### Warnings ({len(result.warnings)})", ""]
+        lines += [f"- {warning}" for warning in result.warnings]
+    return "\n".join(lines) + "\n"
 
 
 def main(
@@ -483,6 +598,7 @@ def main(
     index_only: bool = False,
     dry_run: bool = False,
     verbose: bool = False,
+    summary_path: str | None = None,
 ) -> int:
     """Generate the feed and index. Returns a process exit code."""
     logging.basicConfig(
@@ -516,11 +632,11 @@ def main(
     if result.failed:
         log.warning("Repos that failed: %s", ", ".join(result.failed))
 
-    if result.failed and not result.succeeded:
-        # Every repo failing points at a systemic problem — a bad token, an API
-        # outage, no network. Leave the published feed alone rather than
-        # replacing it with an empty one.
-        log.error("Every configured repo failed; leaving %s unchanged", output_path)
+    if not result.succeeded:
+        # Points at a systemic problem — a bad token, an API outage, no network,
+        # or a config that names nothing valid. Leave the published feed alone
+        # rather than replacing it with an empty one.
+        log.error("Nothing could be fetched; leaving %s unchanged", output_path)
         return 1
 
     if not result.advisories:
@@ -530,10 +646,22 @@ def main(
     site_url = config.get("site", {}).get("url", "")
     feed_url = f"{site_url}/feed.xml" if site_url else ""
 
+    advisories = renderable_advisories(result.advisories)
+    if result.advisories and not advisories:
+        # Every record failing points at a changed API or a bug here rather than
+        # bad data, so skipping them all would publish an empty feed.
+        log.error("No advisory could be rendered; leaving %s unchanged", output_path)
+        return 1
+
+    # Added last so that deduplication prefers a fresh record of equal detail.
+    advisories += published_for_failed_targets(result, output_path)
+
     max_items, max_age_days = feed_limits(config)
-    aggregated = aggregate_advisories(
-        result.advisories, max_items=max_items, max_age_days=max_age_days
-    )
+    aggregated = aggregate_advisories(advisories, max_items=max_items, max_age_days=max_age_days)
+
+    if summary_path:
+        with open(summary_path, "a") as summary_file:
+            summary_file.write(run_summary(result, aggregated))
 
     if dry_run:
         log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)
@@ -575,5 +703,6 @@ if __name__ == "__main__":
             index_only=args.index_only,
             dry_run=args.dry_run,
             verbose=args.verbose,
+            summary_path=os.getenv("GITHUB_STEP_SUMMARY"),
         )
     )

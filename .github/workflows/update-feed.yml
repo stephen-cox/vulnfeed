@@ -11,12 +11,14 @@ on:
 permissions:
   contents: read
 
-# Serialise runs so a manual dispatch overlapping the nightly schedule cannot
-# race it to push, which would fail the second one on a non-fast-forward.
-# Scheduled runs must not be cancelled by a manual one.
+# Serialise runs that push to main, so a manual dispatch overlapping the nightly
+# schedule cannot race it and fail on a non-fast-forward. Pull requests push
+# nothing, so each gets its own group. By default GitHub keeps only one pending
+# run per group and cancels the rest; `queue: max` keeps them all.
 concurrency:
-  group: update-feed
+  group: update-feed-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   checks:
@@ -52,8 +54,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The branch tip, not the commit that triggered the run: a run ahead of this
+      # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -91,8 +97,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The branch tip, not the commit that triggered the run: a run ahead of this
+      # one in the queue may have pushed since, and the push below would fail.
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5

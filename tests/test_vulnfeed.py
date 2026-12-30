@@ -423,7 +423,8 @@ def test_collect_advisories_skips_unknown_sources(caplog) -> None:
             result = collect_advisories(config)
 
     mock_fetch.assert_not_called()
-    assert (result.advisories, result.succeeded, result.failed) == ([], [], [])
+    assert (result.advisories, result.succeeded) == ([], [])
+    assert result.failed == ["unsupported source 'nvd'"]
     assert "nvd" in caplog.text
 
 

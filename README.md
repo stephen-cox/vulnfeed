@@ -57,6 +57,18 @@ always the most recent ones that are kept.
 
 Advisories that GitHub has withdrawn are excluded automatically.
 
+### When something fails
+
+A repository or package that cannot be fetched does not stop the others. Its advisories
+that are already in the feed stay there until it can be fetched again, and the run still
+succeeds. Failed targets, invalid config entries and package names that match nothing are
+listed in the run's summary on the **Actions** tab.
+
+The run fails, leaving the published feed unchanged, if nothing could be fetched at all.
+That includes a `config.yaml` with no valid entries.
+
+An advisory that cannot be rendered is logged and left out.
+
 ## Subscribe
 
 After GitHub Pages is enabled for your fork, your feed URL will follow this pattern:

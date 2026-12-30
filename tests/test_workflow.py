@@ -1,0 +1,59 @@
+"""Tests for how the feed workflow's runs queue."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import yaml
+
+WORKFLOW = Path(__file__).parent.parent / ".github" / "workflows" / "update-feed.yml"
+
+
+def concurrency_group(event_name: str, ref: str) -> str:
+    """Resolve the group as GitHub would: its && and || return operands, as Python's do."""
+    group = yaml.safe_load(WORKFLOW.read_text())["concurrency"]["group"]
+    prefix, _, rest = group.partition("${{")
+    expression, _, suffix = rest.partition("}}")
+    python = expression.replace("&&", " and ").replace("||", " or ").strip() or "''"
+    github = SimpleNamespace(event_name=event_name, ref=ref)
+    return f"{prefix}{eval(python, {'github': github})}{suffix}"
+
+
+def test_each_pull_request_has_its_own_group() -> None:
+    """Sharing one group cancelled the checks of PRs opened close together."""
+    groups = {
+        concurrency_group("pull_request", "refs/pull/2/merge"),
+        concurrency_group("pull_request", "refs/pull/3/merge"),
+        concurrency_group("schedule", "refs/heads/main"),
+    }
+
+    assert len(groups) == 3
+
+
+def test_runs_that_push_to_main_share_a_group() -> None:
+    """Overlapping runs would race each other to push."""
+    events = ("schedule", "workflow_dispatch", "push")
+
+    assert len({concurrency_group(event, "refs/heads/main") for event in events}) == 1
+
+
+def test_queued_runs_are_not_cancelled() -> None:
+    concurrency = yaml.safe_load(WORKFLOW.read_text())["concurrency"]
+
+    assert concurrency["queue"] == "max"
+    assert concurrency["cancel-in-progress"] is False
+
+
+def test_jobs_that_push_check_out_the_branch_tip() -> None:
+    """The default is the commit that triggered the run. After queueing behind a
+    run that pushed, that commit is out of date and the push is rejected."""
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    pushing = {
+        name: job["steps"]
+        for name, job in jobs.items()
+        if any("git push" in step.get("run", "") for step in job["steps"])
+    }
+
+    assert set(pushing) == {"build-index", "update-feed"}
+    for steps in pushing.values():
+        checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
+        assert checkout["with"]["ref"] == "${{ github.ref }}"
