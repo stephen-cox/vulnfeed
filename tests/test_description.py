@@ -41,6 +41,44 @@ def test_markdown_is_rendered() -> None:
     assert "<li>one</li>" in html
 
 
+def test_disclosure_tags_are_hidden_and_their_contents_kept() -> None:
+    """GitHub renders these as a collapsible section, not as text."""
+    html = describe(
+        "Intro\n\n<details>\n<summary>Script</summary>\n\n```py\nrun()\n```\n\n</details>\n\n"
+        "<Details open><summary>Output</summary>\n\nTimeout.\n\n</details>\n---\n\nEnd"
+    )
+
+    assert "details" not in html.lower()
+    assert "summary" not in html
+    assert "Script" in html and "run()" in html and "Output" in html and "Timeout." in html
+    assert "<p></p>" not in html
+    assert "<h2></h2>" not in html
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Send `<details>` twice",
+        "```html\n<details>\n```",
+        "Paste &lt;details> here",
+        r"Paste \<details> here",
+        "Paste <details open ontoggle=alert(1)> here",
+        "Paste <details/open/ontoggle=alert(1)> here",
+    ],
+)
+def test_quoted_and_exploit_disclosure_tags_stay_visible(body) -> None:
+    html = describe(body)
+
+    assert "&lt;details" in html
+    assert "details" not in {tag for tag, _ in Tags(html).found}
+
+
+def test_a_table_cell_holding_only_a_disclosure_tag_keeps_its_place() -> None:
+    html = describe("| A | B |\n|---|---|\n| <details> | two |")
+
+    assert html.count("<td>") == 2
+
+
 def test_github_tables_are_rendered() -> None:
     assert "<td>1.2</td>" in describe("| Version |\n|---|\n| 1.2 |")
 

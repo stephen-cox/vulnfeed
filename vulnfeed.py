@@ -14,6 +14,8 @@ import yaml
 from feedgen.entry import FeedEntry
 from feedgen.feed import FeedGenerator
 from markdown_it import MarkdownIt
+from markdown_it.rules_core import StateCore
+from markdown_it.token import Token
 
 import notifications
 import sources
@@ -276,6 +278,39 @@ def _affected_packages(advisory: dict) -> list[str]:
     return lines
 
 
+# GitHub turns these into a collapsible section. With any other attribute they
+# are more likely part of a quoted exploit, so those are left to be shown.
+DISCLOSURE_TAG = re.compile(r"</?(?:details|summary)(?:\s+open)?\s*>", re.IGNORECASE)
+
+
+def _hide_disclosure_tags(state: StateCore) -> None:
+    """Drop <details> and <summary> tags from body text, keeping what they wrap."""
+    kept: list[Token] = []
+    skip_closing = False
+    for token in state.tokens:
+        if skip_closing:
+            skip_closing = False
+            continue
+
+        tags = 0
+        for child in token.children or []:
+            if child.type == "text":
+                child.content, count = DISCLOSURE_TAG.subn("", child.content)
+                tags += count
+
+        # A paragraph or heading that held nothing else would be left empty.
+        emptied = tags and not any(
+            child.content.strip() or child.type not in ("text", "softbreak")
+            for child in token.children or []
+        )
+        if emptied and kept[-1].type in ("paragraph_open", "heading_open"):
+            kept.pop()
+            skip_closing = True
+            continue
+        kept.append(token)
+    state.tokens = kept
+
+
 def _markdown_renderer() -> MarkdownIt:
     """Markdown as GitHub writes it, with any HTML in the source shown as text.
 
@@ -289,6 +324,8 @@ def _markdown_renderer() -> MarkdownIt:
     # Only link what is written as a URL. Guessing would turn file names such as
     # setup.py and run.sh into links to whoever owns those domains.
     markdown.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    # Before text_join, which merges escaped tags (`\\<details>`) into plain text.
+    markdown.core.ruler.before("text_join", "hide_disclosure_tags", _hide_disclosure_tags)
     return markdown
 
 
