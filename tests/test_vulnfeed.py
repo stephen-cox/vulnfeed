@@ -630,17 +630,62 @@ def test_aggregate_advisories_missing_published_at_does_not_break_max_age() -> N
 
 def test_feed_limits_defaults_when_section_absent() -> None:
     """An unmodified fork config must keep working."""
-    assert feed_limits({"feeds": []}) == (DEFAULT_MAX_ITEMS, None)
+    assert feed_limits({"feeds": []}) == (DEFAULT_MAX_ITEMS, None, 0)
 
 
 def test_feed_limits_reads_configured_values() -> None:
-    config = {"feed": {"max_items": 25, "max_age_days": 90}}
+    config = {"feed": {"max_items": 25, "max_age_days": 90, "min_per_project": 3}}
 
-    assert feed_limits(config) == (25, 90)
+    assert feed_limits(config) == (25, 90, 3)
 
 
 def test_feed_limits_allows_disabling_the_cap() -> None:
-    assert feed_limits({"feed": {"max_items": None}}) == (None, None)
+    assert feed_limits({"feed": {"max_items": None}}) == (None, None, 0)
+
+
+def busy_and_quiet() -> list[dict]:
+    """A busy project with ten recent advisories, and a quiet one with three old ones."""
+    busy = [
+        advisory(f"GHSA-busy-{n}", f"2026-06-{n:02d}T00:00:00Z", repo="busy") for n in range(1, 11)
+    ]
+    quiet = [
+        advisory(f"GHSA-quiet-{n}", f"2026-01-{n:02d}T00:00:00Z", repo="quiet") for n in (1, 2, 3)
+    ]
+    return quiet + busy
+
+
+def test_min_per_project_tops_up_quiet_projects_without_displacing_anything() -> None:
+    capped = aggregate_advisories(busy_and_quiet(), max_items=5)
+    topped_up = aggregate_advisories(busy_and_quiet(), max_items=5, min_per_project=2)
+
+    assert {a["repo"] for a in capped} == {"busy"}
+    assert topped_up[:5] == capped
+    # The newest of the quiet project's, and still newest first.
+    assert [a["ghsa_id"] for a in topped_up[5:]] == ["GHSA-quiet-3", "GHSA-quiet-2"]
+
+
+def test_min_per_project_counts_advisories_already_included() -> None:
+    result = aggregate_advisories(busy_and_quiet(), max_items=11, min_per_project=2)
+
+    assert [a["ghsa_id"] for a in result[10:]] == ["GHSA-quiet-3", "GHSA-quiet-2"]
+
+
+def test_min_per_project_does_not_override_the_age_limit() -> None:
+    result = aggregate_advisories(
+        busy_and_quiet(),
+        max_items=5,
+        min_per_project=2,
+        max_age_days=30,
+        now=datetime(2026, 6, 15, tzinfo=UTC),
+    )
+
+    assert {a["repo"] for a in result} == {"busy"}
+
+
+def test_min_per_project_with_fewer_advisories_than_the_minimum() -> None:
+    result = aggregate_advisories(busy_and_quiet(), max_items=5, min_per_project=50)
+
+    assert len(result) == 13
 
 
 def test_main_applies_configured_feed_limits(tmp_path) -> None:

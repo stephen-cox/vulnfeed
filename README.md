@@ -19,6 +19,7 @@ site:
 
 feed:
   max_items: 100        # most recent advisories to publish
+  # min_per_project: 5  # optional: also include at least this many per repo or package
   # max_age_days: 365   # optional: also drop anything older than this
 
 feeds:
@@ -51,9 +52,13 @@ logs `No advisories found for <package>; check the package name` to make a typo 
 Advisories arriving from both sources are deduplicated by GHSA ID and then by CVE ID,
 keeping whichever record carries more detail.
 
-The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100` and no
-age limit. Both limits are applied after advisories are sorted newest-first, so it is
-always the most recent ones that are kept.
+The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100`, no
+minimum per project and no age limit. Limits are applied after advisories are sorted
+newest-first, so it is always the most recent ones that are kept.
+
+`min_per_project` stops busy projects crowding out quiet ones. Any repository or package
+with fewer than that many advisories in the feed has its next most recent ones added, on
+top of `max_items`. Advisories older than `max_age_days` are never added.
 
 Advisories that GitHub has withdrawn are excluded automatically.
 

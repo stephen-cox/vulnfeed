@@ -6,8 +6,11 @@ feed:
   # Most recent advisories to publish. Subscribers re-download the whole
   # feed on every poll, so this bounds it.
   max_items: 100
-  # Optional: also drop anything published longer ago than this.
-  # max_age_days: 365
+  # On top of max_items, include at least this many from each repository or
+  # package, so busy projects do not crowd out quiet ones.
+  min_per_project: 5
+  # Drop anything published longer ago than this.
+  max_age_days: 365
 
 feeds:
   - source: github

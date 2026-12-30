@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import sys
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html import escape
@@ -22,6 +23,7 @@ log = logging.getLogger("vulnfeed")
 # existing forks keep working untouched.
 DEFAULT_MAX_ITEMS = 100
 DEFAULT_MAX_AGE_DAYS: int | None = None
+DEFAULT_MIN_PER_PROJECT = 0
 
 # Sorts advisories with no usable publication time after every real one.
 UNKNOWN_DATE = datetime.min.replace(tzinfo=UTC)
@@ -143,6 +145,7 @@ def aggregate_advisories(
     advisories: list[dict],
     max_items: int | None = None,
     max_age_days: int | None = None,
+    min_per_project: int = 0,
     now: datetime | None = None,
 ) -> list[dict]:
     """Deduplicate, drop withdrawn advisories, sort newest first, and trim."""
@@ -167,18 +170,28 @@ def aggregate_advisories(
 
     # Applied after sorting, so the newest advisories are the ones retained.
     if max_items is not None and len(ordered) > max_items:
-        log.info("Trimming feed from %d to %d items", len(ordered), max_items)
-        ordered = ordered[:max_items]
+        kept = ordered[:max_items]
+        # A busy project can fill the feed on its own, so top up the quiet ones.
+        # This adds rather than caps the busy ones: a cap would drop advisories
+        # nobody has seen yet whenever a project publishes many at once.
+        counts = Counter(advisory.get("repo") for advisory in kept)
+        for advisory in ordered[max_items:]:
+            if counts[advisory.get("repo")] < min_per_project:
+                counts[advisory.get("repo")] += 1
+                kept.append(advisory)
+        log.info("Trimming feed from %d to %d items", len(ordered), len(kept))
+        ordered = kept
 
     return ordered
 
 
-def feed_limits(config: dict) -> tuple[int | None, int | None]:
+def feed_limits(config: dict) -> tuple[int | None, int | None, int]:
     """Read retention limits from the optional `feed:` config section."""
     feed_config = config.get("feed") or {}
     return (
         feed_config.get("max_items", DEFAULT_MAX_ITEMS),
         feed_config.get("max_age_days", DEFAULT_MAX_AGE_DAYS),
+        feed_config.get("min_per_project") or DEFAULT_MIN_PER_PROJECT,
     )
 
 
@@ -656,8 +669,13 @@ def main(
     # Added last so that deduplication prefers a fresh record of equal detail.
     advisories += published_for_failed_targets(result, output_path)
 
-    max_items, max_age_days = feed_limits(config)
-    aggregated = aggregate_advisories(advisories, max_items=max_items, max_age_days=max_age_days)
+    max_items, max_age_days, min_per_project = feed_limits(config)
+    aggregated = aggregate_advisories(
+        advisories,
+        max_items=max_items,
+        max_age_days=max_age_days,
+        min_per_project=min_per_project,
+    )
 
     if summary_path:
         with open(summary_path, "a") as summary_file:
