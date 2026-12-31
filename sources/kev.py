@@ -8,7 +8,7 @@ advisory was read, so each entry is an item of its own, dated when CISA added it
 import logging
 import re
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import get_with_retries
 
 log = logging.getLogger("vulnfeed")
@@ -74,7 +74,7 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     result = SourceResult()
 
     patterns = {}
-    for product in feed_config.get("products", []):
+    for product in entries(feed_config, "products"):
         try:
             patterns[f"kev:{product}"] = _product_pattern(product)
         except ValueError as exc:
@@ -91,14 +91,18 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
         return result
 
     for label, pattern in patterns.items():
-        # Most products are never listed, so finding nothing is not worth a warning.
-        result.record_success(
-            label,
-            [
-                normalise(entry, label)
+        try:
+            listed = [
+                entry
                 for entry in catalogue
                 if pattern.search(f"{entry.get('vendorProject')} {entry.get('product')}")
-            ],
-        )
+            ]
+            advisories = result.normalise_all(label, listed, normalise)
+        except Exception as exc:
+            result.record_failure(label, exc)
+            continue
+
+        # Most products are never listed, so finding nothing is not worth a warning.
+        result.record_success(label, advisories)
 
     return result

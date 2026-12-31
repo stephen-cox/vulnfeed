@@ -55,7 +55,16 @@ PUBLISHED_CVSS = re.compile(
 
 def load_config(config_path: str = "config.yaml") -> dict:
     with open(config_path) as config_file:
-        return yaml.safe_load(config_file)
+        config = yaml.safe_load(config_file)
+    if not isinstance(config, dict):
+        raise ValueError(f"{config_path} has no settings in it")
+    # A section left blank is read as None. That means the same as leaving it out.
+    return {section: value for section, value in config.items() if value is not None}
+
+
+def feed_entries(config: dict) -> list[dict]:
+    """The entries under `feeds:`, without any that are not a mapping."""
+    return [feed for feed in sources.entries(config, "feeds") if isinstance(feed, dict)]
 
 
 def _published_at(advisory: dict) -> datetime:
@@ -508,23 +517,25 @@ def _render_advisories(advisories: list[dict] | None) -> str:
 def _render_targets(config: dict) -> str:
     """List what each configured source watches, whichever sources are in use."""
     groups = []
-    for feed in config.get("feeds", []):
+    for feed in feed_entries(config):
         source = feed.get("source")
         if source == "github":
-            targets = list(feed.get("repos", []))
+            targets = [str(repo) for repo in sources.entries(feed, "repos")]
             heading = "Repository security advisories"
         elif source == "ghsa":
-            targets = [sources.ghsa.package_label(package) for package in feed.get("packages", [])]
+            packages = sources.entries(feed, "packages")
+            targets = [sources.ghsa.package_label(package) for package in packages]
             heading = "Advisory database, by package"
         elif source == "osv":
-            targets = [sources.osv.repository_name(repo) for repo in feed.get("repos") or []]
-            targets += [sources.osv.package_name(item) for item in feed.get("packages") or []]
+            targets = [sources.osv.repository_name(repo) for repo in sources.entries(feed, "repos")]
+            packages = sources.entries(feed, "packages")
+            targets += [sources.osv.package_name(package) for package in packages]
             heading = "CVEs from OSV.dev, by repository or package"
         elif source == "kev":
-            targets = [str(product) for product in feed.get("products", [])]
+            targets = [str(product) for product in sources.entries(feed, "products")]
             heading = "Known exploited vulnerabilities, by product"
         elif source == "rss":
-            labels = [sources.rss.feed_label(item) for item in feed.get("feeds") or []]
+            labels = [sources.rss.feed_label(item) for item in sources.entries(feed, "feeds")]
             targets = [label.removeprefix(sources.rss.LABEL_PREFIX) for label in labels]
             heading = "Projects' own advisory feeds"
         else:
@@ -689,7 +700,12 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
     """
     combined = sources.SourceResult()
 
-    for feed in config.get("feeds", []):
+    for feed in sources.entries(config, "feeds"):
+        if not isinstance(feed, dict):
+            log.error("Skipping %r in config; a feed entry needs a source and its targets", feed)
+            combined.failed.append(f"feed entry {feed!r}")
+            continue
+
         name = feed.get("source")
         fetch = sources.get_source(name)
         if fetch is None:
@@ -704,7 +720,7 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
             log.error("The %s entry in config lists nothing to fetch; check its keys", name)
             fetched.failed.append(f"{name} entry with nothing to fetch")
         if fetched.succeeded:
-            combined.working.add(name)
+            combined.working.add(feed["source"])
         combined.merge(fetched)
 
     return combined
@@ -716,7 +732,7 @@ def reachable(config: dict, result: sources.SourceResult) -> bool:
     GitHub supplies most of the feed. If a bad token or an outage took all of it,
     another source still working must not make the run look healthy.
     """
-    configured = {feed.get("source") for feed in config.get("feeds", [])}
+    configured = {feed.get("source") for feed in feed_entries(config)}
     needed = configured & GITHUB_SOURCES or configured
     return bool(needed & result.working)
 

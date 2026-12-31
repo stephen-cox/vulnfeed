@@ -22,7 +22,7 @@ from zipfile import ZipFile
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import MAX_PAGES, get_with_retries, post_query
 
 log = logging.getLogger("vulnfeed")
@@ -97,7 +97,7 @@ def is_wildcard(name: str) -> bool:
     return name.endswith("*")
 
 
-def fetch_matching(package: dict, listed: set[str]) -> list[tuple[str, dict]]:
+def fetch_matching(package: dict, listed: set[str]) -> list[tuple[dict, str]]:
     """Fetch every OSV record for packages matching a name such as `drupal/*`.
 
     Returns each with the names it matched. The API has no such search, so this
@@ -116,13 +116,12 @@ def fetch_matching(package: dict, listed: set[str]) -> list[tuple[str, dict]]:
                 continue
             vulnerability = json.loads(content)
             names = {
-                affected["package"]["name"]
+                (affected.get("package") or {}).get("name") or ""
                 for affected in vulnerability.get("affected") or []
-                if "package" in affected
             }
             matched = sorted(name for name in names if name.startswith(prefix))
             if matched and not names & listed:
-                matches.append((", ".join(matched), vulnerability))
+                matches.append((vulnerability, ", ".join(matched)))
 
     return matches
 
@@ -211,12 +210,17 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
     }
 
 
+def _normalise_match(match: tuple[dict, str], label: str) -> dict:
+    vulnerability, package = match
+    return normalise(vulnerability, label, package)
+
+
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
     """Fetch every repo and package in one `source: osv` entry. OSV needs no token."""
     result = SourceResult()
 
-    packages = feed_config.get("packages") or []
-    targets = [(repo, repository_name(repo)) for repo in feed_config.get("repos") or []]
+    packages = entries(feed_config, "packages")
+    targets = [(repo, repository_name(repo)) for repo in entries(feed_config, "repos")]
     targets += [(package, package_name(package)) for package in packages]
     listed = {str(package.get("name")) for package in packages if isinstance(package, dict)}
 
@@ -225,10 +229,11 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
         try:
             query = _query(target)
             if is_wildcard(query["name"]):
-                found = fetch_matching(query, listed)
-                advisories = [normalise(v, label, package) for package, v in found]
+                matches = fetch_matching(query, listed)
+                advisories = result.normalise_all(label, matches, _normalise_match)
             else:
-                advisories = [normalise(v, label) for v in fetch_vulnerabilities(query)]
+                found = fetch_vulnerabilities(query)
+                advisories = result.normalise_all(label, found, normalise)
         except Exception as exc:
             result.record_failure(label, exc)
             continue

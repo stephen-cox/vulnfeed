@@ -168,6 +168,18 @@ def test_index_lists_osv_and_kev_targets() -> None:
     assert_well_formed(html)
 
 
+def test_index_handles_malformed_entries() -> None:
+    """The page is built after everything is fetched, so an error here lost the whole run."""
+    keys = {"github": "repos", "ghsa": "packages", "osv": "repos", "kev": "products"}
+    blank = [{"source": source, key: None} for source, key in keys.items()]
+    feeds = ["github", None, *blank, {"source": "ghsa", "packages": ["vendor/widget"]}]
+    html = generate_index({"feeds": [*feeds, {"source": "github", "repos": [None, "o/r"]}]}, [])
+
+    assert "<li>vendor/widget</li>" in html
+    assert "<li>o/r</li>" in html
+    assert_well_formed(html)
+
+
 def test_index_handles_a_config_with_no_feeds() -> None:
     html = generate_index({"site": {}}, [])
 

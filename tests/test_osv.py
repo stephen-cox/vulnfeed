@@ -279,6 +279,26 @@ def test_one_failure_does_not_stop_the_others(api) -> None:
     assert len(result.advisories) == 1
 
 
+def test_a_malformed_record_does_not_cost_the_others(api) -> None:
+    api.repos["https://github.com/owner/repo"] = [
+        vulnerability("CVE-2026-1", aliases=[None]),
+        vulnerability("CVE-2026-2"),
+    ]
+    api.exports["Packagist"] = [
+        module_record("drupal/one", 1, aliases=[None]),
+        module_record("drupal/two", 2),
+        module_record("drupal/three", 3, affected=[{"package": {"ecosystem": "drupal/"}}]),
+    ]
+
+    result = osv.fetch_advisories(
+        {"repos": ["owner/repo"], "packages": [{"ecosystem": "Packagist", "name": "drupal/*"}]}
+    )
+
+    assert result.failed == []
+    assert [a["ghsa_id"] for a in result.advisories] == ["CVE-2026-2", "DRUPAL-CONTRIB-2026-2"]
+    assert ["1 of 2 records" in warning for warning in result.warnings] == [True, True]
+
+
 def test_the_github_token_is_not_sent(api) -> None:
     api.repos["https://github.com/owner/repo"] = [vulnerability()]
 

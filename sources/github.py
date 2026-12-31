@@ -7,7 +7,7 @@ parties live in the global advisory database and need a different source.
 
 import logging
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import PER_PAGE, paginate
 
 log = logging.getLogger("vulnfeed")
@@ -36,6 +36,11 @@ def fetch_repo_advisories(repo: str, token: str | None = None) -> list[dict]:
     )
 
 
+def normalise(advisory: dict, label: str) -> dict:
+    """Add the origin label. This API's own shape is the shared one."""
+    return {**advisory, "repo": label}
+
+
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
     """Fetch every repo in one `source: github` config entry.
 
@@ -44,15 +49,14 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     """
     result = SourceResult()
 
-    for repo in feed_config.get("repos", []):
+    for repo in map(str, entries(feed_config, "repos")):
         try:
-            advisories = fetch_repo_advisories(repo, token=token)
+            found = fetch_repo_advisories(repo, token=token)
+            advisories = result.normalise_all(repo, found, normalise)
         except Exception as exc:
             result.record_failure(repo, exc)
             continue
 
-        for advisory in advisories:
-            advisory["repo"] = repo
         result.record_success(repo, advisories)
 
     return result

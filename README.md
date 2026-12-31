@@ -179,7 +179,8 @@ and neither worked, even if OSV or CISA did.
 A server that asks for a wait of more than a minute counts as a failure, and is tried again
 on the next run. If building the feed hangs, it is stopped after 30 minutes.
 
-An advisory that cannot be rendered is logged and left out.
+An advisory that cannot be rendered is logged and left out. So is a record that cannot be
+read, and the summary says how many. If that is all of them, the target counts as failed.
 
 ## Subscribe
 

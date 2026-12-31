@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin
 from xml.etree import ElementTree
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import get_with_retries
 
 log = logging.getLogger("vulnfeed")
@@ -77,6 +77,16 @@ class _MarkdownBuilder(HTMLParser):
         if self.text and not self.after_label:
             self.text = self.text.rstrip() + separator
 
+    def _open_link(self, href: str) -> None:
+        try:
+            url = urljoin(self.base_url, href)
+        except ValueError:
+            # Such as http://[internal]/, from an exploit. Only its text is kept, as a
+            # renderer would repair the address into that of some other host.
+            return
+        self.links.append(url.replace("<", "%3C").replace(">", "%3E"))
+        self.text += "["
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         classes = set((values.get("class") or "").split())
@@ -112,9 +122,7 @@ class _MarkdownBuilder(HTMLParser):
             self.text += "`"
             self.in_code = True
         elif tag == "a":
-            url = urljoin(self.base_url, (values.get("href") or "").strip())
-            self.links.append(url.replace("<", "%3C").replace(">", "%3E"))
-            self.text += "["
+            self._open_link((values.get("href") or "").strip())
         elif "field-label" in classes:
             self.in_label = True
 
@@ -223,10 +231,10 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     """Fetch every feed in one `source: rss` config entry. The token is not for them."""
     result = SourceResult()
 
-    for feed in feed_config.get("feeds") or []:
+    for feed in entries(feed_config, "feeds"):
         label = feed_label(feed)
         try:
-            advisories = [normalise(item, label) for item in fetch_items(feed["url"])]
+            advisories = result.normalise_all(label, fetch_items(feed["url"]), normalise)
         except Exception as exc:
             result.record_failure(label, exc)
             continue

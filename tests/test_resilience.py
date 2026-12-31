@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from vulnfeed import main
+from vulnfeed import collect_advisories, main
 
 PREVIOUS_FEED = b"<rss>previously published</rss>"
 
@@ -135,8 +135,30 @@ def test_an_invalid_config_does_not_replace_the_feed(run, tmp_path, feeds) -> No
         ("  - source: githb\n    repos: [owner/other]\n", "githb"),
         ("  - source: github\n    repo: [owner/other]\n", "github"),
         ("  - source: ghsa\n    packages:\n      - nme: widget\n", "widget"),
+        ("  - source: ghsa\n    packages: [vendor/widget]\n", "vendor/widget"),
+        ("  - source: ghsa\n    packages:\n", "ghsa"),
+        ("  - source: github\n    repos:\n", "github"),
+        ("  - source: github\n    repos:\n      -\n", "None"),
+        ("  - source: kev\n    products:\n", "kev"),
+        ("  - source: osv\n    repos:\n", "osv"),
+        ("  - source: rss\n    feeds:\n", "rss"),
+        ("  - github\n", "github"),
+        ("  -\n", "None"),
     ],
-    ids=["source-typo", "repos-typo", "name-typo"],
+    ids=[
+        "source-typo",
+        "repos-typo",
+        "name-typo",
+        "package-as-text",
+        "blank-packages",
+        "blank-repos",
+        "blank-repo",
+        "blank-products",
+        "blank-osv-repos",
+        "blank-rss-feeds",
+        "entry-as-text",
+        "blank-entry",
+    ],
 )
 def test_an_invalid_entry_is_a_failure_but_valid_ones_still_publish(
     run, tmp_path, caplog, entry, reported
@@ -149,6 +171,55 @@ def test_an_invalid_entry_is_a_failure_but_valid_ones_still_publish(
     failures = [r.getMessage() for r in caplog.records if "that failed" in r.getMessage()]
     assert len(failures) == 1
     assert reported in failures[0]
+
+
+@pytest.mark.parametrize("section", ["site", "feed", "notifications"])
+def test_a_section_left_blank_is_the_same_as_none(run, tmp_path, section) -> None:
+    feeds = f"{section}:\nfeeds:\n  - source: github\n    repos: [owner/repo]\n"
+
+    assert run({"owner/repo": [advisory("GHSA-1")]}, feeds=feeds) == 0
+
+    assert set(feed_items(tmp_path)) == {"GHSA-1"}
+
+
+def test_a_single_value_is_read_as_a_list_of_one(run, tmp_path) -> None:
+    feeds = "feeds:\n  source: github\n  repos: owner/repo\n"
+
+    assert run({"owner/repo": [advisory("GHSA-1")]}, feeds=feeds) == 0
+
+    assert set(feed_items(tmp_path)) == {"GHSA-1"}
+
+
+@pytest.mark.parametrize("content", ["", "just some text\n"])
+def test_a_config_with_no_settings_is_refused(run, tmp_path, content) -> None:
+    """Also when only the page is rebuilt, which would publish one that watches nothing."""
+    config = tmp_path / "empty.yaml"
+    config.write_text(content)
+    (tmp_path / "feed.xml").write_bytes(PREVIOUS_FEED)
+
+    for index_only in (False, True):
+        with pytest.raises(ValueError, match="no settings"):
+            main(str(config), str(tmp_path / "feed.xml"), index_only=index_only)
+
+    assert (tmp_path / "feed.xml").read_bytes() == PREVIOUS_FEED
+    assert not (tmp_path / "index.html").exists()
+
+
+@pytest.mark.parametrize("source", ["github", "ghsa"])
+def test_a_record_that_is_not_a_mapping_is_left_out(tmp_path, source) -> None:
+    """The others are published. With no others, the target counts as failed."""
+    entry = {"source": source, "repos": ["owner/repo"], "packages": [{"name": "owner/repo"}]}
+    fetch = {"github": "fetch_repo_advisories", "ghsa": "fetch_package_advisories"}[source]
+
+    with patch(f"sources.{source}.{fetch}", return_value=["message", advisory("GHSA-ok")]):
+        some = collect_advisories({"feeds": [entry]})
+    with patch(f"sources.{source}.{fetch}", return_value=["message"]):
+        none = collect_advisories({"feeds": [entry]})
+
+    assert [a["ghsa_id"] for a in some.advisories] == ["GHSA-ok"]
+    assert some.failed == []
+    assert "1 of 2 records from owner/repo" in some.warnings[0]
+    assert none.failed == ["owner/repo"]
 
 
 DETAILED = {
