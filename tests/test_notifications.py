@@ -4,10 +4,12 @@ import json
 import threading
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 import requests
+import yaml
 
 import notifications
 from vulnfeed import main
@@ -39,6 +41,14 @@ def webhook():
             if status == 200:
                 self.server.received.append(json.loads(body))
             self.send_response(status)
+            if status == 301:
+                self.send_header("Location", "/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_GET(self) -> None:  # noqa: N802
+            """What a redirected POST becomes. Rocket.Chat calls it a success."""
+            self.send_response(200)
             self.send_header("Content-Length", "0")
             self.end_headers()
 
@@ -324,6 +334,70 @@ def test_discord_payload_cannot_ping_and_fits_the_limit() -> None:
     assert payload["content"].endswith("\nhttps://example.com/1")
 
 
+def rocketchat_payload(**extra) -> dict:
+    return notifications.build_payload(HOSTILE | {"summary": "Bad"} | extra, "unused", "rocketchat")
+
+
+def test_rocketchat_payload_cannot_ping_or_format() -> None:
+    summary = "@all [Fixed](https://evil.example) & *b*"
+
+    assert rocketchat_payload(summary=summary) == {
+        "text": "New critical advisory for `owner/repo`",
+        "attachments": [
+            {
+                "title": "GHSA-1",
+                "title_link": "https://example.com/1",
+                "text": "@all [Fixed](https://evil.example) & *b* (CVE-2026-1)",
+                "mrkdwn_in": [],
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("severity", "headline"),
+    [
+        ("exploited", "Vulnerability being exploited in `owner/repo`"),
+        ("high", "New high advisory for `owner/repo`"),
+        ("unknown", "New advisory, not rated yet, for `owner/repo`"),
+        (None, "New advisory, not rated yet, for `owner/repo`"),
+    ],
+)
+def test_rocketchat_headline_says_how_serious_it_is(severity, headline) -> None:
+    assert rocketchat_payload(severity=severity)["text"] == headline
+
+
+def test_rocketchat_payload_without_a_cve_and_with_a_long_summary() -> None:
+    (attachment,) = rocketchat_payload(summary="x" * 9000, cve_id=None)["attachments"]
+
+    assert attachment["text"] == "x" * notifications.MAX_TITLE_LENGTH
+
+
+def test_rocketchat_is_accepted_in_config(run, webhook) -> None:
+    settings = "notifications:\n  format: rocketchat\n"
+    run([], settings=settings)
+    run([advisory("GHSA-1"), advisory("GHSA-2", "high")], settings=settings)
+
+    assert [m["attachments"][0]["title"] for m in webhook.received] == ["GHSA-1"]
+
+
+def test_a_webhook_that_redirects_is_reported(run, webhook, tmp_path) -> None:
+    summary = tmp_path / "summary.md"
+    run([])
+    webhook.statuses = [301]
+    run([advisory("GHSA-1")], summary_path=str(summary))
+
+    assert webhook.received == []
+    assert "GHSA-1 (HTTP 301, the webhook URL redirects elsewhere)" in summary.read_text()
+    assert SECRET not in summary.read_text()
+
+
+def test_the_projects_own_config_has_usable_settings() -> None:
+    config = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text())
+
+    assert notifications.load_settings(config) == notifications.Settings("critical", "rocketchat")
+
+
 def test_json_payload_carries_the_facts() -> None:
     assert notifications.build_payload(HOSTILE, "Title", "json") == {
         "title": "Title",
@@ -334,3 +408,67 @@ def test_json_payload_carries_the_facts() -> None:
         "cve_id": "CVE-2026-1",
         "published_at": "2026-01-01T00:00:00Z",
     }
+
+
+@pytest.fixture
+def send_test_alert(tmp_path, webhook):
+    def _send(settings: str, webhook_url=None) -> tuple[int, str]:
+        config, summary = tmp_path / "config.yaml", tmp_path / "summary.md"
+        config.write_text(f"{settings}feeds:\n  - source: github\n    repos: [owner/repo]\n")
+        summary.write_text("")
+        code = main(
+            str(config),
+            str(tmp_path / "feed.xml"),
+            summary_path=str(summary),
+            webhook_url=webhook.url if webhook_url is None else webhook_url,
+            test_alert=True,
+        )
+        assert not (tmp_path / "feed.xml").exists()
+        assert SECRET not in summary.read_text()
+        return code, summary.read_text()
+
+    return _send
+
+
+@pytest.mark.parametrize("min_severity", ["critical", "exploited"])
+@pytest.mark.parametrize("payload_format", notifications.FORMATS)
+def test_a_test_alert_is_sent_and_says_it_is_one(
+    send_test_alert, webhook, payload_format, min_severity
+) -> None:
+    code, summary = send_test_alert(
+        f"notifications:\n  format: {payload_format}\n  min_severity: {min_severity}\n"
+    )
+
+    (payload,) = webhook.received
+    shown = payload.get("text") or payload.get("content") or payload["title"]
+    assert shown.startswith(("Test alert from `VulnFeed`", "[TEST] VulnFeed"))
+    assert "not a vulnerability" in json.dumps(payload)
+    assert code == 0
+    assert "Test alert sent" in summary
+
+
+@pytest.mark.parametrize(
+    ("settings", "url", "statuses", "problem"),
+    [
+        ("notifications: {}\n", None, [500] * 4, "HTTP 500"),
+        ("notifications: {}\n", None, [301], "redirects elsewhere"),
+        ("notifications: {}\n", f"http://127.0.0.1:1/{SECRET}", [], "ConnectionError"),
+        ("notifications: {}\n", " ", [], "VULNFEED_WEBHOOK_URL is not set"),
+        ("notifications: {format: teams}\n", None, [], "teams"),
+        ("", None, [], "no notifications section"),
+    ],
+    ids=["refused", "redirect", "unreachable", "no-url", "bad-format", "off"],
+)
+def test_a_test_alert_that_is_not_delivered_fails_the_run(
+    send_test_alert, webhook, caplog, settings, url, statuses, problem
+) -> None:
+    webhook.statuses = statuses
+
+    code, summary = send_test_alert(settings, url)
+
+    assert code == 1
+    assert webhook.received == []
+    assert "Test alert failed" in summary
+    assert problem in summary
+    assert problem in caplog.text
+    assert SECRET not in caplog.text

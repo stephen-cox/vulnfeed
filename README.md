@@ -118,22 +118,33 @@ Advisories that GitHub has withdrawn are excluded automatically.
 
 ### Notifications
 
-VulnFeed can post each new advisory to a webhook, such as a Slack or Discord channel. This
-is off unless `config.yaml` has a `notifications:` section:
+VulnFeed can post each new advisory to a webhook, such as a Rocket.Chat, Slack or Discord
+channel. This is off unless `config.yaml` has a `notifications:` section:
 
 ```yaml
 notifications:
   min_severity: critical  # low, medium, high, critical or exploited (default: critical)
-  format: slack           # slack, discord or json (default: json)
+  format: rocketchat      # rocketchat, slack, discord or json (default: json)
 ```
 
 To set it up:
 
-1. Create an incoming webhook in Slack or Discord and copy its URL.
+1. Create an incoming webhook in Rocket.Chat, Slack or Discord and copy its URL.
 2. In your repository, go to **Settings → Secrets and variables → Actions** and add a
    repository secret named `VULNFEED_WEBHOOK_URL` with that URL. Do not put the URL in
    `config.yaml`: anyone who has it can post to your channel.
 3. Add the section above to `config.yaml`.
+4. Check that it works: go to **Actions → Update security feed → Run workflow**, tick **Send
+   a test alert instead of updating the feed**, and run it. A message labelled as a test
+   should appear in the channel. If it cannot be delivered, the run fails and says why.
+
+In Rocket.Chat, an administrator does step 1 under **Administration → Workspace →
+Integrations → New → Incoming**: turn on **Enabled**, fill in **Post to channel**, and set
+**Post as** to `rocket.cat` or another account with the `bot` role. Leave **Script enabled**
+off. GitHub's servers have to be able to reach your Rocket.Chat server, and the URL should
+start with `https://`. One that redirects is reported as a failure. `HTTP 500` can mean that
+the URL is wrong or incomplete, and `ConnectionError` or `ConnectTimeout` that the server
+cannot be reached.
 
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.
@@ -177,7 +188,9 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 1. Fork this repository.
 2. Edit `config.yaml` and list the repositories you want to monitor.
 3. In your fork, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. The workflow runs daily at **4:00 UTC**. You can also run it manually from the **Actions** tab.
+4. The workflow is scheduled every two hours, at 17 minutes past. GitHub often starts scheduled
+   runs late, and may skip some. You can also run it manually from the **Actions** tab. A run
+   that finds nothing new updates the time on the site, but does not add a commit.
 
 ## Local development
 
@@ -195,6 +208,7 @@ python vulnfeed.py
 --output OUTPUT   path to write the RSS feed to (default: public/feed.xml)
 --index-only      regenerate index.html without fetching
 --dry-run         fetch and report counts without writing any file
+--test-alert      send a test message to the webhook, and stop
 -v, --verbose     enable debug logging
 ```
 

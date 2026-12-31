@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Commit generated files, if they changed, and push them to the current branch.
+# A new build time is not a change. Most runs find no new advisories, and the site
+# is deployed from the job's own files either way.
 #
 # Usage: commit-and-push.sh <message> <file>...
 #
@@ -15,8 +17,8 @@ message=$1
 shift
 
 git add -- "$@"
-if git diff --cached --quiet; then
-  echo "No changes to $*"
+if git diff --cached --quiet -I'<lastBuildDate>' -I'advisories, last updated'; then
+  echo "Nothing new in $*"
   exit 0
 fi
 

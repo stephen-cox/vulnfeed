@@ -15,9 +15,9 @@ feed:
 
 # Optional: send new advisories to a webhook. Needs the VULNFEED_WEBHOOK_URL
 # Actions secret; see README.md.
-# notifications:
-#   min_severity: critical  # low, medium, high, critical or exploited
-#   format: slack           # slack, discord or json
+notifications:
+  min_severity: critical  # low, medium, high, critical or exploited
+  format: rocketchat      # rocketchat, slack, discord or json
 
 feeds:
   - source: github

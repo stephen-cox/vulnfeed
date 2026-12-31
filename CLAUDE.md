@@ -1,7 +1,7 @@
 
 # VulnFeed
 
-Aggregated security advisory RSS feed for chosen open source projects. Runs daily via GitHub Actions and publishes to GitHub Pages.
+Aggregated security advisory RSS feed for chosen open source projects. Runs every two hours via GitHub Actions and publishes to GitHub Pages.
 
 ## Tech Stack
 
@@ -65,6 +65,7 @@ pip install -r requirements.txt
 - `python vulnfeed.py` — run the feed generator (set GITHUB_TOKEN env var for API access)
 - `python vulnfeed.py --dry-run` — fetch and report counts without writing anything
 - `python vulnfeed.py --index-only` — rebuild the landing page from the published feed
+- `python vulnfeed.py --test-alert` — send a test message to the webhook (set VULNFEED_WEBHOOK_URL)
 - `python -m pytest tests/ -v` — run tests
 - `ruff check .` — lint
 - `ruff format --check .` — check formatting

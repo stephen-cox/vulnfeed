@@ -3,6 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 import yaml
 
 WORKFLOW = Path(__file__).parent.parent / ".github" / "workflows" / "update-feed.yml"
@@ -58,3 +59,28 @@ def test_jobs_that_push_check_out_the_branch_tip() -> None:
     for steps in pushing.values():
         checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"]["ref"] == "${{ github.ref }}"
+
+
+@pytest.mark.parametrize(
+    ("event_name", "test_alert", "expected"),
+    [
+        ("schedule", None, {"update-feed"}),
+        ("workflow_dispatch", False, {"update-feed"}),
+        ("workflow_dispatch", True, {"test-alert"}),
+        ("push", None, {"build-index"}),
+        ("pull_request", None, set()),
+    ],
+)
+def test_each_event_runs_one_job_besides_the_checks(event_name, test_alert, expected) -> None:
+    """A test alert must not also publish, and a pull request must not reach the webhook."""
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    context = {
+        "github": SimpleNamespace(event_name=event_name),
+        "inputs": SimpleNamespace(test_alert=test_alert),
+    }
+
+    def runs(job: str) -> bool:
+        condition = jobs[job]["if"].replace("&&", " and ").replace("||", " or ")
+        return bool(eval(condition.replace("!", " not "), context))
+
+    assert {job for job in ("update-feed", "test-alert", "build-index") if runs(job)} == expected
