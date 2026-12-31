@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -185,7 +186,8 @@ def test_a_new_build_time_alone_is_not_committed(repos) -> None:
 def test_the_ignored_lines_are_the_ones_holding_the_build_time() -> None:
     """Otherwise rewording the page would bring back a commit from every run."""
     ignored = re.findall(r"-I'([^']+)'", SCRIPT.read_text())
-    outputs = (generate_feed([], feed_url="https://x").decode(), generate_index({}, []))
+    page = generate_index({}, [], datetime.now(UTC))
+    outputs = (generate_feed([], feed_url="https://x").decode(), page)
 
     matches = [[line for line in out.splitlines() for i in ignored if i in line] for out in outputs]
 

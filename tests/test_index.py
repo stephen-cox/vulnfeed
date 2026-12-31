@@ -1,10 +1,13 @@
 """Tests for the published landing page."""
 
+import re
+from datetime import UTC, datetime, timedelta, timezone
 from html.parser import HTMLParser
+from unittest.mock import patch
 
 import pytest
 
-from vulnfeed import generate_index, main, read_published_advisories
+from vulnfeed import generate_index, main, read_build_time, read_published_advisories
 
 VOID_ELEMENTS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track"}
@@ -107,11 +110,53 @@ def test_index_falls_back_to_the_unknown_badge() -> None:
     assert '<span class="badge unknown">UNKNOWN</span>' in html
 
 
-def test_index_shows_a_last_updated_timestamp() -> None:
+def test_index_says_when_the_advisories_were_fetched() -> None:
+    summer = datetime(2026, 7, 1, 1, 30, tzinfo=timezone(timedelta(hours=2)))
+    html = generate_index(CONFIG, ADVISORIES, summer)
+
+    assert ">2 advisories, last updated 30 Jun 2026 at 23:30 UTC.<" in html
+
+
+def test_index_claims_no_time_it_does_not_know() -> None:
     html = generate_index(CONFIG, ADVISORIES)
 
-    assert "2 advisories, last updated" in html
-    assert "UTC" in html
+    assert ">2 advisories.<" in html
+    assert "last updated" not in html
+
+
+@pytest.mark.parametrize("built", ["Thu, 01 Jan 2026 08:17:05 +0000", "soon", None])
+def test_rebuilding_the_page_does_not_make_the_feed_look_fresh(tmp_path, built) -> None:
+    """Every push did, which could hide that scheduled updates had stopped."""
+    from vulnfeed import generate_feed
+
+    config_file, feed_path = tmp_path / "config.yaml", tmp_path / "feed.xml"
+    config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
+    element = f"<lastBuildDate>{built}</lastBuildDate>" if built else ""
+    feed = generate_feed(ADVISORIES).decode()
+    feed_path.write_text(re.sub("<lastBuildDate>.*</lastBuildDate>", element, feed))
+
+    main(config_path=str(config_file), output_path=str(feed_path), index_only=True)
+
+    html = (tmp_path / "index.html").read_text()
+    if built and built.startswith("Thu"):
+        assert "2 advisories, last updated 1 Jan 2026 at 08:17 UTC." in html
+    else:
+        assert "2 advisories." in html
+        assert "last updated" not in html
+
+
+def test_a_run_shows_the_same_time_on_the_page_and_in_the_feed(tmp_path) -> None:
+    config_file, feed_path = tmp_path / "config.yaml", tmp_path / "feed.xml"
+    config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
+
+    before = datetime.now(UTC).replace(second=0, microsecond=0)
+    with patch("sources.github.fetch_repo_advisories", return_value=[dict(ADVISORIES[0])]):
+        main(config_path=str(config_file), output_path=str(feed_path))
+
+    (shown,) = re.findall(r"last updated ([^.]+)\.", (tmp_path / "index.html").read_text())
+    on_page = datetime.strptime(shown, "%d %b %Y at %H:%M UTC").replace(tzinfo=UTC)
+    assert before <= on_page <= datetime.now(UTC)
+    assert abs(read_build_time(str(feed_path)) - on_page) < timedelta(minutes=2)
 
 
 def test_index_declares_feed_autodiscovery() -> None:
@@ -137,7 +182,7 @@ def test_index_with_an_empty_feed_says_so() -> None:
     html = generate_index(CONFIG, [])
 
     assert "No advisories are currently published" in html
-    assert "0 advisories, last updated" in html
+    assert ">0 advisories.<" in html
 
 
 def test_index_lists_both_source_types() -> None:

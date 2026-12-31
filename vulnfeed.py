@@ -601,6 +601,30 @@ def _published_cvss(description: str) -> dict | None:
     return None
 
 
+def _read_channel(feed_path: str) -> ElementTree.Element | None:
+    """The contents of a published feed, or None if there is none that can be read."""
+    if not os.path.exists(feed_path):
+        return None
+    try:
+        return ElementTree.parse(feed_path).getroot().find("channel")
+    except ElementTree.ParseError as exc:
+        log.warning(
+            "Could not parse %s (%s); rendering the page without advisories", feed_path, exc
+        )
+        return None
+
+
+def read_build_time(feed_path: str) -> datetime | None:
+    """When a published feed was built, or None if that is not known."""
+    channel = _read_channel(feed_path)
+    if channel is None:
+        return None
+    try:
+        return parsedate_to_datetime(channel.findtext("lastBuildDate") or "")
+    except (TypeError, ValueError):
+        return None
+
+
 def read_published_advisories(feed_path: str) -> list[dict] | None:
     """Recover the advisory list from an already-published feed.
 
@@ -612,18 +636,7 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
 
     Returns None when there is no feed to read.
     """
-    if not os.path.exists(feed_path):
-        return None
-
-    try:
-        root = ElementTree.parse(feed_path).getroot()
-    except ElementTree.ParseError as exc:
-        log.warning(
-            "Could not parse %s (%s); rendering the page without advisories", feed_path, exc
-        )
-        return None
-
-    channel = root.find("channel")
+    channel = _read_channel(feed_path)
     if channel is None:
         return None
 
@@ -662,8 +675,13 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
     return advisories
 
 
-def generate_index(config: dict, advisories: list[dict] | None = None) -> str:
+def generate_index(
+    config: dict, advisories: list[dict] | None = None, updated: datetime | None = None
+) -> str:
     """Render the published landing page.
+
+    `updated` is when the advisories were fetched, which is not always now. It is left
+    out of the page if unknown, because a wrong time could hide that updates stopped.
 
     `advisories` is None when the page is rebuilt without fetching (--index-only),
     which renders a placeholder rather than claiming there are no advisories.
@@ -676,8 +694,11 @@ def generate_index(config: dict, advisories: list[dict] | None = None) -> str:
         status_line = "Rebuilt every two hours by GitHub Actions."
         heading = "Latest advisories"
     else:
-        generated = datetime.now(UTC).strftime("%-d %b %Y at %H:%M UTC")
-        status_line = f"{len(advisories)} advisories, last updated {generated}."
+        status_line = f"{len(advisories)} advisories"
+        if updated:
+            when = updated.astimezone(UTC).strftime("%-d %b %Y at %H:%M UTC")
+            status_line += f", last updated {when}"
+        status_line += "."
         heading = f"Latest advisories ({len(advisories)})"
 
     return _load_template("index.html").substitute(
@@ -927,8 +948,9 @@ def main(
             # No fetch happens here, so reuse whatever the last run published
             # rather than rebuilding the page with an empty advisory list.
             published = read_published_advisories(output_path)
+            updated = read_build_time(output_path)
             with open(index_path, "w") as f:
-                f.write(generate_index(config, published))
+                f.write(generate_index(config, published, updated))
         return 0
 
     result = collect_advisories(config, token=token)
@@ -990,7 +1012,7 @@ def main(
             output_file.write(feed_xml)
 
         with open(index_path, "w") as index_file:
-            index_file.write(generate_index(config, aggregated))
+            index_file.write(generate_index(config, aggregated, datetime.now(UTC)))
 
         log.info("Wrote %d advisories to %s", len(aggregated), output_path)
 
