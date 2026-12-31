@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from vulnfeed import collect_advisories, main
+from vulnfeed.run import collect_advisories, main
 
 PREVIOUS_FEED = b"<rss>previously published</rss>"
 
@@ -37,7 +37,7 @@ def run(tmp_path):
                 raise fetched[repo]
             return [dict(item) for item in fetched[repo]]
 
-        with patch("sources.github.fetch_repo_advisories", side_effect=fake_fetch):
+        with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fake_fetch):
             return main(
                 config_path=str(config_file), output_path=str(tmp_path / "feed.xml"), **kwargs
             )
@@ -211,9 +211,9 @@ def test_a_record_that_is_not_a_mapping_is_left_out(tmp_path, source) -> None:
     entry = {"source": source, "repos": ["owner/repo"], "packages": [{"name": "owner/repo"}]}
     fetch = {"github": "fetch_repo_advisories", "ghsa": "fetch_package_advisories"}[source]
 
-    with patch(f"sources.{source}.{fetch}", return_value=["message", advisory("GHSA-ok")]):
+    with patch(f"vulnfeed.sources.{source}.{fetch}", return_value=["message", advisory("GHSA-ok")]):
         some = collect_advisories({"feeds": [entry]})
-    with patch(f"sources.{source}.{fetch}", return_value=["message"]):
+    with patch(f"vulnfeed.sources.{source}.{fetch}", return_value=["message"]):
         none = collect_advisories({"feeds": [entry]})
 
     assert [a["ghsa_id"] for a in some.advisories] == ["GHSA-ok"]
@@ -289,7 +289,7 @@ def test_run_summary_lists_failures_and_empty_package_lookups(run, tmp_path) -> 
     )
     fetched = {"owner/flaky": [advisory("GHSA-flaky")], "owner/repo": [advisory("GHSA-ok")]}
 
-    with patch("sources.ghsa.fetch_package_advisories", return_value=[]):
+    with patch("vulnfeed.sources.ghsa.fetch_package_advisories", return_value=[]):
         run(fetched, feeds=feeds)
         run({**fetched, "owner/flaky": DOWN}, feeds=feeds, summary_path=str(summary))
 

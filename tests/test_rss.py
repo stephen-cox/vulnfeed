@@ -9,15 +9,12 @@ import pytest
 import requests
 import yaml
 
-import notifications
-from sources import osv, rss
-from vulnfeed import (
-    MARKDOWN,
-    advisories_to_announce,
-    deduplicate_advisories,
-    main,
-    read_published_advisories,
-)
+from vulnfeed import notifications
+from vulnfeed.aggregate import deduplicate_advisories
+from vulnfeed.feed import MARKDOWN, read_published_advisories
+from vulnfeed.notifications import advisories_to_announce
+from vulnfeed.run import main
+from vulnfeed.sources import osv, rss
 
 MODULES = "https://www.drupal.org/security/contrib/rss.xml"
 
@@ -84,8 +81,8 @@ class FakeSite:
 def site():
     fake = FakeSite()
     with (
-        patch("sources.http.requests.get", side_effect=fake.get),
-        patch("sources.http.time.sleep"),
+        patch("vulnfeed.sources.http.requests.get", side_effect=fake.get),
+        patch("vulnfeed.sources.http.time.sleep"),
     ):
         yield fake
 
@@ -206,7 +203,7 @@ def test_a_malformed_link_does_not_cost_the_advisory_or_the_others(site) -> None
 
 
 def test_an_item_that_cannot_be_read_does_not_cost_the_others(site) -> None:
-    with patch("sources.rss.to_markdown", side_effect=[ValueError("unreadable"), "Fine."]):
+    with patch("vulnfeed.sources.rss.to_markdown", side_effect=[ValueError("unreadable"), "Fine."]):
         result = fetch(site, item(1), item(2))
 
     assert [a["ghsa_id"] for a in result.advisories] == ["DRUPAL-CONTRIB-2026-2"]

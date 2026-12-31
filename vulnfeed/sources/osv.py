@@ -22,8 +22,9 @@ from zipfile import ZipFile
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
 
-from sources import SourceResult, entries
-from sources.http import MAX_PAGES, get_with_retries, post_query
+from vulnfeed.config import entries
+from vulnfeed.sources import SourceResult
+from vulnfeed.sources.http import MAX_PAGES, get_with_retries, post_query
 
 log = logging.getLogger("vulnfeed")
 

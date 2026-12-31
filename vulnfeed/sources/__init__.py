@@ -109,18 +109,6 @@ class SourceResult:
         self.oldest.update(other.oldest)
 
 
-def entries(section: dict, key: str) -> list:
-    """A list from the config, which is empty if the key is missing or left blank.
-
-    A single value counts as a list of one. Ignoring it would leave a gap in what is
-    watched without saying so.
-    """
-    value = section.get(key)
-    if value is None:
-        return []
-    return value if isinstance(value, list) else [value]
-
-
 def get_source(name: str | None) -> Callable[..., SourceResult] | None:
     """Look up a source's entry point by its config `source:` value."""
     if name is None:
@@ -128,7 +116,7 @@ def get_source(name: str | None) -> Callable[..., SourceResult] | None:
 
     # Imported here rather than at module scope: source modules import
     # SourceResult from this module, so a top-level import would be circular.
-    from sources import ghsa, github, kev, osv, rss
+    from vulnfeed.sources import ghsa, github, kev, osv, rss
 
     registry: dict[str, Callable[..., SourceResult]] = {
         "github": github.fetch_advisories,

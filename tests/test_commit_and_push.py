@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from vulnfeed import generate_feed, generate_index
+from vulnfeed.feed import generate_feed
+from vulnfeed.page import generate_index
 
 SCRIPT = Path(__file__).parent.parent / ".github" / "commit-and-push.sh"
 

@@ -4,7 +4,7 @@ Aggregated security advisory RSS feed for the open source projects you choose.
 
 ## How it works
 
-1. `vulnfeed.py` reads `config.yaml` to get the list of projects to monitor.
+1. `python -m vulnfeed` reads `config.yaml` to get the list of projects to monitor.
 2. It fetches their advisories from GitHub or their own RSS feeds, CVEs reported by others
    from OSV.dev, and any vulnerability CISA lists as being exploited.
 3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
@@ -217,7 +217,7 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python vulnfeed.py
+python -m vulnfeed
 ```
 
 ### Command-line options
@@ -237,7 +237,7 @@ For higher API limits and authenticated advisory access, set `GITHUB_TOKEN` befo
 
 ```bash
 export GITHUB_TOKEN="<your_github_token>"
-python vulnfeed.py
+python -m vulnfeed
 ```
 
 Only published advisories are requested, so drafts and private reports that your token can

@@ -7,8 +7,10 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
-from sources import kev
-from vulnfeed import generate_index, main, read_published_advisories
+from vulnfeed.feed import read_published_advisories
+from vulnfeed.page import generate_index
+from vulnfeed.run import main
+from vulnfeed.sources import kev
 
 
 def day(days_ago: int) -> str:
@@ -62,8 +64,8 @@ class Catalogue:
 def cisa():
     catalogue = Catalogue()
     with (
-        patch("sources.http.requests.get", side_effect=catalogue.get),
-        patch("sources.http.time.sleep"),
+        patch("vulnfeed.sources.http.requests.get", side_effect=catalogue.get),
+        patch("vulnfeed.sources.http.time.sleep"),
     ):
         yield catalogue
 
@@ -141,7 +143,8 @@ def run(tmp_path, cisa):
             "  - source: kev\n    products: [wordpress core]\n"
         )
         with patch(
-            "sources.github.fetch_repo_advisories", return_value=[dict(a) for a in advisories]
+            "vulnfeed.sources.github.fetch_repo_advisories",
+            return_value=[dict(a) for a in advisories],
         ):
             return main(str(config), str(tmp_path / "feed.xml"))
 
@@ -188,7 +191,7 @@ def test_a_changed_format_counts_as_a_failure(run, cisa, tmp_path) -> None:
     run([advisory()])
     broken = Mock(status_code=200, headers={}, json=lambda: {"items": []})
 
-    with patch("sources.http.requests.get", return_value=broken):
+    with patch("vulnfeed.sources.http.requests.get", return_value=broken):
         assert run([advisory()]) == 0
 
     assert "KEV-CVE-2026-1" in published(tmp_path)
