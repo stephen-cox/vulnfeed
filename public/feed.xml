@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Thu, 31 Dec 2026 08:10:26 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 08:43:38 +0000</lastBuildDate>
     <item>
       <title>[MEDIUM] osv:RocketChat/Rocket.Chat — Rocket.Chat through 9.1.2 Forged Video-Conference Call Notification via notify-room-users Stream (CVE-2026-162049)</title>
       <link>https://osv.dev/vulnerability/CVE-2026-162049</link>
@@ -1999,103 +1999,217 @@ curl -X POST &amp;quot;$BASE/api/v1/terminals/poc-terminals-default/p/restricted
       <pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/jsonapi_search_api: The JSON:API Search API module exposes Search API indexes through JSON:API, so clients can search, filter and sort indexed content.… (CVE-2026-154276)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0421</link>
+      <title>[MEDIUM] rss:Drupal modules — JSON:API Search API - Moderately critical - Information disclosure - SA-CONTRIB-2026-0421 (CVE-2026-154276)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0421</link>
       <description>&lt;p&gt;CVE-2026-154276&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The JSON:API Search API module exposes Search API indexes through JSON:API, so clients can search, filter and sort indexed content.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/jsonapi_search_api"&gt;JSON:API Search API&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;jsonapi_search_api&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 11 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.1.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154276&lt;/p&gt;
+&lt;p&gt;Description: The JSON:API Search API module exposes Search API indexes through JSON:API, so clients can search, filter and sort indexed content.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check access to restricted data and values, which can lead to an information disclosure vulnerability.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/jsonapi_search_api/releases/8.x-1.1"&gt;JSON:API Search API 8.x-1.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Updating Drupal core for &lt;a href="https://classic.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt; is also recommended.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0421</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 19:09:46 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/rest_log: This module enables you to log REST API requests and responses. The module doesn't sufficiently sanitise sensitive headers. It may log access… (CVE-2026-154275)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0420</link>
+      <title>[MEDIUM] rss:Drupal modules — REST Log - Moderately critical - Information disclosure - SA-CONTRIB-2026-0420 (CVE-2026-154275)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0420</link>
       <description>&lt;p&gt;CVE-2026-154275&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to log REST API requests and responses.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/rest_log"&gt;REST Log&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;rest_log&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 10 ∕ 25 AC:Basic/A:Admin/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154275&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to log REST API requests and responses.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently sanitise sensitive headers. It may log access tokens when used in combination with modules that use access tokens in REST requests such as &lt;a href="https://www.drupal.org/project/key_auth"&gt;Key Auth&lt;/a&gt;. This can lead to access escalation when an attacker can re-use tokens obtained through the logs.&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission &lt;em&gt;Access rest log list&lt;/em&gt; and the site is using a module which uses headers for authentication tokens.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission Access rest log list and the site is using a module which uses headers for authentication tokens.&lt;/p&gt;
+&lt;p&gt;Solution:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Install the latest version:
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/rest_log/releases/2.3.2"&gt;REST Log 2.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;Configure the new &lt;code&gt;rest_log.settings:sensitive_header_patterns&lt;/code&gt; configuration or implement the &lt;code&gt;hook_rest_log_sensitive_header_patterns_alter&lt;/code&gt; hook, in order to exclude additional sensitive keys from your logs (depending on what other contrib or custom modules you use).&lt;/li&gt;
+&lt;li&gt;Flush all logs if there are access tokens in the them.&lt;/li&gt;
+&lt;li&gt;Updating Drupal core for &lt;a href="https://classic.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt; is also recommended.&lt;/li&gt;
+&lt;/ol&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0420</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 18:48:56 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/key_auth: This module enables you to use simple key-based authentication. The module doesn't sufficiently restrict access to view keys when an entity is… (CVE-2026-154274)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0419</link>
+      <title>[MEDIUM] rss:Drupal modules — Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419 (CVE-2026-154274)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0419</link>
       <description>&lt;p&gt;CVE-2026-154274&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to use simple key-based authentication.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/key_auth"&gt;Key auth&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;key_auth&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.2.5&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154274&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to use simple key-based authentication.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently restrict access to view keys when an entity is requested in a serialized format.&lt;/p&gt;
 &lt;p&gt;Sites should check their logs for any secret data that may have been exposed, and if so, consider &lt;a href="https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/securing-authentication-credentials-oops-api-key-exposed-now-what"&gt;rotating any secrets or API keys that are stored in site content or configuration&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/key_auth/releases/2.2.5"&gt;Key Auth 2.2.5&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Upgrade Drupal Core for &lt;a href="https://www.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt;, as this fix cannot remove all issues unless Core is upgraded to the latest versions released today.&lt;/li&gt;
+&lt;/ol&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0419</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 18:48:37 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/graphql_core_schema: This module provides a configurable GraphQL schema generator for Drupal entities and fields, along with optional schema extensions… (CVE-2026-154273)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0418</link>
+      <title>[MEDIUM] rss:Drupal modules — GraphQL Core Schema - Moderately critical - Information disclosure - SA-CONTRIB-2026-0418 (CVE-2026-154273)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0418</link>
       <description>&lt;p&gt;CVE-2026-154273&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module provides a configurable GraphQL schema generator for Drupal entities and fields, along with optional schema extensions such as entity queries.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/graphql_core_schema"&gt;GraphQL Core Schema&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;graphql_core_schema&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.32&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154273&lt;/p&gt;
+&lt;p&gt;Description: This module provides a configurable GraphQL schema generator for Drupal entities and fields, along with optional schema extensions such as entity queries.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check access on entity reference fields, leading to an information disclosure that may disclose sensitive data.&lt;/p&gt;
+&lt;p&gt;Solution:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Install the latest version:
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/graphql_core_schema/releases/1.0.32"&gt;GraphQL Core Schema 1.0.32&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;After the update, filtering or sorting by a field the current user may not view returns an error. For example, users without the Administer users permission can no longer filter or sort users by status, roles or e-mail address.&lt;/li&gt;
+&lt;li&gt;Updating Drupal core for &lt;a href="https://classic.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt; is also recommended.&lt;/li&gt;
+&lt;/ol&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0418</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 18:48:07 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/jsonapi_resources: The JSON:API Resources module makes it possible to define custom JSON:API routes. The module doesn't sufficiently check access under… (CVE-2026-154272)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0417</link>
+      <title>[CRITICAL] rss:Drupal modules — JSON:API Resources - Critical - Information disclosure - SA-CONTRIB-2026-0417 (CVE-2026-154272)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0417</link>
       <description>&lt;p&gt;CVE-2026-154272&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The JSON:API Resources module makes it possible to define custom JSON:API routes.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/jsonapi_resources"&gt;JSON:API Resources&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;jsonapi_resources&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Complex/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.10.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154272&lt;/p&gt;
+&lt;p&gt;Description: The JSON:API Resources module makes it possible to define custom JSON:API routes.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check access under some circumstances, which can lead to an information disclosure vulnerability.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the module provides no affected routes on its own. Only sites with custom code that builds a resource using the module's sorting or filtering helpers are affected.&lt;/p&gt;
+&lt;p&gt;Solution:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Install the latest version:
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://www.drupal.org/project/jsonapi_resources/releases/8.x-1.10"&gt;JSON:API Resources 8.x-1.10&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;Update Drupal core for &lt;a href="https://classic.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt;. JSON:API Resources 8.x-1.10 relies on access checks added in that release.&lt;/li&gt;
+&lt;/ol&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0417</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 18:47:31 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/graphql: This module lets you craft and expose a GraphQL web service API. This module does not sufficiently validate data, which leads to an information… (CVE-2026-154271)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0416</link>
+      <title>[LOW] rss:Drupal modules — GraphQL - Less critical - Access bypass - SA-CONTRIB-2026-0416 (CVE-2026-154271)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0416</link>
       <description>&lt;p&gt;CVE-2026-154271&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module lets you craft and expose a GraphQL web service API.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/graphql"&gt;GraphQL&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;graphql&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Less critical 9 ∕ 25 AC:Complex/A:User/CI:Some/II:None/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;3.10.0 || &amp;gt;=4.0.0 &amp;lt;4.16.0 || &amp;gt;=5.0.0 &amp;lt;5.3.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154271&lt;/p&gt;
+&lt;p&gt;Description: This module lets you craft and expose a GraphQL web service API.&lt;/p&gt;
 &lt;p&gt;This module does not sufficiently validate data, which leads to an information disclosure vulnerability.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the &lt;code&gt;entity_query&lt;/code&gt; data producer must be configured with an entity type that has sensitive content (such as users or access-restricted nodes).&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 5.x version, upgrade to &lt;a href="https://classic.drupal.org/project/graphql/releases/5.3.0"&gt;GraphQL 5.3.0&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 8.x-4.x version, upgrade to &lt;a href="https://classic.drupal.org/project/graphql/releases/8.x-4.16"&gt;GraphQL 8.x-4.16&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;If you use the 8.x-3.x verion, upgrade to &lt;a href="https://classic.drupal.org/project/graphql/releases/8.x-3.10"&gt;GraphQL 8.x-3.10&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Sites on GraphQL 5.1.x or 5.2.x are not supported. Sites on those versions should upgrade to GraqhQL 5.3.0.&lt;/p&gt;
+&lt;p&gt;Updating Drupal core for &lt;a href="https://classic.drupal.org/sa-core-2026-020"&gt;SA-CORE-2026-020&lt;/a&gt; is also recommended.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0416</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>LOW</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 16 Dec 2026 18:46:42 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] osv:Packagist:drupal/core — DRUPAL-CORE-2026-020: The Drupal core JSON:API module generates an API server that implements the JSON:API specification, allowing Drupal data to be accessed… (CVE-2026-154269)</title>
-      <link>https://www.drupal.org/sa-core-2026-020</link>
-      <description>&lt;p&gt;CVE-2026-154269 · CVSS 5.3 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N) · CWE-863&lt;/p&gt;
+      <title>[CRITICAL] rss:Drupal core — Drupal core - Critical - Information disclosure - SA-CORE-2026-020 (CVE-2026-154269)</title>
+      <link>https://classic.drupal.org/sa-core-2026-020</link>
+      <description>&lt;p&gt;CVE-2026-154269&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Drupal core JSON:API module generates an API server that implements the JSON:API specification, allowing Drupal data to be accessed over web services.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/drupal"&gt;Drupal core&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;drupal&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-16&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 17 ∕ 25 AC:None/A:None/CI:Some/II:None/E:Exploit/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;10.6.24 || &amp;gt;=11.0.0 &amp;lt;11.4.15 || &amp;gt;=11.5.0 &amp;lt;11.5.1 || &amp;gt;=12.0.0 &amp;lt;12.0.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-154269&lt;/p&gt;
+&lt;p&gt;Description: The Drupal core JSON:API module generates an API server that implements the JSON:API specification, allowing Drupal data to be accessed over web services.&lt;/p&gt;
 &lt;p&gt;The module doesn’t sufficiently check access to restricted data and values. Sites without the JSON:API module installed are not vulnerable. Sites that cannot update immediately may choose to uninstall the JSON:API module until they are able to update.&lt;/p&gt;
 &lt;p&gt;Sites that use another web services module (such as GraphQL) should ensure they install the latest security updates for those modules as well.&lt;/p&gt;
-&lt;p&gt;&lt;strong&gt;This issue is being exploited in the wild.&lt;/strong&gt;&lt;/p&gt;
-&lt;p&gt;&lt;em&gt;Discovered by Anthropic's OSS Scanner, as vulnerabilities ANT-2026-A0G3R7C7, ANT-2026-5W3IZJDE, and ANT-2026-6Q59KHDW.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;This issue is being exploited in the wild.&lt;/p&gt;
+&lt;p&gt;Discovered by Anthropic's OSS Scanner, as vulnerabilities ANT-2026-A0G3R7C7, ANT-2026-5W3IZJDE, and ANT-2026-6Q59KHDW.&lt;/p&gt;
 &lt;h4&gt;Drupal Steward information:&lt;/h4&gt;
-&lt;p&gt;Drupal Steward blocks &lt;strong&gt;some but not all&lt;/strong&gt; known attack vectors for this vulnerability. Sites should still plan to upgrade immediately since sensitive data may be exposed even for sites with Drupal Steward.&lt;/p&gt;
+&lt;p&gt;Drupal Steward blocks some but not all known attack vectors for this vulnerability. Sites should still plan to upgrade immediately since sensitive data may be exposed even for sites with Drupal Steward.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;h4&gt;Drupal 12&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 12.0.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/12.0.1"&gt;Drupal 12.0.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h4&gt;Drupal 11&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 11.5.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.5.1"&gt;Drupal 11.5.1&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use Drupal 11.4.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.4.15"&gt;Drupal 11.4.15&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 11.3.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h4&gt;Drupal 10&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;Drupal 10 is end of life and we do not normally provide security updates for &lt;a href="https://www.drupal.org/about/core/policies/core-release-cycles/schedule"&gt;unsupported releases&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;However, given the potential severity of this issue, we are providing &lt;a href="https://www.drupal.org/project/drupal/releases/10.6.24"&gt;Drupal 10.6.24&lt;/a&gt; which fixes this issue for Drupal 10. Drupal 10 sites should update immediately to that release, but upgrade to Drupal 11.4 or higher as soon as possible.&lt;/p&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/psa-2021-06-29"&gt;Drupal 8&lt;/a&gt; and &lt;a href="https://www.drupal.org/psa-2023-11-01"&gt;Drupal 9&lt;/a&gt; have both reached end-of-life.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CORE-2026-020</guid>
-      <category>MEDIUM</category>
-      <category>osv:Packagist:drupal/core</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal core</category>
       <pubDate>Wed, 16 Dec 2026 18:32:08 +0000</pubDate>
     </item>
     <item>
@@ -2849,433 +2963,803 @@ The test did not demonstrate container escape or command execution on the underl
       <pubDate>Wed, 09 Dec 2026 21:58:40 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not consistently enforce access for webform… (CVE-2026-148988)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0415</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Access bypass - SA-CONTRIB-2026-0415 (CVE-2026-148988)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0415</link>
       <description>&lt;p&gt;CVE-2026-148988&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148988&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not consistently enforce access for webform submissions exposed through JSON:API. A user who can view their own submission may access administrative submission information that is hidden in the normal interface.&lt;/p&gt;
 &lt;p&gt;On sites that enable JSON:API write operations, these administrative submission fields may also be changed without the corresponding permissions.&lt;/p&gt;
 &lt;p&gt;The issue requires the JSON:API module to be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0415</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:55:15 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. When secure-token update or delete access is enabled, a user… (CVE-2026-148987)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0414</link>
+      <title>[LOW] rss:Drupal modules — Webform - Less critical - Access bypass - SA-CONTRIB-2026-0414 (CVE-2026-148987)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0414</link>
       <description>&lt;p&gt;CVE-2026-148987&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Less critical 8 ∕ 25 AC:Basic/A:Admin/CI:None/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148987&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;When secure-token update or delete access is enabled, a user with read-only access to submission results may receive links that permit updating or deleting submissions without the corresponding permission.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must be able to view submissions, and the affected webform must have secure-token update or delete access enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0414</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>LOW</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:54:23 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The forms can be reached at dedicated URLs. The module does… (CVE-2026-148986)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0413</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Access bypass - SA-CONTRIB-2026-0413 (CVE-2026-148986)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0413</link>
       <description>&lt;p&gt;CVE-2026-148986&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The forms can be reached at dedicated URLs.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 11 ∕ 25 AC:Basic/A:User/CI:None/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148986&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The forms can be reached at dedicated URLs.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently validate the URL of a webform when it is saved. A user who can create or edit a webform may be able to display it at a URL that is already in use. This can enable content spoofing or phishing at a trusted URL.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must be able to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0413</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:53:33 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to… (CVE-2026-148985)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0412</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Server-side request forgery - SA-CONTRIB-2026-0412 (CVE-2026-148985)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0412</link>
       <description>&lt;p&gt;CVE-2026-148985&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Server-side request forgery&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148985&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
 &lt;p&gt;Under certain configurations, a user who can submit a form can cause the site to request an unintended destination and serve the response in the attachment.&lt;/p&gt;
 &lt;p&gt;This issue is mitigated by the fact that the Webform Attachment sub-module must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0412</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:52:38 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to… (CVE-2026-148984)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0411</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0411 (CVE-2026-148984)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0411</link>
       <description>&lt;p&gt;CVE-2026-148984&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148984&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently restrict how certain generated attachments are served, resulting in a cross-site scripting vulnerability. A user who can create or edit a webform can embed a script in an attachment, which will be executed when a user with access to the form's submissions opens the attachment.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker needs permission to create or edit a webform, and the Webform Attachment sub-module must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0411</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:51:48 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Options Limit sub-module allows site owners to… (CVE-2026-148983)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0410</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0410 (CVE-2026-148983)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0410</link>
       <description>&lt;p&gt;CVE-2026-148983&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Options Limit sub-module allows site owners to limit submissions for each option, and to cofigure messages relating to those limits.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148983&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Options Limit sub-module allows site owners to limit submissions for each option, and to cofigure messages relating to those limits.&lt;/p&gt;
 &lt;p&gt;The Options Limit sub-module does not sufficiently sanitize configurable messages before displaying them, leading to the potential for a stored cross-site scripting (XSS) vulnerability.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform, and the Options Limit sub-module must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0410</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:50:55 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not sufficiently restrict custom properties… (CVE-2026-148982)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0409</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0409 (CVE-2026-148982)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0409</link>
       <description>&lt;p&gt;CVE-2026-148982&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148982&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently restrict custom properties on certain sub-elements. A user who can create and edit their own webforms can add JavaScript that runs when other users view an affected webform.&lt;/p&gt;
 &lt;p&gt;Custom integrations that extend the &lt;code&gt;WebformMultiple&lt;/code&gt; element may also be affected if they rely on inaccessible child fields or server-only values. Sites using such integrations should review them.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0409</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:49:59 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not sufficiently restrict editing of specific… (CVE-2026-148981)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0408</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0408 (CVE-2026-148981)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0408</link>
       <description>&lt;p&gt;CVE-2026-148981&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148981&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently restrict editing of specific element attributes. A user who can create or edit a webform can add attributes to that element, which can then execute JavaScript when another user views the form.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0408</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:49:09 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Cards submodule provides the a Card element to… (CVE-2026-148980)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0407</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0407 (CVE-2026-148980)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0407</link>
       <description>&lt;p&gt;CVE-2026-148980&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Cards submodule provides the a Card element to support multistep client-side forms.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148980&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Cards submodule provides the a Card element to support multistep client-side forms.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently validate the HTML tag used for a card title. A user who can create or edit a webform can save a value that causes a stored cross-site scripting (XSS) vulnerability when visitors or administrators view the affected form.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must have permission to create or edit webforms, and the Webform Cards sub-module must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0407</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:48:18 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. Configurable messages can be shown to users with a previous… (CVE-2026-148979)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0406</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0406 (CVE-2026-148979)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0406</link>
       <description>&lt;p&gt;CVE-2026-148979&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. Configurable messages can be shown to users with a previous submission or pending draft.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148979&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. Configurable messages can be shown to users with a previous submission or pending draft.&lt;/p&gt;
 &lt;p&gt;The configurable messages can include unsafe HTML, which can lead to a stored cross-site scripting (XSS) vulnerability. A user who can edit their own webform may cause script execution in the browser of someone who opens that form.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must have permission to edit a webform, and the viewer must have a previous submission or pending draft for that form.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0406</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:47:27 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions, including the ability to export results as an HTML-formatted… (CVE-2026-148978)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0405</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross site scripting - SA-CONTRIB-2026-0405 (CVE-2026-148978)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0405</link>
       <description>&lt;p&gt;CVE-2026-148978&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions, including the ability to export results as an HTML-formatted table.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148978&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions, including the ability to export results as an HTML-formatted table.&lt;/p&gt;
 &lt;p&gt;The HTML Table results export does not sufficiently escape a form title when rendering the export as an HTML document. A user who can edit a webform title may be able to execute JavaScript in the browser of another user who views that form's inline results export.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must have permission to create or edit a webform, and the target user must have access to the form's results.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0405</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:46:36 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module allows site builders to create forms and collect submissions. The module does not sufficiently restrict custom attributes on… (CVE-2026-148977)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0404</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0404 (CVE-2026-148977)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0404</link>
       <description>&lt;p&gt;CVE-2026-148977&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module allows site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148977&lt;/p&gt;
+&lt;p&gt;Description: The Webform module allows site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently restrict custom attributes on form elements, which can lead to a stored cross-site scripting (XSS) vulnerability. A user who can edit a webform may add attributes that execute JavaScript when another person views that webform.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0404</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:45:31 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Settings handler does not sufficiently restrict parts of… (CVE-2026-148976)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0403</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0403 (CVE-2026-148976)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0403</link>
       <description>&lt;p&gt;CVE-2026-148976&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148976&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The Settings handler does not sufficiently restrict parts of the custom configuration form. A user who can create or edit a webform can change settings that affect its submission form. This could allow stored cross-site scripting in the browsers of visitors, including administrators.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0403</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:44:24 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. When an autocomplete element is configured to suggest values… (CVE-2026-148975)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0402</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0402 (CVE-2026-148975)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0402</link>
       <description>&lt;p&gt;CVE-2026-148975&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148975&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;When an autocomplete element is configured to suggest values from existing submissions, the results are not properly sanitized. A user who can submit the form could cause JavaScript to run when another user uses that autocomplete field, leading to a stored cross-site scripting (XSS) vulnerability.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the autocomplete element must be configured to include previously submitted values as options.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0402</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:43:23 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not consistently limit the text formats used… (CVE-2026-148974)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0401</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0401 (CVE-2026-148974)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0401</link>
       <description>&lt;p&gt;CVE-2026-148974&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148974&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not consistently limit the text formats used by rich-text elements. A user who can configure a Webform or edit Webform content may cause content to be rendered with a text format they do not have permission to use. This can result in cross-site scripting when another user views the element.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform or webform content.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0401</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:42:31 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not sufficiently validate a setting used for… (CVE-2026-148973)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0400</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-0400 (CVE-2026-148973)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0400</link>
       <description>&lt;p&gt;CVE-2026-148973&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148973&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently validate a setting used for an element title. A user who can create or edit a webform can store a value that results in cross-site scripting when other users view the form.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create or edit a webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0400</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:41:41 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Attachment sub-module makes it possible for… (CVE-2026-148972)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0399</link>
+      <title>[MEDIUM] rss:Drupal modules — Webform - Moderately critical - Server-side template injection - SA-CONTRIB-2026-0399 (CVE-2026-148972)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0399</link>
       <description>&lt;p&gt;CVE-2026-148972&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Attachment sub-module makes it possible for submissions to include generated or uploaded files.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Server-side template injection&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148972&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Attachment sub-module makes it possible for submissions to include generated or uploaded files.&lt;/p&gt;
 &lt;p&gt;In certain attachment configurations, a user who can create and edit their own webforms can use a template feature reserved for more privileged users, leading to server-site template injection (SSTI). Depending on the site configuration and enabled modules, this may lead to information disclosure, stored cross-site scripting, or remote code execution.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must have permission to create webforms and edit their own webforms, and the Webform Attachment and Webform UI sub-modules must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0399</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:40:46 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. In certain configurations, a user who can edit a webform can… (CVE-2026-148971)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0398</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Access bypass - SA-CONTRIB-2026-0398 (CVE-2026-148971)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0398</link>
       <description>&lt;p&gt;CVE-2026-148971&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Complex/A:User/CI:All/II:All/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148971&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;In certain configurations, a user who can edit a webform can change advanced options on an existing Remote Post handler. This can cause submissions to be sent to an unintended destination and may allow data to be written to a file on the server.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that a Remote Post handler must already be configured on a webform, and the attacker must have permission to edit that webform.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0398</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:39:53 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: This is a followup to SA-CONTRIB-2026-175. The Webform module enables site builders to create forms and collect submissions. Some custom… (CVE-2026-148970)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0397</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Server-side template injection - SA-CONTRIB-2026-0397 (CVE-2026-148970)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0397</link>
       <description>&lt;p&gt;CVE-2026-148970&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This is a followup to &lt;a href="https://www.drupal.org/sa-contrib-2026-175"&gt;SA-CONTRIB-2026-175&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Proof/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Server-side template injection&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148970&lt;/p&gt;
+&lt;p&gt;Description: This is a followup to &lt;a href="https://www.drupal.org/sa-contrib-2026-175"&gt;SA-CONTRIB-2026-175&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;Some custom formats on composite elements do not sufficiently sanitize submitted data before it is rendered. A user who can submit an affected webform may cause submitted data to be evaluated as template code when the submission is displayed. Depending on the site configuration and enabled modules, this may lead to information disclosure, stored cross-site scripting, or remote code execution.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0397</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:38:31 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. In certain Webform configurations, crafted link values are… (CVE-2026-148969)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0396</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Cross-site scripting - SA-CONTRIB-2026-0396 (CVE-2026-148969)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0396</link>
       <description>&lt;p&gt;CVE-2026-148969&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 16 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148969&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;In certain Webform configurations, crafted link values are not sufficiently filtered, leading to a reflected cross-site scripting vulnerability. An attacker could craft a link that tricks a user into executing JavaScript in their browser or redirecting them to an external phishing site.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0396</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:37:38 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The module does not sufficiently validate input when a form… (CVE-2026-148968)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0395</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Cross-site scripting - SA-CONTRIB-2026-0395 (CVE-2026-148968)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0395</link>
       <description>&lt;p&gt;CVE-2026-148968&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 18 ∕ 25 AC:None/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148968&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently validate input when a form element is prepopulated. As a result, an anonymous visitor can submit content that bypasses restrictions. This content can execute as stored cross-site scripting when a privileged user views the submission.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0395</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:36:17 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to… (CVE-2026-148967)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0394</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Path traversal - SA-CONTRIB-2026-0394 (CVE-2026-148967)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0394</link>
       <description>&lt;p&gt;CVE-2026-148967&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 17 ∕ 25 AC:Basic/A:User/CI:All/II:All/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Path traversal&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148967&lt;/p&gt;
+&lt;p&gt;Description: The Webform module enables site builders to create forms and collect submissions. The Webform Attachments sub-module allows site owners to collect and download attachments from form submissions.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently validate some file attachment elements when exporting results. A user who can manage a webform and export its results may be able to include files from the server in that export. Depending on the files included, confidential site information may be disclosed.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have access to create or edit a webform and obtain its results export, and the Webform Attachments sub-module must be enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;If you cannot upgrade immediately, remove access to results exports from untrusted users until the upgrade can be completed.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0394</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:35:27 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/webform: The Webform module lets site builders create forms and collect submissions. The module does not sufficiently restrict element properties… (CVE-2026-148966)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0393</link>
+      <title>[CRITICAL] rss:Drupal modules — Webform - Critical - Remote code execution - SA-CONTRIB-2026-0393 (CVE-2026-148966)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0393</link>
       <description>&lt;p&gt;CVE-2026-148966&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Webform module lets site builders create forms and collect submissions.&lt;/p&gt;
-&lt;p&gt;The module does not sufficiently restrict element properties supplied through use of a &lt;em&gt;custom composite&lt;/em&gt; element type. An authenticated user who can create and edit their own webforms could use this to execute arbitrary code.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/webform"&gt;Webform&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;webform&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 18 ∕ 25 AC:Basic/A:User/CI:All/II:All/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Remote code execution&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;6.2.13 || &amp;gt;=6.3.0 &amp;lt;6.3.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148966&lt;/p&gt;
+&lt;p&gt;Description: The Webform module lets site builders create forms and collect submissions.&lt;/p&gt;
+&lt;p&gt;The module does not sufficiently restrict element properties supplied through use of a custom composite element type. An authenticated user who can create and edit their own webforms could use this to execute arbitrary code.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must have permission to create or edit webforms.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use the 6.2.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.2.13"&gt;Webform 6.2.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use the 6.3.x branch, upgrade to &lt;a href="https://classic.drupal.org/project/webform/releases/6.3.2"&gt;Webform 6.3.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0393</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:34:34 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/publishcontent: This module lets you grant roles the ability to publish or unpublish content, per content type, without the Administer content… (CVE-2026-148965)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0392</link>
+      <title>[MEDIUM] rss:Drupal modules — Publish Content - Moderately critical - Access bypass - SA-CONTRIB-2026-0392 (CVE-2026-148965)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0392</link>
       <description>&lt;p&gt;CVE-2026-148965&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module lets you grant roles the ability to publish or unpublish content, per content type, without the &lt;em&gt;Administer content&lt;/em&gt; permission.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/publishcontent"&gt;Publish Content&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;publishcontent&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.9.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148965&lt;/p&gt;
+&lt;p&gt;Description: This module lets you grant roles the ability to publish or unpublish content, per content type, without the Administer content permission.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check access when changing the publication status of a specific translation.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the site must have multiple languages with translatable content, and an attacker must have one of the module's publish or unpublish permissions.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use version 8.x-1.x, upgrade to &lt;a href="https://classic.drupal.org/project/publishcontent/releases/8.x-1.9"&gt;Publish Content 8.x-1.9&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0392</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:12:25 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/entity_print: This module enables you to print any Drupal entity or view as a PDF. The module doesn't sufficiently confirm access to content before… (CVE-2026-148964)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0391</link>
+      <title>[MEDIUM] rss:Drupal modules — Entity Print - Moderately critical - Information disclosure - SA-CONTRIB-2026-0391 (CVE-2026-148964)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0391</link>
       <description>&lt;p&gt;CVE-2026-148964&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to print any Drupal entity or view as a PDF.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/entity_print"&gt;Entity Print&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;entity_print&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.21.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148964&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to print any Drupal entity or view as a PDF.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently confirm access to content before saving it to PDF, leading to an information disclosure vulnerability.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/entity_print/releases/8.x-2.21"&gt;entity_print 8.x-2.21&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0391</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:10:05 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/keycloak_user_sync: This module creates, updates or deletes the Keycloak account of a Drupal user when the user is created, saved, or deleted. The… (CVE-2026-148963)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0390</link>
+      <title>[CRITICAL] rss:Drupal modules — Keycloak User Sync - Critical - Access bypass - SA-CONTRIB-2026-0390 (CVE-2026-148963)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0390</link>
       <description>&lt;p&gt;CVE-2026-148963&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module creates, updates or deletes the Keycloak account of a Drupal user when the user is created, saved, or deleted.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/keycloak_user_sync"&gt;Keycloak User Sync&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;keycloak_user_sync&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.14&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148963&lt;/p&gt;
+&lt;p&gt;Description: This module creates, updates or deletes the Keycloak account of a Drupal user when the user is created, saved, or deleted.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently verify that a Keycloak account belongs to the Drupal account. This can lead to the takeover or deletion of Keycloak accounts that belong to other people.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must be able to create or rename a Drupal user with a username of their choice (for example, through visitor registration), and must know or guess the username of a Keycloak account that has no Drupal user of the same name.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version and take the required steps described on the release node:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/keycloak_user_sync/releases/1.0.14"&gt;Keycloak User Sync 1.0.14&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0390</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:09:11 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/augmentor: This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable… (CVE-2026-148962)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0389</link>
+      <title>[CRITICAL] rss:Drupal modules — Augmentor AI - Critical - Cross-site scripting - SA-CONTRIB-2026-0389 (CVE-2026-148962)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0389</link>
       <description>&lt;p&gt;CVE-2026-148962&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable actions that store the service's response in fields on the content.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/augmentor"&gt;Augmentor AI&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;augmentor&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Complex/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.1.5 || &amp;gt;=1.2.0 &amp;lt;1.2.4&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148962&lt;/p&gt;
+&lt;p&gt;Description: This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable actions that store the service's response in fields on the content.&lt;/p&gt;
 &lt;p&gt;The module doesn't check whether the user running an action may use the text format configured for its output leading to a cross-site scripting vulnerability.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version and review your configuration:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use version 1.2.x, upgrade to &lt;a href="https://classic.drupal.org/project/augmentor/releases/1.2.4"&gt;Augmentor AI 1.2.4&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use version 1.1.x, upgrade to &lt;a href="https://classic.drupal.org/project/augmentor/releases/1.1.5"&gt;Augmentor AI 1.1.5&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Updating doesn't make external service output trustworthy. Configure Augmentor AI actions to use a text format that filters HTML, particularly when source content comes from untrusted users. Doing this is also a workaround if you can't update immediately.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0389</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:08:06 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/augmentor: This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable… (CVE-2026-148961)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0388</link>
+      <title>[CRITICAL] rss:Drupal modules — Augmentor AI - Critical - Access bypass - SA-CONTRIB-2026-0388 (CVE-2026-148961)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0388</link>
       <description>&lt;p&gt;CVE-2026-148961&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable actions that run an augmentor on content, for example in bulk from a view.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/augmentor"&gt;Augmentor AI&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;augmentor&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 16 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.1.5 || &amp;gt;=1.2.0 &amp;lt;1.2.4&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148961&lt;/p&gt;
+&lt;p&gt;Description: This module allows content to be augmented through connections with external services, such as AI providers. It also provides configurable actions that run an augmentor on content, for example in bulk from a view.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check access when these actions run. A user who can use a view offering one of these actions can run it on content they aren't allowed to edit.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use version 1.2.x, upgrade to &lt;a href="https://classic.drupal.org/project/augmentor/releases/1.2.4"&gt;Augmentor AI 1.2.4&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use version 1.1.x, upgrade to &lt;a href="https://classic.drupal.org/project/augmentor/releases/1.1.5"&gt;Augmentor AI 1.1.5&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;After updating, users running these actions need the Execute Augmentors permission, update access to the content, and access to the fields and text format involved. Review your role permissions if users who should run these actions are denied.&lt;/p&gt;
+&lt;p&gt;As a workaround, remove Augmentor AI actions from any views available to untrusted users.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0388</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:06:46 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/spambot: The Spambot module protects user registration and webforms against known spammers by checking the e-mail address, username and IP address… (CVE-2026-148960)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0387</link>
+      <title>[CRITICAL] rss:Drupal modules — Spambot  - Critical - PHP object injection - SA-CONTRIB-2026-0387 (CVE-2026-148960)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0387</link>
       <description>&lt;p&gt;CVE-2026-148960&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Spambot module protects user registration and webforms against known spammers by checking the e-mail address, username and IP address against the Stop Forum Spam online database.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/spambot"&gt;Spambot &lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;spambot&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 17 ∕ 25 AC:Complex/A:None/CI:All/II:All/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: PHP object injection&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.5.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148960&lt;/p&gt;
+&lt;p&gt;Description: The Spambot module protects user registration and webforms against known spammers by checking the e-mail address, username and IP address against the Stop Forum Spam online database.&lt;/p&gt;
 &lt;p&gt;The module did not safely handle API responses, which could lead to remote code execution via PHP object injection.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the attacker must be able to tamper with an API response.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/spambot/releases/8.x-1.5"&gt;Spambot 8.x-1.5&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0387</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:05:54 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/bankid: This module enables you to authenticate users with Swedish BankID. The module doesn't sufficiently verify that a BankID authentication was… (CVE-2026-148959)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0386</link>
+      <title>[CRITICAL] rss:Drupal modules — BankID - Critical - Access bypass - SA-CONTRIB-2026-0386 (CVE-2026-148959)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0386</link>
       <description>&lt;p&gt;CVE-2026-148959&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to authenticate users with Swedish BankID.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/bankid"&gt;BankID&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;bankid&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 18 ∕ 25 AC:Basic/A:None/CI:Some/II:All/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.15&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148959&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to authenticate users with Swedish BankID.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently verify that a BankID authentication was actually completed before logging in a user. An attacker could send a specially crafted login request to log in as another user, including users with administrative permissions, without holding a valid BankID.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/bankid/releases/1.0.15"&gt;BankID 1.0.15&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0386</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:04:12 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/persistent_visitor_parameters: This module enables you to store selected URL query parameters and server variables of anonymous visitors, such as UTM… (CVE-2026-148958)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-0385</link>
+      <title>[CRITICAL] rss:Drupal modules — Persistent Visitor Parameters - Critical - PHP Object Injection - SA-CONTRIB-2026-0385 (CVE-2026-148958)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-0385</link>
       <description>&lt;p&gt;CVE-2026-148958&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to store selected URL query parameters and server variables of anonymous visitors, such as UTM parameters and the referrer, in a cookie, the session or the private tempstore.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/persistent_visitor_parameters"&gt;Persistent Visitor Parameters&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;persistent_visitor_parameters&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-09&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 18 ∕ 25 AC:Basic/A:None/CI:All/II:All/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: PHP Object Injection&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.0.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-148958&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to store selected URL query parameters and server variables of anonymous visitors, such as UTM parameters and the referrer, in a cookie, the session or the private tempstore.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently validate the contents of the cookie before executing them leading to remote code execution via gadget chain.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the &amp;quot;Allow unsafe deserialization&amp;quot; setting must be enabled and the module must use its cookie storage method. The setting is off for new installations, but an update hook enabled it automatically for sites that updated from a 1.0.0 beta release. The module alone does not contain a gadget chain and is only exploitable on sites that have another codebase that contains a gadget chain.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/persistent_visitor_parameters/releases/2.0.0"&gt;Persistent Visitor Parameters 2.0.0&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-0385</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 09 Dec 2026 17:02:38 +0000</pubDate>
     </item>
     <item>
@@ -3650,181 +4134,328 @@ The test did not demonstrate container escape or command execution on the underl
       <pubDate>Sat, 05 Dec 2026 15:20:06 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/login_history: This module records user logins and provides a report of each user's login history. The module doesn't sufficiently check user access to… (CVE-2026-142519)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-384</link>
+      <title>[MEDIUM] rss:Drupal modules — Login History - Moderately critical - Information disclosure - SA-CONTRIB-2026-384 (CVE-2026-142519)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-384</link>
       <description>&lt;p&gt;CVE-2026-142519&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module records user logins and provides a report of each user's login history.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/login_history"&gt;Login History&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;login_history&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:None/A:User/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.0.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142519&lt;/p&gt;
+&lt;p&gt;Description: This module records user logins and provides a report of each user's login history.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check user access to the login history report, resulting in information disclosure of some sensitive information.&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission &lt;em&gt;View own login history&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission View own login history.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/login_history/releases/2.0.1"&gt;Login History 2.0.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-384</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:31:36 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/ai_content_translator: This module lets editors translate content with an AI service. The module doesn't sufficiently check access to the content it… (CVE-2026-142517)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-383</link>
+      <title>[MEDIUM] rss:Drupal modules — AI Content Translator - Moderately critical - Access bypass - SA-CONTRIB-2026-383 (CVE-2026-142517)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-383</link>
       <description>&lt;p&gt;CVE-2026-142517&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module lets editors translate content with an AI service.&lt;/p&gt;
-&lt;p&gt;The module doesn't sufficiently check access to the content it translates. The module can also change interface translations without the &lt;em&gt;Translate interface text&lt;/em&gt; permission. Furthermore, a user with the &lt;em&gt;Translate content with AI&lt;/em&gt; permission can start translations of content they are not allowed to view or translate. That content is sent to the configured AI service and the translation is saved on the site.&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission &lt;em&gt;Translate content with AI&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/ai_content_translator"&gt;AI Content Translator&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;ai_content_translator&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142517&lt;/p&gt;
+&lt;p&gt;Description: This module lets editors translate content with an AI service.&lt;/p&gt;
+&lt;p&gt;The module doesn't sufficiently check access to the content it translates. The module can also change interface translations without the Translate interface text permission. Furthermore, a user with the Translate content with AI permission can start translations of content they are not allowed to view or translate. That content is sent to the configured AI service and the translation is saved on the site.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission Translate content with AI.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/ai_content_translator/releases/1.0.2"&gt;AI Content Translator 1.0.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-383</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:29:56 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/commerce_checkout_url: This module enables you to generate HMAC-protected links to commerce orders in the checkout process. The module doesn't… (CVE-2026-142436)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-382</link>
+      <title>[MEDIUM] rss:Drupal modules — Commerce Checkout URL - Moderately critical - Information disclosure - SA-CONTRIB-2026-382 (CVE-2026-142436)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-382</link>
       <description>&lt;p&gt;CVE-2026-142436&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to generate HMAC-protected links to commerce orders in the checkout process.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/commerce_checkout_url"&gt;Commerce Checkout URL&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;commerce_checkout_url&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.1.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142436&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to generate HMAC-protected links to commerce orders in the checkout process.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently validate the access token used to authenticate access to the order, leading to disclosure of sensitive information.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use version 2.1.x, upgrade to &lt;a href="https://classic.drupal.org/project/commerce_checkout_url/releases/2.1.1"&gt;Commerce Checkout URL 2.1.1&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Version 2.0.x is now unsupported, so sites on that version should also upgrade to 2.1.1.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-382</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:28:02 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/geofield_map: This module is an advanced Geofield mapping solution compatible with Geofield and Google Maps. The module does not correctly sanitize some… (CVE-2026-142435)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-381</link>
+      <title>[MEDIUM] rss:Drupal modules — Geofield Map - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-381 (CVE-2026-142435)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-381</link>
       <description>&lt;p&gt;CVE-2026-142435&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module is an advanced Geofield mapping solution compatible with Geofield and Google Maps.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/geofield_map"&gt;Geofield Map&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;geofield_map&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;11.1.10&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142435&lt;/p&gt;
+&lt;p&gt;Description: This module is an advanced Geofield mapping solution compatible with Geofield and Google Maps.&lt;/p&gt;
 &lt;p&gt;The module does not correctly sanitize some data. As a result, a user who can create or edit content can store JavaScript that runs for every visitor who opens the marker, administrators included. This can lead to cross-site scripting (XSS).&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/geofield_map/releases/11.1.10"&gt;Geofield Map 11.1.10&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-381</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:27:05 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/simple_password_policy: This module enables you to set up a simple password policy. The module doesn't sufficiently check if a user has permission in… (CVE-2026-142434)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-380</link>
+      <title>[CRITICAL] rss:Drupal modules — Simple password policy - Critical - Password request check bypass - SA-CONTRIB-2026-380 (CVE-2026-142434)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-380</link>
       <description>&lt;p&gt;CVE-2026-142434&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to set up a simple password policy.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/simple_password_policy"&gt;Simple password policy&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;simple_password_policy&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 15 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Password request check bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.1.5&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142434&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to set up a simple password policy.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently check if a user has permission in every scenario to request a password.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that the website must have been configured to not allow a password request.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://www.drupal.org/project/simple_password_policy/releases/1.1.5"&gt;Simple password policy 1.1.5&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-380</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:24:46 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/access_filter: This module enables you to restrict access to pages. The module doesn't sufficiently restrict access when regular expressions are used… (CVE-2026-142433)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-379</link>
+      <title>[CRITICAL] rss:Drupal modules — Access Filter - Critical - Access bypass - SA-CONTRIB-2026-379 (CVE-2026-142433)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-379</link>
       <description>&lt;p&gt;CVE-2026-142433&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to restrict access to pages.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/access_filter"&gt;Access Filter&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;access_filter&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Critical 16 ∕ 25 AC:Basic/A:None/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.1.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142433&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to restrict access to pages.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently restrict access when regular expressions are used leading to access bypass.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/access_filter/releases/2.1.1"&gt;Access Filter 2.1.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-379</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:23:14 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/skribble: This module enables you to request digital signatures for documents through the Skribble service. When the default setting for Use protected… (CVE-2026-142432)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-378</link>
+      <title>[MEDIUM] rss:Drupal modules — Skribble Digital Signatur Integration - Moderately critical - Information disclosure - SA-CONTRIB-2026-378 (CVE-2026-142432)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-378</link>
       <description>&lt;p&gt;CVE-2026-142432&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to request digital signatures for documents through the Skribble service. When the default setting for &lt;em&gt;Use protected download links&lt;/em&gt; is enabled , the module sends Skribble a time-limited, HMAC-signed link to download the document.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/skribble"&gt;Skribble Digital Signatur Integration&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;skribble&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Complex/A:None/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.4&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142432&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to request digital signatures for documents through the Skribble service. When the default setting for Use protected download links is enabled , the module sends Skribble a time-limited, HMAC-signed link to download the document.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently validate the access token of these links.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker needs a valid protected download link to access the content.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/skribble/releases/1.0.4"&gt;Skribble Digital Signatur Integration 1.0.4&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-378</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:20:48 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/sdc_embed: SDC Embed adds a CKEditor 5 toolbar button for embedding Single Directory Components (SDC) from the active theme. These are embedded directly… (CVE-2026-142431)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-377</link>
+      <title>[MEDIUM] rss:Drupal modules — Single directory component Embed - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-377 (CVE-2026-142431)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-377</link>
       <description>&lt;p&gt;CVE-2026-142431&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;SDC Embed adds a CKEditor 5 toolbar button for embedding Single Directory Components (SDC) from the active theme. These are embedded directly into rich-text content via JSON-formatted input.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/sdc_embed"&gt;Single directory component Embed&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;sdc_embed&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.4.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142431&lt;/p&gt;
+&lt;p&gt;Description: SDC Embed adds a CKEditor 5 toolbar button for embedding Single Directory Components (SDC) from the active theme. These are embedded directly into rich-text content via JSON-formatted input.&lt;/p&gt;
 &lt;p&gt;That JSON comes from the content author, but is passed to Drupal's component render element without sufficient validation, which can led to cross-site scripting (XSS).&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that the attacker needs permission to use a text format that has the &lt;em&gt;Embed Single Directory Components&lt;/em&gt; filter enabled.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that the attacker needs permission to use a text format that has the Embed Single Directory Components filter enabled.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/sdc_embed/releases/1.4.1"&gt;SDC Embed 1.4.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-377</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:19:13 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/redirect_bulk: The Redirect Bulk module allows administrators to create multiple URL redirects. The module does not properly escape node titles in… (CVE-2026-142430)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-376</link>
+      <title>[MEDIUM] rss:Drupal modules — Redirect Bulk - Moderately critical - Cross-site scripting - SA-CONTRIB-2026-376 (CVE-2026-142430)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-376</link>
       <description>&lt;p&gt;CVE-2026-142430&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Redirect Bulk module allows administrators to create multiple URL redirects.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/redirect_bulk"&gt;Redirect Bulk&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;redirect_bulk&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.5&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142430&lt;/p&gt;
+&lt;p&gt;Description: The Redirect Bulk module allows administrators to create multiple URL redirects.&lt;/p&gt;
 &lt;p&gt;The module does not properly escape node titles in autocomplete suggestions, which could allow an attacker to execute JavaScript in an administrator's browser when a matching node appears in the suggestions. This can lead to cross-site scripting (XSS).&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have permission to create published content.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Update to &lt;a href="https://www.drupal.org/project/redirect_bulk/releases/1.0.5"&gt;Redirect Bulk 1.0.5&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-376</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:16:53 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/protected_download: This module enables you to grant access to specific files for a limited period of time to anonymous users. The module doesn't… (CVE-2026-142429)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-375</link>
+      <title>[MEDIUM] rss:Drupal modules — Protected Download - Moderately critical - Information disclosure - SA-CONTRIB-2026-375 (CVE-2026-142429)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-375</link>
       <description>&lt;p&gt;CVE-2026-142429&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to grant access to specific files for a limited period of time to anonymous users.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/protected_download"&gt;Protected Download&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;protected_download&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:None/CI:Some/II:None/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Information disclosure&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;2.1.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142429&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to grant access to specific files for a limited period of time to anonymous users.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently validate the access token used to authenticate file downloads.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/protected_download/releases/2.1.2"&gt;Protected Download 2.1.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-375</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:15:58 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/eca_expression_language: This module integrates the Symfony ExpressionLanguage component with the ECA module, providing a condition that evaluates an… (CVE-2026-142428)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-374</link>
+      <title>[MEDIUM] rss:Drupal modules — ECA Expression Language - Moderately critical - Expression injection - SA-CONTRIB-2026-374 (CVE-2026-142428)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-374</link>
       <description>&lt;p&gt;CVE-2026-142428&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module integrates the Symfony &lt;code&gt;ExpressionLanguage&lt;/code&gt; component with the &lt;a href="/project/eca"&gt;ECA&lt;/a&gt; module, providing a condition that evaluates an expression containing tokens.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/eca_expression_language"&gt;ECA Expression Language&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;eca_expression_language&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 10 ∕ 25 AC:Basic/A:User/CI:Some/II:None/E:Theoretical/TD:Default&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Expression injection&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.0.1 || &amp;gt;=2.0.0 &amp;lt;2.0.1&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142428&lt;/p&gt;
+&lt;p&gt;Description: This module integrates the Symfony &lt;code&gt;ExpressionLanguage&lt;/code&gt; component with the &lt;a href="https://classic.drupal.org/project/eca"&gt;ECA&lt;/a&gt; module, providing a condition that evaluates an expression containing tokens.&lt;/p&gt;
 &lt;p&gt;The module does not sufficiently sanitize token values used in expressions. An attacker able to control the value of such a token can alter how the condition is evaluated, bypassing the logic of the ECA model that relies on it.&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that a site administrator must have configured an ECA model using the &lt;em&gt;Expression Language Condition&lt;/em&gt; with a token whose value can be set by an untrusted user.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that a site administrator must have configured an ECA model using the Expression Language Condition with a token whose value can be set by an untrusted user.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use version 2.0.x, upgrade to &lt;a href="https://classic.drupal.org/project/eca_expression_language/releases/2.0.1"&gt;ECA Expression Language 2.0.1&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use version 1.0.x, upgrade to &lt;a href="https://classic.drupal.org/project/eca_expression_language/releases/1.0.1"&gt;ECA Expression Language 1.0.1&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;After upgrading, tokens used outside quotes in an expression must resolve to a number, a Boolean, or &lt;code&gt;NULL&lt;/code&gt;. Existing ECA modules should have their code updated accordingly.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-374</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:14:10 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/direct_checkout_by_url: This module enables you to send customers directly to checkout with one or more products in their cart, using a URL that lists… (CVE-2026-142427)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-373</link>
+      <title>[MEDIUM] rss:Drupal modules — Direct Checkout by URL - Moderately critical - Improper input validation - SA-CONTRIB-2026-373 (CVE-2026-142427)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-373</link>
       <description>&lt;p&gt;CVE-2026-142427&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module enables you to send customers directly to checkout with one or more products in their cart, using a URL that lists the products and their quantities.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/direct_checkout_by_url"&gt;Direct Checkout by URL&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;direct_checkout_by_url&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 13 ∕ 25 AC:Basic/A:None/CI:None/II:Some/E:Theoretical/TD:All&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Improper input validation&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;1.6.0&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142427&lt;/p&gt;
+&lt;p&gt;Description: This module enables you to send customers directly to checkout with one or more products in their cart, using a URL that lists the products and their quantities.&lt;/p&gt;
 &lt;p&gt;The module doesn't sufficiently validate the product quantities given in the URL. An attacker can use this to change the total of their own order, and complete checkout paying less than the store's price for the products.&lt;/p&gt;
-&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission &lt;em&gt;Use direct checkout&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with the permission Use direct checkout.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/direct_checkout_by_url/releases/8.x-1.6"&gt;Direct checkout by URL 8.x-1.6&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Sites that can't update right away can remove the Use direct checkout permission from untrusted roles, including anonymous, until they've updated. Additionally, the manipulated order lines are visible on the order, so stores that review orders before fulfilling them can detect affected orders.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-373</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:13:19 +0000</pubDate>
     </item>
     <item>
-      <title>[UNKNOWN] osv:Packagist:drupal/* — drupal/allowed_formats: This module allows site builders to hide the text format help and guidelines. In the past, the module also allowed site owners to… (CVE-2026-142426)</title>
-      <link>https://www.drupal.org/sa-contrib-2026-372</link>
+      <title>[MEDIUM] rss:Drupal modules — Allowed Formats - Moderately critical - Access bypass - SA-CONTRIB-2026-372 (CVE-2026-142426)</title>
+      <link>https://classic.drupal.org/sa-contrib-2026-372</link>
       <description>&lt;p&gt;CVE-2026-142426&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;This module allows site builders to hide the text format help and guidelines. In the past, the module also allowed site owners to restrict the text formats used by a text field (a feature that has since been moved to Drupal core).&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/allowed_formats"&gt;Allowed Formats&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;allowed_formats&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-December-02&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;3.0.2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-142426&lt;/p&gt;
+&lt;p&gt;Description: This module allows site builders to hide the text format help and guidelines. In the past, the module also allowed site owners to restrict the text formats used by a text field (a feature that has since been moved to Drupal core).&lt;/p&gt;
 &lt;p&gt;In certain conditions, the module allows regular editors to access text formats that were not allowed for a certain field, potentially leading to malicious content.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact only sites which installed the module in previous versions are affacted. A fresh 3.x install is not vulnerable.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Upgrade to &lt;a href="https://classic.drupal.org/project/allowed_formats/releases/3.0.2"&gt;Allowed Formats 3.0.2&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CONTRIB-2026-372</guid>
-      <category>UNKNOWN</category>
-      <category>osv:Packagist:drupal/*</category>
+      <category>MEDIUM</category>
+      <category>rss:Drupal modules</category>
       <pubDate>Wed, 02 Dec 2026 18:12:21 +0000</pubDate>
     </item>
     <item>
@@ -4613,14 +5244,21 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Wed, 25 Nov 2026 19:04:05 +0000</pubDate>
     </item>
     <item>
-      <title>[CRITICAL] osv:Packagist:drupal/core — DRUPAL-CORE-2026-019: Drupal core ships with an install.php file for installing Drupal core. If you have already secured the installer, you are not vulnerable.… (CVE-2026-136716)</title>
-      <link>https://www.drupal.org/sa-core-2026-019</link>
-      <description>&lt;p&gt;CVE-2026-136716 · CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-754&lt;/p&gt;
+      <title>[CRITICAL] rss:Drupal core — Drupal core - Highly critical - Access bypass - SA-CORE-2026-019 (CVE-2026-136716)</title>
+      <link>https://classic.drupal.org/sa-core-2026-019</link>
+      <description>&lt;p&gt;CVE-2026-136716 · CVSS 8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-306, CWE-754&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;Drupal core ships with an &lt;code&gt;install.php&lt;/code&gt; file for installing Drupal core.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/drupal"&gt;Drupal core&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;drupal&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-November-25&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Highly critical 21 ∕ 25 AC:Basic/A:None/CI:All/II:All/E:Exploit/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Access bypass&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;10.6.23 || &amp;gt;= 11.0.0 &amp;lt;11.3.23 || &amp;gt;=11.4.0 &amp;lt;11.4.14&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-136716&lt;/p&gt;
+&lt;p&gt;Description: Drupal core ships with an &lt;code&gt;install.php&lt;/code&gt; file for installing Drupal core.&lt;/p&gt;
 &lt;p&gt;If you have already &lt;a href="https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/securing-the-installer-installphp"&gt;secured the installer&lt;/a&gt;, you are not vulnerable.&lt;/p&gt;
 &lt;p&gt;&lt;a href="https://www.drupal.org/sa-core-2026-017"&gt;SA-CORE-2026-017&lt;/a&gt; recently fixed several vulnerabilities within the Drupal core installer. However, certain sites in unusual or incomplete install states remain vulnerable to site takeover following that advisory, including production sites. It is not apparent in the user interface if a site is in the affected vulnerable state, and sites that are already compromised may no longer be in the vulnerable state.&lt;/p&gt;
-&lt;p&gt;&lt;strong&gt;This is being exploited in the wild&lt;/strong&gt;. Any site that left its installer remotely accessible following SA-CORE-2026-017 may still have been compromised.&lt;/p&gt;
+&lt;p&gt;This is being exploited in the wild. Any site that left its installer remotely accessible following SA-CORE-2026-017 may still have been compromised.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Check your site logs for unauthorized access, especially unexpected changes to or by the user 1 account.&lt;/li&gt;
 &lt;li&gt;Ensure the user 1 email address is set to something you control, and consider resetting user 1's password.&lt;/li&gt;
@@ -4628,10 +5266,30 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
 &lt;/ul&gt;
 &lt;h4&gt;Drupal Steward information:&lt;/h4&gt;
 &lt;p&gt;This issue and &lt;a href="https://www.drupal.org/sa-core-2026-017"&gt;SA-CORE-2026-017&lt;/a&gt; are both being protected by &lt;a href="https://www.drupal.org/steward"&gt;Drupal Steward&lt;/a&gt;. Sites and platforms that use Drupal Steward's recommended mitigations are already protected from known attack vectors, but sites should upgrade in the near future in case additional attack vectors are discovered.&lt;/p&gt;
+&lt;p&gt;Solution:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Install the latest version:&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Drupal 11&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 11.4.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.4.14"&gt;Drupal 11.4.14&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use Drupal 11.3.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.3.23"&gt;Drupal 11.3.23&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 11.2.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Drupal 10&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 10.6.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/10.6.23"&gt;Drupal 10.6.23&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 10.5.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;ol&gt;
+&lt;li&gt;Run &lt;code&gt;update.php&lt;/code&gt;. An update hook must run to fix existing production sites in this state.&lt;/li&gt;
+&lt;li&gt;Strongly recommended: Follow the instructions for &lt;a href="https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/securing-the-installer-installphp"&gt;securing the Drupal installer&lt;/a&gt; on all new and existing sites.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/psa-2021-06-29"&gt;Drupal 8&lt;/a&gt; and &lt;a href="https://www.drupal.org/psa-2023-11-01"&gt;Drupal 9&lt;/a&gt; have both reached end-of-life.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CORE-2026-019</guid>
       <category>CRITICAL</category>
-      <category>osv:Packagist:drupal/core</category>
+      <category>rss:Drupal core</category>
       <pubDate>Wed, 25 Nov 2026 17:04:39 +0000</pubDate>
     </item>
     <item>
@@ -6414,35 +7072,77 @@ Affected setup: every release from 0.1.124 for prompt submission and from 0.6.37
       <pubDate>Wed, 18 Nov 2026 23:48:52 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] osv:Packagist:drupal/core — DRUPAL-CORE-2026-018: Drupal core contains a chain of methods that could be exploitable when an insecure deserialization vulnerability exists on the site. This… (CVE-2026-132166)</title>
-      <link>https://www.drupal.org/sa-core-2026-018</link>
-      <description>&lt;p&gt;CVE-2026-132166 · CVSS 6.6 (CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H) · CWE-915&lt;/p&gt;
+      <title>[MEDIUM] rss:Drupal core — Drupal core - Moderately critical - Gadget chain - SA-CORE-2026-018 (CVE-2026-132166)</title>
+      <link>https://classic.drupal.org/sa-core-2026-018</link>
+      <description>&lt;p&gt;CVE-2026-132166&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;Drupal core contains a chain of methods that could be exploitable when an insecure deserialization vulnerability exists on the site. This so-called &amp;quot;gadget chain&amp;quot; presents no direct threat, but is a vector that can be used to achieve remote code execution if the application deserializes untrusted data due to another vulnerability.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/drupal"&gt;Drupal core&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;drupal&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-November-18&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 14 ∕ 25 AC:Complex/A:Admin/CI:All/II:All/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Gadget chain&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;10.6.22 || &amp;gt;=11.0.0 &amp;lt;11.3.22 || &amp;gt;=11.4.0 &amp;lt;11.4.13&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-132166&lt;/p&gt;
+&lt;p&gt;Description: Drupal core contains a chain of methods that could be exploitable when an insecure deserialization vulnerability exists on the site. This so-called &amp;quot;gadget chain&amp;quot; presents no direct threat, but is a vector that can be used to achieve remote code execution if the application deserializes untrusted data due to another vulnerability.&lt;/p&gt;
 &lt;p&gt;This issue is not directly exploitable.&lt;/p&gt;
 &lt;p&gt;This issue is mitigated by the fact that in order for it to be exploitable, a separate vulnerability must be present to allow an attacker to pass unsafe input to &lt;code&gt;unserialize()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;p&gt;Drupal 11&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 11.4.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.4.13"&gt;Drupal 11.4.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use Drupal 11.3.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.3.22"&gt;Drupal 11.3.22&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 11.2.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Drupal 10&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 10.6.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/10.6.22"&gt;Drupal 10.6.22&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 10.5.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/psa-2021-06-29"&gt;Drupal 8&lt;/a&gt; and &lt;a href="https://www.drupal.org/psa-2023-11-01"&gt;Drupal 9&lt;/a&gt; have both reached end-of-life.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CORE-2026-018</guid>
       <category>MEDIUM</category>
-      <category>osv:Packagist:drupal/core</category>
+      <category>rss:Drupal core</category>
       <pubDate>Wed, 18 Nov 2026 17:50:21 +0000</pubDate>
     </item>
     <item>
-      <title>[HIGH] osv:Packagist:drupal/core — DRUPAL-CORE-2026-017: Update: the Security Team has received a report this was exploited on live sites as early as 2026-11-19 19:00 UTC. Drupal core ships with… (CVE-2026-132165)</title>
-      <link>https://www.drupal.org/sa-core-2026-017</link>
-      <description>&lt;p&gt;CVE-2026-132165 · CVSS 8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-306&lt;/p&gt;
+      <title>[CRITICAL] rss:Drupal core — Drupal core - Highly critical - Remote code execution - SA-CORE-2026-017 (CVE-2026-132165)</title>
+      <link>https://classic.drupal.org/sa-core-2026-017</link>
+      <description>&lt;p&gt;CVE-2026-132165 · CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-306&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;&lt;strong&gt;Update:&lt;/strong&gt; the Security Team has received a report this was exploited on live sites as early as 2026-11-19 19:00 UTC.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/drupal"&gt;Drupal core&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;drupal&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-November-18&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Highly critical 20 ∕ 25 AC:Complex/A:None/CI:All/II:All/E:Exploit/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Remote code execution&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;lt;10.6.22 || &amp;gt;=11.0.0 &amp;lt;11.3.22 || &amp;gt;=11.4.0 &amp;lt;11.4.13&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-132165&lt;/p&gt;
+&lt;p&gt;Description: Update: the Security Team has received a report this was exploited on live sites as early as 2026-11-19 19:00 UTC.&lt;/p&gt;
 &lt;p&gt;Drupal core ships with an &lt;code&gt;install.php&lt;/code&gt; file for installing Drupal core.&lt;/p&gt;
 &lt;p&gt;Under specific conditions, an attacker can use the installer to attempt to reinstall Drupal. This can lead to a site takeover or remote code execution.&lt;/p&gt;
 &lt;p&gt;Some (but not all) exploit paths are mitigated if the web server cannot write to or change permissions on &lt;code&gt;settings.php&lt;/code&gt;. In addition to upgrading, the Drupal Security Team recommends &lt;a href="https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/securing-the-installer-installphp"&gt;securing the Drupal installer&lt;/a&gt; after installation.&lt;/p&gt;
-&lt;p&gt;&lt;em&gt;Discovered by Anthropic's OSS Scanner, as vulnerability ANT-2026-GMRPK0BU.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Discovered by Anthropic's OSS Scanner, as vulnerability ANT-2026-GMRPK0BU.&lt;/p&gt;
 &lt;h4&gt;Drupal Steward protection:&lt;/h4&gt;
 &lt;p&gt;This issue is being protected by &lt;a href="https://www.drupal.org/steward"&gt;Drupal Steward&lt;/a&gt;. Sites that use Drupal Steward are already protected from known attack vectors, but sites should upgrade in the near future in case additional attack vectors are discovered.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;p&gt;Drupal 11&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 11.4.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.4.13"&gt;Drupal 11.4.13&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use Drupal 11.3.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.3.22"&gt;Drupal 11.3.22&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 11.2.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Drupal 10&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 10.6.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/10.6.22"&gt;Drupal 10.6.22&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 10.5.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/psa-2021-06-29"&gt;Drupal 8&lt;/a&gt; and &lt;a href="https://www.drupal.org/psa-2023-11-01"&gt;Drupal 9&lt;/a&gt; have both reached end-of-life.&lt;/p&gt;
+&lt;h4&gt;If you cannot upgrade immediately:&lt;/h4&gt;
+&lt;p&gt;Follow the &lt;a href="https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/securing-the-installer-installphp"&gt;instructions for securing the Drupal installer&lt;/a&gt; to protect your site from attacks.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CORE-2026-017</guid>
-      <category>HIGH</category>
-      <category>osv:Packagist:drupal/core</category>
+      <category>CRITICAL</category>
+      <category>rss:Drupal core</category>
       <pubDate>Wed, 18 Nov 2026 17:43:11 +0000</pubDate>
     </item>
     <item>
@@ -8641,16 +9341,36 @@ A user can place Twig syntax in their own profile data and have it evaluated whe
       <pubDate>Mon, 26 Oct 2026 10:53:05 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] osv:Packagist:drupal/core — DRUPAL-CORE-2026-016: The Navigation module doesn't sufficiently sanitize certain attributes, which can lead to a cross-site scripting (XSS) vulnerability.… (CVE-2026-108514)</title>
-      <link>https://www.drupal.org/sa-core-2026-016</link>
-      <description>&lt;p&gt;CVE-2026-108514 · CVSS 6.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:L) · CWE-79&lt;/p&gt;
+      <title>[MEDIUM] rss:Drupal core — Drupal core - Moderately critical - Cross-site scripting - SA-CORE-2026-016 (CVE-2026-108514)</title>
+      <link>https://classic.drupal.org/sa-core-2026-016</link>
+      <description>&lt;p&gt;CVE-2026-108514&lt;/p&gt;
 &lt;hr /&gt;
-&lt;p&gt;The Navigation module doesn't sufficiently sanitize certain attributes, which can lead to a cross-site scripting (XSS) vulnerability.&lt;/p&gt;
+&lt;p&gt;Project: &lt;a href="https://classic.drupal.org/project/drupal"&gt;Drupal core&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Project machine name: &lt;code&gt;drupal&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Date: 2026-October-14&lt;/p&gt;
+&lt;p&gt;Security risk: &lt;a href="https://classic.drupal.org/drupal-security-team/security-risk-levels-defined"&gt;Moderately critical 12 ∕ 25 AC:Basic/A:User/CI:Some/II:Some/E:Theoretical/TD:Uncommon&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vulnerability: Cross-site scripting&lt;/p&gt;
+&lt;p&gt;Affected versions: &amp;gt;= 10.3.0 &amp;lt; 10.6.19 || &amp;gt;= 11.0.0 &amp;lt; 11.3.19 || &amp;gt;= 11.4.0 &amp;lt; 11.4.10 || &amp;gt;= 12.0.0-alpha1 &amp;lt; 12.0.0-beta2&lt;/p&gt;
+&lt;p&gt;CVE IDs: CVE-2026-108514&lt;/p&gt;
+&lt;p&gt;Description: The Navigation module doesn't sufficiently sanitize certain attributes, which can lead to a cross-site scripting (XSS) vulnerability.&lt;/p&gt;
 &lt;p&gt;This vulnerability is mitigated by the fact that an attacker must have a role with permission to enter HTML tags containing specific data attributes, or the &lt;code&gt;administer menu&lt;/code&gt; permission.&lt;/p&gt;
+&lt;p&gt;Solution: Install the latest version:&lt;/p&gt;
+&lt;p&gt;Drupal 11&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 11.4.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.4.10"&gt;Drupal 11.4.10&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;If you use Drupal 11.3.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/11.3.19"&gt;Drupal 11.3.19&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 11.2.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Drupal 10&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;If you use Drupal 10.6.x, update to &lt;a href="https://www.drupal.org/project/drupal/releases/10.6.19"&gt;Drupal 10.6.19&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Drupal 10.5.x and below are end-of-life and do not receive security coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/psa-2021-06-29"&gt;Drupal 8&lt;/a&gt; and &lt;a href="https://www.drupal.org/psa-2023-11-01"&gt;Drupal 9&lt;/a&gt; have both reached end-of-life.&lt;/p&gt;
 </description>
       <guid isPermaLink="false">DRUPAL-CORE-2026-016</guid>
       <category>MEDIUM</category>
-      <category>osv:Packagist:drupal/core</category>
+      <category>rss:Drupal core</category>
       <pubDate>Wed, 14 Oct 2026 17:25:38 +0000</pubDate>
     </item>
     <item>
