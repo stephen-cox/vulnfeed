@@ -33,6 +33,7 @@ vulnfeed/
 ├── tests/test_kev.py        # Known exploited vulnerabilities tests
 ├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests
+├── tests/test_shared_cve.py # One CVE in several projects
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
 ├── tests/test_notifications.py # Webhook alert tests
 ├── tests/test_resilience.py # Bad data, config and target failures
