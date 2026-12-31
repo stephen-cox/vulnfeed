@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Thu, 31 Dec 2026 08:43:38 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 16:47:10 +0000</lastBuildDate>
     <item>
       <title>[MEDIUM] osv:RocketChat/Rocket.Chat — Rocket.Chat through 9.1.2 Forged Video-Conference Call Notification via notify-room-users Stream (CVE-2026-162049)</title>
       <link>https://osv.dev/vulnerability/CVE-2026-162049</link>
@@ -4075,9 +4075,9 @@ The test did not demonstrate container escape or command execution on the underl
       <pubDate>Sat, 05 Dec 2026 15:32:02 +0000</pubDate>
     </item>
     <item>
-      <title>[MEDIUM] espocrm/espocrm — Field-level ACL bypass in Opportunity `emailAddressList`: leaks a restricted `Account.emailAddress`</title>
+      <title>[MEDIUM] espocrm/espocrm — Field-level ACL bypass in Opportunity `emailAddressList`: leaks a restricted `Account.emailAddress` (CVE-2026-163452)</title>
       <link>https://github.com/espocrm/espocrm/security/advisories/GHSA-fhrf-3j8m-h2r4</link>
-      <description>&lt;p&gt;CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-200, CWE-863&lt;/p&gt;
+      <description>&lt;p&gt;CVE-2026-163452 · CVSS 4.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) · CWE-200, CWE-863&lt;/p&gt;
 &lt;p&gt;Affected:&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;EspoCRM &amp;lt;= 10.0.11 (patched: 10.0.12)&lt;/li&gt;
