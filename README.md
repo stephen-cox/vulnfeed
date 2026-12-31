@@ -221,6 +221,9 @@ export GITHUB_TOKEN="<your_github_token>"
 python vulnfeed.py
 ```
 
+Only published advisories are requested, so drafts and private reports that your token can
+read stay out of the feed.
+
 ## Running tests
 
 ```bash

@@ -23,11 +23,15 @@ def _headers(token: str | None) -> dict:
 
 
 def fetch_repo_advisories(repo: str, token: str | None = None) -> list[dict]:
-    """Fetch every security advisory published in one repository's security tab."""
+    """Fetch every security advisory published in one repository's security tab.
+
+    Asking for published ones matters. GitHub also returns drafts and private reports
+    if the token belongs to someone who may see them, and this feed is public.
+    """
     return paginate(
         f"{GITHUB_API_ROOT}/repos/{repo}/security-advisories",
         headers=_headers(token),
-        params={"per_page": PER_PAGE},
+        params={"per_page": PER_PAGE, "state": "published"},
         context=repo,
     )
 

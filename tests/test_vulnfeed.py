@@ -90,7 +90,7 @@ def test_fetch_repo_advisories() -> None:
     mock_get.assert_called_once_with(
         ADVISORY_URL,
         headers=AUTH_HEADERS,
-        params={"per_page": PER_PAGE},
+        params={"per_page": PER_PAGE, "state": "published"},
         timeout=REQUEST_TIMEOUT,
     )
     mock_response.raise_for_status.assert_called_once_with()
@@ -117,7 +117,7 @@ def test_fetch_repo_advisories_follows_pagination() -> None:
         call(
             ADVISORY_URL,
             headers=AUTH_HEADERS,
-            params={"per_page": PER_PAGE},
+            params={"per_page": PER_PAGE, "state": "published"},
             timeout=REQUEST_TIMEOUT,
         ),
         call(page_two_url, headers=AUTH_HEADERS, params=None, timeout=REQUEST_TIMEOUT),
