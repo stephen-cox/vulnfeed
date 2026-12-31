@@ -42,7 +42,7 @@ def webhook():
                 self.server.received.append(json.loads(body))
             self.send_response(status)
             if status == 301:
-                self.send_header("Location", self.path)
+                self.send_header("Location", "/elsewhere")
             self.send_header("Content-Length", "0")
             self.end_headers()
 
