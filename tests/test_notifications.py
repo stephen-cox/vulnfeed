@@ -222,6 +222,26 @@ def test_a_delivery_failure_is_reported_but_the_feed_still_publishes(
     assert "Could not send a notification for GHSA-1 (HTTP 404)" in summary.read_text()
 
 
+@pytest.mark.parametrize("wait", ["86400", "inf"])
+def test_a_webhook_cannot_stall_or_stop_the_run(run, webhook, tmp_path, wait) -> None:
+    """A wait of `inf` raised an error that ended the run before the feed was pushed."""
+    run([])
+    refusal = requests.Response()
+    refusal.status_code = 429
+    refusal.headers["Retry-After"] = wait
+    summary = tmp_path / "summary.md"
+
+    with (
+        patch("sources.http.requests.post", return_value=refusal),
+        patch("sources.http.time.sleep") as sleep,
+    ):
+        assert run([advisory("GHSA-1")], summary_path=str(summary)) == 0
+
+    sleep.assert_not_called()
+    assert "GHSA-1" in (tmp_path / "feed.xml").read_text()
+    assert "Could not send a notification for GHSA-1 (HTTP 429)" in summary.read_text()
+
+
 @pytest.mark.parametrize("fault", ["status", "unreachable", "invalid"])
 def test_the_webhook_url_is_never_logged(run, webhook, tmp_path, caplog, fault) -> None:
     """It is a credential, Actions logs are public, and requests' errors contain it."""

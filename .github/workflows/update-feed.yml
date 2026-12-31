@@ -27,9 +27,12 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+# Every job has a time limit. Without one a job that hangs runs for six hours, and
+# the runs queued behind it wait. They normally take a minute at most.
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -58,6 +61,7 @@ jobs:
     needs: [checks]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -94,6 +98,7 @@ jobs:
       github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && !inputs.test_alert)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -134,6 +139,7 @@ jobs:
   test-alert:
     if: github.event_name == 'workflow_dispatch' && inputs.test_alert
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -157,6 +163,7 @@ jobs:
       always() && !cancelled() &&
       (needs.build-index.result == 'success' || needs.update-feed.result == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write

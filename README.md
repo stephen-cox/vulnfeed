@@ -161,8 +161,9 @@ notifications on does not announce what is already there. Advisories more than 3
 are never announced. If a run fails, the next one announces what it missed. If the feed
 cannot be pushed after alerts were sent, the next run sends them again.
 
-If an alert cannot be delivered after several attempts, the feed is still published and the
-run's summary names the advisory. That alert is not sent again.
+If an alert cannot be delivered after several attempts, or the webhook asks for a wait of
+more than a minute, the feed is still published and the run's summary names the advisory.
+That alert is not sent again.
 
 ### When something fails
 
@@ -174,6 +175,9 @@ listed in the run's summary on the **Actions** tab.
 The run fails, leaving the published feed unchanged, if nothing at all could be fetched. That
 includes a `config.yaml` with no valid entries. It also fails if you use the GitHub sources
 and neither worked, even if OSV or CISA did.
+
+A server that asks for a wait of more than a minute counts as a failure, and is tried again
+on the next run. If building the feed hangs, it is stopped after 30 minutes.
 
 An advisory that cannot be rendered is logged and left out.
 

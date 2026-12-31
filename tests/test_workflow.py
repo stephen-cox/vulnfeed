@@ -44,6 +44,16 @@ def test_queued_runs_are_not_cancelled() -> None:
     assert concurrency["cancel-in-progress"] is False
 
 
+def test_a_job_that_hangs_ends_before_the_next_scheduled_run() -> None:
+    """GitHub's own limit is six hours, and runs wait for the one ahead of them."""
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+
+    unlimited = [name for name, job in jobs.items() if "timeout-minutes" not in job]
+    assert unlimited == []
+    # The jobs of a scheduled run, one after the other. It runs every two hours.
+    assert sum(jobs[name]["timeout-minutes"] for name in ("checks", "update-feed", "deploy")) < 120
+
+
 def test_jobs_that_push_check_out_the_branch_tip() -> None:
     """The default is the commit that triggered the run. After queueing behind a
     run that pushed, that commit is out of date and the push is rejected."""
