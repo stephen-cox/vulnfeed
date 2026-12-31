@@ -25,6 +25,10 @@ PER_PAGE = 100
 MAX_PAGES = 50
 
 MAX_ATTEMPTS = 4
+
+# A server can ask for any wait, even a day. Past this, the next run will do.
+MAX_RETRY_WAIT = 60.0
+
 RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 
@@ -66,9 +70,12 @@ def _with_retries(
 
         if not is_last and response.status_code in RETRY_STATUSES:
             delay = backoff_seconds(response, attempt)
-            log.warning("%s returned %s; retrying in %.0fs", label, response.status_code, delay)
-            time.sleep(delay)
-            continue
+            if delay <= MAX_RETRY_WAIT:
+                log.warning("%s returned %s; retrying in %.0fs", label, response.status_code, delay)
+                time.sleep(delay)
+                continue
+            # Trying again sooner than asked can get a client blocked for longer.
+            log.warning("%s asked for a wait of %.0fs, which is too long; giving up", label, delay)
 
         response.raise_for_status()
         return response

@@ -7,7 +7,7 @@ parties live in the global advisory database and need a different source.
 
 import logging
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import PER_PAGE, paginate
 
 log = logging.getLogger("vulnfeed")
@@ -23,13 +23,22 @@ def _headers(token: str | None) -> dict:
 
 
 def fetch_repo_advisories(repo: str, token: str | None = None) -> list[dict]:
-    """Fetch every security advisory published in one repository's security tab."""
+    """Fetch every security advisory published in one repository's security tab.
+
+    Asking for published ones matters. GitHub also returns drafts and private reports
+    if the token belongs to someone who may see them, and this feed is public.
+    """
     return paginate(
         f"{GITHUB_API_ROOT}/repos/{repo}/security-advisories",
         headers=_headers(token),
-        params={"per_page": PER_PAGE},
+        params={"per_page": PER_PAGE, "state": "published"},
         context=repo,
     )
+
+
+def normalise(advisory: dict, label: str) -> dict:
+    """Add the origin label. This API's own shape is the shared one."""
+    return {**advisory, "repo": label}
 
 
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
@@ -40,15 +49,14 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     """
     result = SourceResult()
 
-    for repo in feed_config.get("repos", []):
+    for repo in map(str, entries(feed_config, "repos")):
         try:
-            advisories = fetch_repo_advisories(repo, token=token)
+            found = fetch_repo_advisories(repo, token=token)
+            advisories = result.normalise_all(repo, found, normalise)
         except Exception as exc:
             result.record_failure(repo, exc)
             continue
 
-        for advisory in advisories:
-            advisory["repo"] = repo
         result.record_success(repo, advisories)
 
     return result

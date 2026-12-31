@@ -55,7 +55,16 @@ PUBLISHED_CVSS = re.compile(
 
 def load_config(config_path: str = "config.yaml") -> dict:
     with open(config_path) as config_file:
-        return yaml.safe_load(config_file)
+        config = yaml.safe_load(config_file)
+    if not isinstance(config, dict):
+        raise ValueError(f"{config_path} has no settings in it")
+    # A section left blank is read as None. That means the same as leaving it out.
+    return {section: value for section, value in config.items() if value is not None}
+
+
+def feed_entries(config: dict) -> list[dict]:
+    """The entries under `feeds:`, without any that are not a mapping."""
+    return [feed for feed in sources.entries(config, "feeds") if isinstance(feed, dict)]
 
 
 def _published_at(advisory: dict) -> datetime:
@@ -170,11 +179,54 @@ def merge_duplicates(copies: list[dict]) -> dict:
     return merged
 
 
+def _repository(advisory: dict) -> str | None:
+    """The repository an advisory is about, if its label names one: not for a package."""
+    name = advisory["repo"].removeprefix(sources.osv.LABEL_PREFIX).lower()
+    return None if ":" in name else name or None
+
+
+def _may_be_same_project(one: dict, other: dict) -> bool:
+    """Whether two advisories for one CVE could be copies, going by their labels.
+
+    Projects that share a library can each publish an advisory for the same CVE. What two
+    repositories published themselves is never a copy. For OSV's records only the owner
+    has to match, because it also files them under mirrors: WordPress/WordPress is the
+    same project as WordPress/wordpress-develop. A package could belong to any project.
+    """
+    first, second = _repository(one), _repository(other)
+    if first is None or second is None or first == second:
+        return True
+    if _is_from_repository(one) and _is_from_repository(other):
+        return False
+    return first.rpartition("/")[0] == second.rpartition("/")[0]
+
+
+def split_by_project(copies: list[dict]) -> list[list[dict]]:
+    """Divide advisories for one vulnerability into the copies that each project has."""
+    groups: list[list[dict]] = []
+    unclear: list[dict] = []
+    # Those that name their project most reliably go first, for the others to join.
+    for copy in sorted(
+        copies, key=lambda copy: (_repository(copy) is None, not _is_from_repository(copy))
+    ):
+        matches = [group for group in groups if _may_be_same_project(group[0], copy)]
+        exact = [group for group in matches if _repository(group[0]) == _repository(copy)]
+        if not matches:
+            groups.append([copy])
+        elif exact or len(matches) == 1:
+            (exact or matches)[0].append(copy)
+        else:
+            # Guessing could hide a project's advisory. A duplicate does less harm.
+            unclear.append(copy)
+    return [*groups, unclear] if unclear else groups
+
+
 def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     """Collapse duplicates by GHSA ID, then by CVE ID across sources.
 
     A repository advisory and its database entry normally share a GHSA ID. The
-    CVE pass catches one vulnerability published under two of them.
+    CVE pass catches one vulnerability published under two of them. Neither merges
+    the advisories of different projects.
     """
     by_ghsa: dict[str, list[dict]] = {}
     for advisory in advisories:
@@ -183,25 +235,32 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     by_cve: dict[str, list[dict]] = {}
     unique: list[dict] = []
     for copies in by_ghsa.values():
-        advisory = merge_duplicates(copies)
-        cve_id = advisory.get("cve_id")
-        if cve_id and not _is_exploited(advisory):
-            by_cve.setdefault(cve_id, []).append(advisory)
-        else:
-            unique.append(advisory)
+        for group in split_by_project(copies):
+            advisory = merge_duplicates(group)
+            cve_id = advisory.get("cve_id")
+            if cve_id and not _is_exploited(advisory):
+                by_cve.setdefault(cve_id, []).append(advisory)
+            else:
+                unique.append(advisory)
 
     for cve_id, copies in by_cve.items():
-        merged = merge_duplicates(copies)
-        if len(copies) > 1:
-            log.info(
-                "%s all cover %s; publishing it as %s",
-                ", ".join(copy["ghsa_id"] for copy in copies),
-                cve_id,
-                merged["ghsa_id"],
-            )
-        unique.append(merged)
+        for group in split_by_project(copies):
+            merged = merge_duplicates(group)
+            if len(group) > 1:
+                log.info(
+                    "%s all cover %s; publishing it as %s",
+                    ", ".join(copy["ghsa_id"] for copy in group),
+                    cve_id,
+                    merged["ghsa_id"],
+                )
+            unique.append(merged)
 
-    return unique
+    # One OSV record can cover several projects. If none of them has an advisory of its
+    # own to show instead, it is still one item: readers tell items apart by ID.
+    published: dict[str, list[dict]] = {}
+    for advisory in unique:
+        published.setdefault(advisory["ghsa_id"], []).append(advisory)
+    return [merge_duplicates(copies) for copies in published.values()]
 
 
 def aggregate_advisories(
@@ -508,23 +567,25 @@ def _render_advisories(advisories: list[dict] | None) -> str:
 def _render_targets(config: dict) -> str:
     """List what each configured source watches, whichever sources are in use."""
     groups = []
-    for feed in config.get("feeds", []):
+    for feed in feed_entries(config):
         source = feed.get("source")
         if source == "github":
-            targets = list(feed.get("repos", []))
+            targets = [str(repo) for repo in sources.entries(feed, "repos")]
             heading = "Repository security advisories"
         elif source == "ghsa":
-            targets = [sources.ghsa.package_label(package) for package in feed.get("packages", [])]
+            packages = sources.entries(feed, "packages")
+            targets = [sources.ghsa.package_label(package) for package in packages]
             heading = "Advisory database, by package"
         elif source == "osv":
-            targets = [sources.osv.repository_name(repo) for repo in feed.get("repos") or []]
-            targets += [sources.osv.package_name(item) for item in feed.get("packages") or []]
+            targets = [sources.osv.repository_name(repo) for repo in sources.entries(feed, "repos")]
+            packages = sources.entries(feed, "packages")
+            targets += [sources.osv.package_name(package) for package in packages]
             heading = "CVEs from OSV.dev, by repository or package"
         elif source == "kev":
-            targets = [str(product) for product in feed.get("products", [])]
+            targets = [str(product) for product in sources.entries(feed, "products")]
             heading = "Known exploited vulnerabilities, by product"
         elif source == "rss":
-            labels = [sources.rss.feed_label(item) for item in feed.get("feeds") or []]
+            labels = [sources.rss.feed_label(item) for item in sources.entries(feed, "feeds")]
             targets = [label.removeprefix(sources.rss.LABEL_PREFIX) for label in labels]
             heading = "Projects' own advisory feeds"
         else:
@@ -590,6 +651,30 @@ def _published_cvss(description: str) -> dict | None:
     return None
 
 
+def _read_channel(feed_path: str) -> ElementTree.Element | None:
+    """The contents of a published feed, or None if there is none that can be read."""
+    if not os.path.exists(feed_path):
+        return None
+    try:
+        return ElementTree.parse(feed_path).getroot().find("channel")
+    except ElementTree.ParseError as exc:
+        log.warning(
+            "Could not parse %s (%s); rendering the page without advisories", feed_path, exc
+        )
+        return None
+
+
+def read_build_time(feed_path: str) -> datetime | None:
+    """When a published feed was built, or None if that is not known."""
+    channel = _read_channel(feed_path)
+    if channel is None:
+        return None
+    try:
+        return parsedate_to_datetime(channel.findtext("lastBuildDate") or "")
+    except (TypeError, ValueError):
+        return None
+
+
 def read_published_advisories(feed_path: str) -> list[dict] | None:
     """Recover the advisory list from an already-published feed.
 
@@ -601,18 +686,7 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
 
     Returns None when there is no feed to read.
     """
-    if not os.path.exists(feed_path):
-        return None
-
-    try:
-        root = ElementTree.parse(feed_path).getroot()
-    except ElementTree.ParseError as exc:
-        log.warning(
-            "Could not parse %s (%s); rendering the page without advisories", feed_path, exc
-        )
-        return None
-
-    channel = root.find("channel")
+    channel = _read_channel(feed_path)
     if channel is None:
         return None
 
@@ -651,8 +725,13 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
     return advisories
 
 
-def generate_index(config: dict, advisories: list[dict] | None = None) -> str:
+def generate_index(
+    config: dict, advisories: list[dict] | None = None, updated: datetime | None = None
+) -> str:
     """Render the published landing page.
+
+    `updated` is when the advisories were fetched, which is not always now. It is left
+    out of the page if unknown, because a wrong time could hide that updates stopped.
 
     `advisories` is None when the page is rebuilt without fetching (--index-only),
     which renders a placeholder rather than claiming there are no advisories.
@@ -665,8 +744,11 @@ def generate_index(config: dict, advisories: list[dict] | None = None) -> str:
         status_line = "Rebuilt every two hours by GitHub Actions."
         heading = "Latest advisories"
     else:
-        generated = datetime.now(UTC).strftime("%-d %b %Y at %H:%M UTC")
-        status_line = f"{len(advisories)} advisories, last updated {generated}."
+        status_line = f"{len(advisories)} advisories"
+        if updated:
+            when = updated.astimezone(UTC).strftime("%-d %b %Y at %H:%M UTC")
+            status_line += f", last updated {when}"
+        status_line += "."
         heading = f"Latest advisories ({len(advisories)})"
 
     return _load_template("index.html").substitute(
@@ -689,7 +771,12 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
     """
     combined = sources.SourceResult()
 
-    for feed in config.get("feeds", []):
+    for feed in sources.entries(config, "feeds"):
+        if not isinstance(feed, dict):
+            log.error("Skipping %r in config; a feed entry needs a source and its targets", feed)
+            combined.failed.append(f"feed entry {feed!r}")
+            continue
+
         name = feed.get("source")
         fetch = sources.get_source(name)
         if fetch is None:
@@ -704,7 +791,7 @@ def collect_advisories(config: dict, token: str | None = None) -> sources.Source
             log.error("The %s entry in config lists nothing to fetch; check its keys", name)
             fetched.failed.append(f"{name} entry with nothing to fetch")
         if fetched.succeeded:
-            combined.working.add(name)
+            combined.working.add(feed["source"])
         combined.merge(fetched)
 
     return combined
@@ -716,7 +803,7 @@ def reachable(config: dict, result: sources.SourceResult) -> bool:
     GitHub supplies most of the feed. If a bad token or an outage took all of it,
     another source still working must not make the run look healthy.
     """
-    configured = {feed.get("source") for feed in config.get("feeds", [])}
+    configured = {feed.get("source") for feed in feed_entries(config)}
     needed = configured & GITHUB_SOURCES or configured
     return bool(needed & result.working)
 
@@ -753,44 +840,60 @@ def published_to_keep(result: sources.SourceResult, published: list[dict] | None
     return failed + scrolled_off
 
 
-def newly_published(current: list[dict], previous: list[dict] | None) -> list[dict]:
-    """Advisories in the feed now that were not in the last one published.
+def _is_same_advisory(advisory: dict, published: dict) -> bool:
+    """Whether a published advisory is an earlier version of this one, by ID or CVE."""
+    if advisory["ghsa_id"] == published["ghsa_id"]:
+        return True
+    # That a CVE is exploited and that it has an advisory are separate news.
+    if _is_exploited(advisory) or _is_exploited(published):
+        return False
+    return (
+        bool(advisory.get("cve_id"))
+        and advisory["cve_id"] == published.get("cve_id")
+        and _may_be_same_project(advisory, published)
+    )
+
+
+def advisories_to_announce(
+    current: list[dict], previous: list[dict] | None, settings: notifications.Settings
+) -> list[dict]:
+    """Advisories in the feed that call for an alert, and did not when last published.
 
     The published feed is the only record of what has been seen, and it is only
     replaced by a run that succeeds, so a failed or skipped run loses nothing.
     With no earlier feed everything would look new, so nothing is.
 
-    Unrated wildcard matches are not announced when they appear, so they do not
-    count as seen: a rating that comes later, from Drupal's own feed after an
-    outage for example, is the first chance to announce one.
+    An advisory that was there but not covered by the settings is news once its severity
+    is raised far enough, or an unrated wildcard match gets its first rating. These have
+    `previous_severity` set. Both versions are held to today's settings, so that changing
+    them announces nothing.
     """
     if previous is None:
         return []
 
-    previous = [
-        advisory
-        for advisory in previous
-        if advisory.get("severity") != "unknown" or not sources.osv.is_wildcard(advisory["repo"])
-    ]
-    seen = {advisory["ghsa_id"] for advisory in previous}
-    # That a CVE is exploited and that it has an advisory are separate news.
-    seen_cves = {
-        advisory["cve_id"]
-        for advisory in previous
-        if advisory.get("cve_id") and not _is_exploited(advisory)
-    }
     cutoff = datetime.now(UTC) - NOTIFY_WITHIN
-    return [
-        advisory
-        for advisory in current
-        if advisory["ghsa_id"] not in seen
-        and (_is_exploited(advisory) or advisory.get("cve_id") not in seen_cves)
-        and _published_at(advisory) >= cutoff
-    ]
+    found = []
+    for advisory in filter(settings.covers, current):
+        earlier = [copy for copy in previous if _is_same_advisory(advisory, copy)]
+        if any(settings.covers(copy) for copy in earlier):
+            continue
+        if not earlier:
+            if _published_at(advisory) >= cutoff:
+                found.append(advisory)
+        elif notifications.is_rated(advisory):
+            # Unrated here means that the source of its rating is missing, not that it rose.
+            found.append({**advisory, "previous_severity": earlier[0]["severity"]})
+    return found
 
 
-def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool) -> list[str]:
-    """Announce new advisories if configured to. Returns any problems, never raises them:
+def notify(
+    config: dict,
+    current: list[dict],
+    previous: list[dict] | None,
+    webhook_url: str | None,
+    dry_run: bool,
+) -> list[str]:
+    """Send any alerts, if configured to. Returns any problems, never raises them:
     by now the feed is ready, and an alert is no reason to lose it."""
     try:
         settings = notifications.load_settings(config)
@@ -799,7 +902,7 @@ def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool
     if settings is None:
         return []
 
-    matching = [advisory for advisory in new if settings.covers(advisory)]
+    matching = advisories_to_announce(current, previous, settings)
     if dry_run:
         for advisory in matching:
             log.info("Dry run: would notify about %s", advisory["ghsa_id"])
@@ -899,8 +1002,9 @@ def main(
             # No fetch happens here, so reuse whatever the last run published
             # rather than rebuilding the page with an empty advisory list.
             published = read_published_advisories(output_path)
+            updated = read_build_time(output_path)
             with open(index_path, "w") as f:
-                f.write(generate_index(config, published))
+                f.write(generate_index(config, published, updated))
         return 0
 
     result = collect_advisories(config, token=token)
@@ -962,11 +1066,11 @@ def main(
             output_file.write(feed_xml)
 
         with open(index_path, "w") as index_file:
-            index_file.write(generate_index(config, aggregated))
+            index_file.write(generate_index(config, aggregated, datetime.now(UTC)))
 
         log.info("Wrote %d advisories to %s", len(aggregated), output_path)
 
-    for problem in notify(config, newly_published(aggregated, published), webhook_url, dry_run):
+    for problem in notify(config, aggregated, published, webhook_url, dry_run):
         result.record_warning(problem)
 
     if summary_path:

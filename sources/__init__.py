@@ -8,7 +8,8 @@ Each source module exposes:
 responsible for isolating failures across its own units of work (repos for
 GitHub and OSV, packages for the advisory database, feeds for RSS) and reporting them via
 SourceResult,
-so one bad entry never stops the rest of the run.
+so one bad entry never stops the rest of the run. SourceResult.normalise_all does the
+same for single records, and entries() reads a list that may have been left blank.
 
 Every source must return advisories in the shape the aggregator consumes:
 
@@ -31,9 +32,10 @@ cvss_severities, cwes, vulnerabilities, withdrawn_at, published_by (the
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 import requests
 
@@ -73,12 +75,50 @@ class SourceResult:
         log.warning(message)
         self.warnings.append(message)
 
+    def normalise_all(
+        self, target: str, records: Sequence[Any], normalise: Callable[[Any, str], dict]
+    ) -> list[dict]:
+        """Normalise a target's records, leaving out any that cannot be read.
+
+        One malformed record must not cost readers the rest. If none can be read, the
+        format has probably changed, so that is raised as a failure of the target.
+        """
+        advisories = []
+        problem: Exception | None = None
+        for record in records:
+            try:
+                advisories.append(normalise(record, target))
+            except Exception as exc:
+                problem = exc
+
+        if problem:
+            if not advisories:
+                raise problem
+            unread = len(records) - len(advisories)
+            self.record_warning(
+                f"Left out {unread} of {len(records)} records from {target}, "
+                f"which could not be read: {problem!r}"
+            )
+        return advisories
+
     def merge(self, other: "SourceResult") -> None:
         self.advisories.extend(other.advisories)
         self.succeeded.extend(other.succeeded)
         self.failed.extend(other.failed)
         self.warnings.extend(other.warnings)
         self.oldest.update(other.oldest)
+
+
+def entries(section: dict, key: str) -> list:
+    """A list from the config, which is empty if the key is missing or left blank.
+
+    A single value counts as a list of one. Ignoring it would leave a gap in what is
+    watched without saying so.
+    """
+    value = section.get(key)
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
 
 
 def get_source(name: str | None) -> Callable[..., SourceResult] | None:

@@ -13,9 +13,9 @@ import notifications
 from sources import osv, rss
 from vulnfeed import (
     MARKDOWN,
+    advisories_to_announce,
     deduplicate_advisories,
     main,
-    newly_published,
     read_published_advisories,
 )
 
@@ -176,6 +176,12 @@ def test_a_cve_is_not_guessed_when_several_are_mentioned(site) -> None:
         ('<a href="/x">y</a>', '<p><a href="https://e.org/x">y</a></p>\n'),
         ('<a href="https://e.org/a b>c">y</a>', None),
         ('<a href="javascript:alert(1)">y</a>', None),
+        # Python refuses to read these addresses. A renderer would link to another host.
+        ('see <a href="http://[internal]/x">the <b>PoC</b></a> now', "<p>see the PoC now</p>\n"),
+        (
+            '<a href="http://[::1">y</a> <a href="/x">z</a>',
+            '<p>y <a href="https://e.org/x">z</a></p>\n',
+        ),
         ('<img src=x onerror="alert(1)">', ""),
     ],
 )
@@ -186,6 +192,25 @@ def test_html_is_rebuilt_from_safe_parts(html, expected) -> None:
         assert rendered == expected
     for unsafe in ("<script", "<img", 'href="javascript', "onerror="):
         assert unsafe not in rendered
+
+
+def test_a_malformed_link_does_not_cost_the_advisory_or_the_others(site) -> None:
+    """One in a Drupal advisory would have lost every advisory in that feed."""
+    quoted = item(1, description='<p>Send <a href="http://[internal]/">this</a>.</p>')
+
+    result = fetch(site, quoted, item(2))
+
+    assert (result.failed, result.warnings) == ([], [])
+    assert [a["description"] for a in result.advisories][0] == "Send this."
+    assert len(result.advisories) == 2
+
+
+def test_an_item_that_cannot_be_read_does_not_cost_the_others(site) -> None:
+    with patch("sources.rss.to_markdown", side_effect=[ValueError("unreadable"), "Fine."]):
+        result = fetch(site, item(1), item(2))
+
+    assert [a["ghsa_id"] for a in result.advisories] == ["DRUPAL-CONTRIB-2026-2"]
+    assert "1 of 2 records from rss:Drupal modules" in result.warnings[0]
 
 
 def test_the_token_is_not_sent(site) -> None:
@@ -301,7 +326,7 @@ def test_an_unrated_copy_does_not_use_up_the_alert(site) -> None:
     settings = notifications.Settings(min_severity="critical")
 
     def announced(current, previous):
-        return [a["ghsa_id"] for a in newly_published(current, previous) if settings.covers(a)]
+        return [a["ghsa_id"] for a in advisories_to_announce(current, previous, settings)]
 
     assert announced([unrated], []) == []
     assert announced([rated], [unrated]) == ["DRUPAL-CONTRIB-2026-1"]

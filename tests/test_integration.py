@@ -106,6 +106,73 @@ def test_single_request_would_have_truncated(advisory_api) -> None:
     assert response.links["next"]["url"]
 
 
+class PrivateAdvisoriesHandler(BaseHTTPRequestHandler):
+    """The repository endpoint as seen by someone who may read unpublished advisories.
+
+    GitHub sends those too unless `state` says otherwise. There is one advisory a page,
+    so that every page has to ask.
+    """
+
+    ADVISORIES = [
+        {**make_advisory(1), "state": "published"},
+        {**make_advisory(2), "state": "draft", "published_at": None, "summary": "Not fixed yet"},
+        {**make_advisory(3), "state": "triage", "published_at": None, "summary": "Just reported"},
+        {**make_advisory(4), "state": "closed", "published_at": None, "summary": "Not accepted"},
+        {**make_advisory(5), "state": "published"},
+    ]
+
+    def do_GET(self) -> None:  # noqa: N802 - name fixed by BaseHTTPRequestHandler
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        state = query.get("state", [None])[0]
+        page = int(query.get("page", ["1"])[0])
+        found = [a for a in self.ADVISORIES if state in (None, a["state"])]
+        payload = json.dumps(found[page - 1 : page]).encode()
+
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        if page < len(found):
+            kept = f"state={state}&" if state else ""
+            next_url = f"http://{self.headers['Host']}{parsed.path}?{kept}page={page + 1}"
+            self.send_header("Link", f'<{next_url}>; rel="next"')
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def log_message(self, *args) -> None:
+        """Silence per-request logging to stderr."""
+
+
+@pytest.fixture
+def private_advisories_api(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), PrivateAdvisoriesHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    host, port = server.server_address
+    monkeypatch.setattr(sources.github, "GITHUB_API_ROOT", f"http://{host}:{port}")
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_unpublished_advisories_never_reach_the_feed(private_advisories_api, tmp_path) -> None:
+    """A maintainer's own token can read drafts, and the feed is public.
+
+    There is no `max_age_days` here, as by default. It would hide the problem, because
+    drafts have no publication date.
+    """
+    feed = run_with_config(tmp_path, GITHUB_ONLY_CONFIG, "private")
+
+    assert set(guids(feed)) == {"GHSA-0001", "GHSA-0005"}
+    for output in (feed, feed.with_name("index.html")):
+        for private in ("Not fixed yet", "Just reported", "Not accepted"):
+            assert private not in output.read_text()
+
+
 class BothSourcesHandler(BaseHTTPRequestHandler):
     """Serves the repository endpoint and the global advisory database.
 

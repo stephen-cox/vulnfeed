@@ -90,7 +90,7 @@ def test_fetch_repo_advisories() -> None:
     mock_get.assert_called_once_with(
         ADVISORY_URL,
         headers=AUTH_HEADERS,
-        params={"per_page": PER_PAGE},
+        params={"per_page": PER_PAGE, "state": "published"},
         timeout=REQUEST_TIMEOUT,
     )
     mock_response.raise_for_status.assert_called_once_with()
@@ -117,7 +117,7 @@ def test_fetch_repo_advisories_follows_pagination() -> None:
         call(
             ADVISORY_URL,
             headers=AUTH_HEADERS,
-            params={"per_page": PER_PAGE},
+            params={"per_page": PER_PAGE, "state": "published"},
             timeout=REQUEST_TIMEOUT,
         ),
         call(page_two_url, headers=AUTH_HEADERS, params=None, timeout=REQUEST_TIMEOUT),
@@ -185,6 +185,37 @@ def test_fetch_repo_advisories_honours_retry_after() -> None:
             fetch_repo_advisories("owner/repo")
 
     mock_sleep.assert_called_once_with(7.0)
+
+
+@pytest.mark.parametrize("wait", ["61", "86400", "inf"])
+def test_a_long_retry_after_is_not_waited_out(wait) -> None:
+    """A server could make the run sleep for a day, with every later run queued behind it."""
+    limited = make_response([], status_code=429, headers={"Retry-After": wait})
+    limited.raise_for_status.side_effect = requests.HTTPError("429 Too Many Requests")
+
+    with patch("sources.http.requests.get", return_value=limited) as mock_get:
+        with patch("sources.http.time.sleep") as mock_sleep:
+            with pytest.raises(requests.HTTPError):
+                fetch_repo_advisories("owner/repo")
+
+    mock_sleep.assert_not_called()
+    # Nor retried early, which is what the server asked clients not to do.
+    assert mock_get.call_count == 1
+
+
+def test_a_retry_after_of_a_minute_is_waited_out() -> None:
+    """GitHub's usual answer when a client sends too many requests at once."""
+    responses = [
+        make_response([], status_code=429, headers={"Retry-After": "60"}),
+        make_response([{"ghsa_id": "GHSA-after-wait"}]),
+    ]
+
+    with patch("sources.http.requests.get", side_effect=responses):
+        with patch("sources.http.time.sleep") as mock_sleep:
+            advisories = fetch_repo_advisories("owner/repo")
+
+    mock_sleep.assert_called_once_with(60.0)
+    assert [a["ghsa_id"] for a in advisories] == ["GHSA-after-wait"]
 
 
 def test_fetch_repo_advisories_retries_connection_errors() -> None:

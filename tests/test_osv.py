@@ -10,8 +10,14 @@ import pytest
 import requests
 import yaml
 
+from notifications import Settings
 from sources import osv
-from vulnfeed import deduplicate_advisories, main, newly_published, read_published_advisories
+from vulnfeed import (
+    advisories_to_announce,
+    deduplicate_advisories,
+    main,
+    read_published_advisories,
+)
 
 V3_CRITICAL = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 V4_MEDIUM = "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
@@ -279,6 +285,26 @@ def test_one_failure_does_not_stop_the_others(api) -> None:
     assert len(result.advisories) == 1
 
 
+def test_a_malformed_record_does_not_cost_the_others(api) -> None:
+    api.repos["https://github.com/owner/repo"] = [
+        vulnerability("CVE-2026-1", aliases=[None]),
+        vulnerability("CVE-2026-2"),
+    ]
+    api.exports["Packagist"] = [
+        module_record("drupal/one", 1, aliases=[None]),
+        module_record("drupal/two", 2),
+        module_record("drupal/three", 3, affected=[{"package": {"ecosystem": "drupal/"}}]),
+    ]
+
+    result = osv.fetch_advisories(
+        {"repos": ["owner/repo"], "packages": [{"ecosystem": "Packagist", "name": "drupal/*"}]}
+    )
+
+    assert result.failed == []
+    assert [a["ghsa_id"] for a in result.advisories] == ["CVE-2026-2", "DRUPAL-CONTRIB-2026-2"]
+    assert ["1 of 2 records" in warning for warning in result.warnings] == [True, True]
+
+
 def test_the_github_token_is_not_sent(api) -> None:
     api.repos["https://github.com/owner/repo"] = [vulnerability()]
 
@@ -530,7 +556,7 @@ def test_a_later_cve_record_only_adds_to_the_advisory(tmp_path, api) -> None:
     assert before["severity"] == "unknown"
     assert after["severity"] == "critical"
     assert after["cvss"]["score"] == "9.8"
-    assert newly_published([after], [before]) == []
+    assert advisories_to_announce([after], [before], Settings("low")) == []
 
 
 def test_osv_failing_keeps_its_items(run, tmp_path) -> None:
@@ -585,7 +611,7 @@ def test_a_failed_repository_does_not_bring_back_its_old_advisories(tmp_path, al
     assert before is not None and after is not None
     assert [a["ghsa_id"] for a in before] == ["GHSA-newe-newe-newe"]
     assert [a["ghsa_id"] for a in after] == ["GHSA-newe-newe-newe"]
-    assert newly_published(after, before) == []
+    assert advisories_to_announce(after, before, Settings("low")) == []
 
 
 def test_the_run_fails_when_only_osv_could_be_reached(run, tmp_path) -> None:

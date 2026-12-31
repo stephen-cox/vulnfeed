@@ -194,6 +194,33 @@ def test_a_changed_format_counts_as_a_failure(run, cisa, tmp_path) -> None:
     assert "KEV-CVE-2026-1" in published(tmp_path)
 
 
+@pytest.mark.parametrize("missing", ["dateAdded", "cveID"])
+def test_an_incomplete_entry_does_not_stop_the_run(run, cisa, tmp_path, missing) -> None:
+    """It ended the run, so nothing from any source was published."""
+    incomplete = entry("CVE-2026-2")
+    del incomplete[missing]
+    cisa.entries = [incomplete, entry()]
+
+    assert run([advisory()]) == 0
+    assert set(published(tmp_path)) == {"GHSA-1", "KEV-CVE-2026-1"}
+    assert "1 of 2 records" in fetch("wordpress core").warnings[0]
+
+
+def test_items_stay_when_every_entry_is_incomplete(run, cisa, tmp_path) -> None:
+    cisa.entries = [entry()]
+    run([advisory()])
+    del cisa.entries[0]["dateAdded"]
+
+    assert run([advisory()]) == 0
+    assert set(published(tmp_path)) == {"GHSA-1", "KEV-CVE-2026-1"}
+
+
+def test_a_list_of_something_else_counts_as_a_failure(cisa) -> None:
+    cisa.entries = ["CVE-2026-1"]
+
+    assert fetch("wordpress core").failed == ["kev:wordpress core"]
+
+
 def contrast(first: str, second: str) -> float:
     def luminance(colour: str) -> float:
         channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]

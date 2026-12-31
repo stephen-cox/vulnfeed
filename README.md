@@ -106,6 +106,11 @@ whichever GitHub record carries more detail. OSV only fills in a missing CVE num
 CVSS score or CWE. Only advisories that a watched repository did not publish itself appear
 under a package or `osv:` name.
 
+Projects that share a library can each publish an advisory for the same CVE. Those are all
+kept, as are OSV's records for repositories with different owners. A package's name does not
+say which project it belongs to, so it is merged if only one project has that CVE, and shown
+separately if several do.
+
 The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100`, no
 minimum per project and no age limit. Limits are applied after advisories are sorted
 newest-first, so it is always the most recent ones that are kept.
@@ -146,8 +151,9 @@ start with `https://`. One that redirects is reported as a failure. `HTTP 500` c
 the URL is wrong or incomplete, and `ConnectionError` or `ConnectTimeout` that the server
 cannot be reached.
 
-`format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
-`published_at`, for use with your own endpoint.
+`format: json` sends `title`, `url`, `severity`, `previous_severity`, `project`, `ghsa_id`,
+`cve_id` and `published_at`, for use with your own endpoint. `previous_severity` is empty for
+a new advisory.
 
 An advisory with no severity is announced too, because it might be critical. The exception
 is a package matched by a name ending in `*`. It is announced once another source gives it a
@@ -156,13 +162,20 @@ severity, or straight away if you list the package by name as well.
 Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
 already told about the advisory. Use `min_severity: exploited` to hear about nothing else.
 
-An advisory is new if it was not in the feed that was last published, so turning
-notifications on does not announce what is already there. Advisories more than 30 days old
-are never announced. If a run fails, the next one announces what it missed. If the feed
-cannot be pushed after alerts were sent, the next run sends them again.
+An advisory whose severity is raised to `min_severity` or above is announced at that point,
+whatever its age, and the message says what it was before. If you were already told about it,
+you are not told again. A rating that differs between sources can cause a second alert after
+one of them has been down.
 
-If an alert cannot be delivered after several attempts, the feed is still published and the
-run's summary names the advisory. That alert is not sent again.
+An advisory is new if it was not in the feed that was last published, so turning
+notifications on does not announce what is already there. Neither does changing
+`min_severity`. An advisory more than 30 days old is not announced when it first appears. If a
+run fails, the next one announces what it missed. If the feed cannot be pushed after alerts
+were sent, the next run sends them again.
+
+If an alert cannot be delivered after several attempts, or the webhook asks for a wait of
+more than a minute, the feed is still published and the run's summary names the advisory.
+That alert is not sent again.
 
 ### When something fails
 
@@ -175,7 +188,11 @@ The run fails, leaving the published feed unchanged, if nothing at all could be 
 includes a `config.yaml` with no valid entries. It also fails if you use the GitHub sources
 and neither worked, even if OSV or CISA did.
 
-An advisory that cannot be rendered is logged and left out.
+A server that asks for a wait of more than a minute counts as a failure, and is tried again
+on the next run. If building the feed hangs, it is stopped after 30 minutes.
+
+An advisory that cannot be rendered is logged and left out. So is a record that cannot be
+read, and the summary says how many. If that is all of them, the target counts as failed.
 
 ## Subscribe
 
@@ -190,7 +207,9 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 3. In your fork, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
 4. The workflow is scheduled every two hours, at 17 minutes past. GitHub often starts scheduled
    runs late, and may skip some. You can also run it manually from the **Actions** tab. A run
-   that finds nothing new updates the time on the site, but does not add a commit.
+   that finds nothing new updates the time on the site, but does not add a commit. A push to
+   `main` does not fetch anything, so until the next run the site shows when the feed in
+   the repository was built.
 
 ## Local development
 
@@ -220,6 +239,9 @@ For higher API limits and authenticated advisory access, set `GITHUB_TOKEN` befo
 export GITHUB_TOKEN="<your_github_token>"
 python vulnfeed.py
 ```
+
+Only published advisories are requested, so drafts and private reports that your token can
+read stay out of the feed.
 
 ## Running tests
 

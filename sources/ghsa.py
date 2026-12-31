@@ -15,7 +15,7 @@ cursor-based paging for no additional filtering power.
 
 import logging
 
-from sources import SourceResult
+from sources import SourceResult, entries
 from sources.http import PER_PAGE, paginate
 
 log = logging.getLogger("vulnfeed")
@@ -37,6 +37,8 @@ def package_label(package: dict) -> str:
     ecosystems already contain slashes — `composer/composer/composer` is
     unreadable where `composer:composer/composer` is not.
     """
+    if not isinstance(package, dict):
+        return str(package)
     ecosystem = package.get("ecosystem")
     name = package.get("name")
     return f"{ecosystem}:{name}" if ecosystem else str(name)
@@ -79,15 +81,16 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     """Fetch every package in one `source: ghsa` config entry."""
     result = SourceResult()
 
-    for package in feed_config.get("packages", []):
-        if not package.get("name"):
+    for package in entries(feed_config, "packages"):
+        if not isinstance(package, dict) or not package.get("name"):
             log.error("Skipping ghsa package entry with no name: %r", package)
             result.failed.append(f"ghsa package with no name: {package!r}")
             continue
 
         label = package_label(package)
         try:
-            advisories = fetch_package_advisories(package, token=token)
+            found = fetch_package_advisories(package, token=token)
+            advisories = result.normalise_all(label, found, normalise)
         except Exception as exc:
             result.record_failure(label, exc)
             continue
@@ -98,6 +101,6 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
             # exactly the kind of quiet coverage hole this source exists to fix.
             result.record_warning(f"No advisories found for {label}; check the package name")
 
-        result.record_success(label, [normalise(a, label) for a in advisories])
+        result.record_success(label, advisories)
 
     return result
