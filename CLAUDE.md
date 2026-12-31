@@ -23,11 +23,13 @@ vulnfeed/
 │   ├── github.py            # Repository security advisories
 │   ├── ghsa.py              # GitHub Advisory Database, by package
 │   ├── osv.py               # CVEs from OSV.dev, by repository or package
+│   ├── rss.py               # Projects' own advisory feeds, such as Drupal's
 │   └── kev.py               # CISA known exploited vulnerabilities, by product
 ├── templates/index.html     # Landing page template (string.Template)
 ├── tests/test_vulnfeed.py   # Unit tests
 ├── tests/test_ghsa.py       # Advisory database source tests
 ├── tests/test_osv.py        # OSV.dev source and merging tests
+├── tests/test_rss.py        # RSS source tests
 ├── tests/test_kev.py        # Known exploited vulnerabilities tests
 ├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests

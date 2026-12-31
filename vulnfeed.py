@@ -22,6 +22,7 @@ import sources
 import sources.ghsa
 import sources.kev
 import sources.osv
+import sources.rss
 
 log = logging.getLogger("vulnfeed")
 
@@ -238,6 +239,9 @@ def aggregate_advisories(
         # nobody has seen yet whenever a project publishes many at once.
         counts = Counter(advisory.get("repo") for advisory in kept)
         for advisory in ordered[max_items:]:
+            # A wildcard is many projects under one label, so it is never quiet.
+            if sources.osv.is_wildcard(advisory["repo"]):
+                continue
             if counts[advisory.get("repo")] < min_per_project:
                 counts[advisory.get("repo")] += 1
                 kept.append(advisory)
@@ -519,6 +523,10 @@ def _render_targets(config: dict) -> str:
         elif source == "kev":
             targets = [str(product) for product in feed.get("products", [])]
             heading = "Known exploited vulnerabilities, by product"
+        elif source == "rss":
+            labels = [sources.rss.feed_label(item) for item in feed.get("feeds") or []]
+            targets = [label.removeprefix(sources.rss.LABEL_PREFIX) for label in labels]
+            heading = "Projects' own advisory feeds"
         else:
             continue
 
@@ -725,19 +733,24 @@ def without_copies_from_failed_repositories(
     return [a for a in advisories if a.get("published_by") not in repositories]
 
 
-def published_for_failed_targets(
-    result: sources.SourceResult, published: list[dict] | None
-) -> list[dict]:
-    """Already-published advisories belonging to targets that failed this run.
+def published_to_keep(result: sources.SourceResult, published: list[dict] | None) -> list[dict]:
+    """Already-published advisories that this run could not fetch again.
 
-    The feed is rebuilt from scratch every time, so without these a failed
-    target's advisories would vanish until its next successful fetch.
+    The feed is rebuilt from scratch every time. Without these, a failed target's
+    advisories would vanish until its next successful fetch, and one that only
+    lists its latest would lose each advisory as soon as it scrolled off.
     """
-    if not result.failed:
-        return []
-    kept = [advisory for advisory in published or [] if advisory["repo"] in result.failed]
-    log.info("Keeping %d published advisories for targets that failed", len(kept))
-    return kept
+    published = published or []
+    failed = [advisory for advisory in published if advisory["repo"] in result.failed]
+    if failed:
+        log.info("Keeping %d published advisories for targets that failed", len(failed))
+    scrolled_off = [
+        advisory
+        for advisory in published
+        if advisory["repo"] in result.oldest
+        and _published_at(advisory) <= result.oldest[advisory["repo"]]
+    ]
+    return failed + scrolled_off
 
 
 def newly_published(current: list[dict], previous: list[dict] | None) -> list[dict]:
@@ -746,10 +759,19 @@ def newly_published(current: list[dict], previous: list[dict] | None) -> list[di
     The published feed is the only record of what has been seen, and it is only
     replaced by a run that succeeds, so a failed or skipped run loses nothing.
     With no earlier feed everything would look new, so nothing is.
+
+    Unrated wildcard matches are not announced when they appear, so they do not
+    count as seen: a rating that comes later, from Drupal's own feed after an
+    outage for example, is the first chance to announce one.
     """
     if previous is None:
         return []
 
+    previous = [
+        advisory
+        for advisory in previous
+        if advisory.get("severity") != "unknown" or not sources.osv.is_wildcard(advisory["repo"])
+    ]
     seen = {advisory["ghsa_id"] for advisory in previous}
     # That a CVE is exploited and that it has an advisory are separate news.
     seen_cves = {
@@ -795,7 +817,7 @@ def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool
 
 def run_summary(result: sources.SourceResult, advisories: list[dict]) -> str:
     """Markdown for the Actions run page, where a partial failure still looks green."""
-    kept = sum("published_description" in advisory for advisory in advisories)
+    kept = sum(advisory["repo"] in result.failed for advisory in advisories)
     lines = [
         "## VulnFeed",
         "",
@@ -880,7 +902,7 @@ def main(
     published = read_published_advisories(output_path)
 
     # Added last so that deduplication prefers a fresh record of equal detail.
-    advisories += published_for_failed_targets(result, published)
+    advisories += published_to_keep(result, published)
 
     max_items, max_age_days, min_per_project = feed_limits(config)
     aggregated = aggregate_advisories(

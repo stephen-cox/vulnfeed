@@ -6,7 +6,8 @@ Each source module exposes:
 
 `feed_config` is one entry from the `feeds:` list in config.yaml. The source is
 responsible for isolating failures across its own units of work (repos for
-GitHub and OSV, packages for the advisory database) and reporting them via SourceResult,
+GitHub and OSV, packages for the advisory database, feeds for RSS) and reporting them via
+SourceResult,
 so one bad entry never stops the rest of the run.
 
 Every source must return advisories in the shape the aggregator consumes:
@@ -20,8 +21,8 @@ Every source must return advisories in the shape the aggregator consumes:
     published_at  str    ISO 8601 timestamp (may be None)
     repo          str    origin label shown in the feed item title: `owner/name`
                          for a repository's own advisories, `ecosystem:name`,
-                         `osv:` and a repository or package, or `kev:product`
-                         for others. The part before the colon is how
+                         `osv:` and a repository or package, `rss:name` or
+                         `kev:product` for others. The part before the colon is how
                          duplicates are told apart
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
@@ -32,6 +33,7 @@ cvss_severities, cwes, vulnerabilities, withdrawn_at, published_by (the
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import requests
 
@@ -43,7 +45,9 @@ class SourceResult:
     """Advisories from a source, plus which of its targets worked.
 
     `working` names the sources that fetched at least one target. `warnings`
-    holds problems worth a person's attention that are not failures.
+    holds problems worth a person's attention that are not failures. `oldest` is
+    for targets that only list their latest advisories, and says how far back
+    each one went.
     """
 
     advisories: list[dict] = field(default_factory=list)
@@ -51,6 +55,7 @@ class SourceResult:
     failed: list[str] = field(default_factory=list)
     working: set[str] = field(default_factory=set)
     warnings: list[str] = field(default_factory=list)
+    oldest: dict[str, datetime] = field(default_factory=dict)
 
     def record_success(self, target: str, advisories: list[dict]) -> None:
         self.advisories.extend(advisories)
@@ -73,6 +78,7 @@ class SourceResult:
         self.succeeded.extend(other.succeeded)
         self.failed.extend(other.failed)
         self.warnings.extend(other.warnings)
+        self.oldest.update(other.oldest)
 
 
 def get_source(name: str | None) -> Callable[..., SourceResult] | None:
@@ -82,12 +88,13 @@ def get_source(name: str | None) -> Callable[..., SourceResult] | None:
 
     # Imported here rather than at module scope: source modules import
     # SourceResult from this module, so a top-level import would be circular.
-    from sources import ghsa, github, kev, osv
+    from sources import ghsa, github, kev, osv, rss
 
     registry: dict[str, Callable[..., SourceResult]] = {
         "github": github.fetch_advisories,
         "ghsa": ghsa.fetch_advisories,
         "osv": osv.fetch_advisories,
         "kev": kev.fetch_advisories,
+        "rss": rss.fetch_advisories,
     }
     return registry.get(name)

@@ -154,6 +154,7 @@ def test_index_lists_osv_and_kev_targets() -> None:
         {"source": "osv", "repos": ["owner/repo", "https://gitlab.com/group/repo"]},
         {"source": "osv", "packages": [{"ecosystem": "Packagist", "name": "vendor/widget"}]},
         {"source": "kev", "products": ["wordpress core"]},
+        {"source": "rss", "feeds": [{"name": "Drupal core", "url": "https://x"}]},
     ]
     html = generate_index({"feeds": feeds}, [])
 
@@ -163,6 +164,7 @@ def test_index_lists_osv_and_kev_targets() -> None:
     assert "<li>Packagist:vendor/widget</li>" in html
     assert "Known exploited vulnerabilities, by product" in html
     assert "<li>wordpress core</li>" in html
+    assert "<li>Drupal core</li>" in html
     assert_well_formed(html)
 
 
