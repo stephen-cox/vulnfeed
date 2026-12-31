@@ -179,11 +179,54 @@ def merge_duplicates(copies: list[dict]) -> dict:
     return merged
 
 
+def _repository(advisory: dict) -> str | None:
+    """The repository an advisory is about, if its label names one: not for a package."""
+    name = advisory["repo"].removeprefix(sources.osv.LABEL_PREFIX).lower()
+    return None if ":" in name else name or None
+
+
+def _may_be_same_project(one: dict, other: dict) -> bool:
+    """Whether two advisories for one CVE could be copies, going by their labels.
+
+    Projects that share a library can each publish an advisory for the same CVE. What two
+    repositories published themselves is never a copy. For OSV's records only the owner
+    has to match, because it also files them under mirrors: WordPress/WordPress is the
+    same project as WordPress/wordpress-develop. A package could belong to any project.
+    """
+    first, second = _repository(one), _repository(other)
+    if first is None or second is None or first == second:
+        return True
+    if _is_from_repository(one) and _is_from_repository(other):
+        return False
+    return first.rpartition("/")[0] == second.rpartition("/")[0]
+
+
+def split_by_project(copies: list[dict]) -> list[list[dict]]:
+    """Divide advisories for one vulnerability into the copies that each project has."""
+    groups: list[list[dict]] = []
+    unclear: list[dict] = []
+    # Those that name their project most reliably go first, for the others to join.
+    for copy in sorted(
+        copies, key=lambda copy: (_repository(copy) is None, not _is_from_repository(copy))
+    ):
+        matches = [group for group in groups if _may_be_same_project(group[0], copy)]
+        exact = [group for group in matches if _repository(group[0]) == _repository(copy)]
+        if not matches:
+            groups.append([copy])
+        elif exact or len(matches) == 1:
+            (exact or matches)[0].append(copy)
+        else:
+            # Guessing could hide a project's advisory. A duplicate does less harm.
+            unclear.append(copy)
+    return [*groups, unclear] if unclear else groups
+
+
 def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     """Collapse duplicates by GHSA ID, then by CVE ID across sources.
 
     A repository advisory and its database entry normally share a GHSA ID. The
-    CVE pass catches one vulnerability published under two of them.
+    CVE pass catches one vulnerability published under two of them. Neither merges
+    the advisories of different projects.
     """
     by_ghsa: dict[str, list[dict]] = {}
     for advisory in advisories:
@@ -192,25 +235,32 @@ def deduplicate_advisories(advisories: list[dict]) -> list[dict]:
     by_cve: dict[str, list[dict]] = {}
     unique: list[dict] = []
     for copies in by_ghsa.values():
-        advisory = merge_duplicates(copies)
-        cve_id = advisory.get("cve_id")
-        if cve_id and not _is_exploited(advisory):
-            by_cve.setdefault(cve_id, []).append(advisory)
-        else:
-            unique.append(advisory)
+        for group in split_by_project(copies):
+            advisory = merge_duplicates(group)
+            cve_id = advisory.get("cve_id")
+            if cve_id and not _is_exploited(advisory):
+                by_cve.setdefault(cve_id, []).append(advisory)
+            else:
+                unique.append(advisory)
 
     for cve_id, copies in by_cve.items():
-        merged = merge_duplicates(copies)
-        if len(copies) > 1:
-            log.info(
-                "%s all cover %s; publishing it as %s",
-                ", ".join(copy["ghsa_id"] for copy in copies),
-                cve_id,
-                merged["ghsa_id"],
-            )
-        unique.append(merged)
+        for group in split_by_project(copies):
+            merged = merge_duplicates(group)
+            if len(group) > 1:
+                log.info(
+                    "%s all cover %s; publishing it as %s",
+                    ", ".join(copy["ghsa_id"] for copy in group),
+                    cve_id,
+                    merged["ghsa_id"],
+                )
+            unique.append(merged)
 
-    return unique
+    # One OSV record can cover several projects. If none of them has an advisory of its
+    # own to show instead, it is still one item: readers tell items apart by ID.
+    published: dict[str, list[dict]] = {}
+    for advisory in unique:
+        published.setdefault(advisory["ghsa_id"], []).append(advisory)
+    return [merge_duplicates(copies) for copies in published.values()]
 
 
 def aggregate_advisories(
@@ -797,7 +847,11 @@ def _is_same_advisory(advisory: dict, published: dict) -> bool:
     # That a CVE is exploited and that it has an advisory are separate news.
     if _is_exploited(advisory) or _is_exploited(published):
         return False
-    return bool(advisory.get("cve_id")) and advisory["cve_id"] == published.get("cve_id")
+    return (
+        bool(advisory.get("cve_id"))
+        and advisory["cve_id"] == published.get("cve_id")
+        and _may_be_same_project(advisory, published)
+    )
 
 
 def advisories_to_announce(

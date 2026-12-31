@@ -106,6 +106,11 @@ whichever GitHub record carries more detail. OSV only fills in a missing CVE num
 CVSS score or CWE. Only advisories that a watched repository did not publish itself appear
 under a package or `osv:` name.
 
+Projects that share a library can each publish an advisory for the same CVE. Those are all
+kept, as are OSV's records for repositories with different owners. A package's name does not
+say which project it belongs to, so it is merged if only one project has that CVE, and shown
+separately if several do.
+
 The `feed:` section is optional. Omit it and the defaults apply: `max_items: 100`, no
 minimum per project and no age limit. Limits are applied after advisories are sorted
 newest-first, so it is always the most recent ones that are kept.
