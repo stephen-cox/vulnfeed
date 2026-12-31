@@ -1,7 +1,7 @@
 
 # VulnFeed
 
-Aggregated security advisory RSS feed for chosen open source projects. Runs daily via GitHub Actions and publishes to GitHub Pages.
+Aggregated security advisory RSS feed for chosen open source projects. Runs every two hours via GitHub Actions and publishes to GitHub Pages.
 
 ## Tech Stack
 

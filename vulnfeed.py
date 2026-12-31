@@ -496,7 +496,7 @@ def _render_advisories(advisories: list[dict] | None) -> str:
     if advisories is None:
         return (
             '  <p class="empty">The feed has not been generated yet. '
-            "It is rebuilt daily by GitHub Actions.</p>"
+            "It is rebuilt every two hours by GitHub Actions.</p>"
         )
     if not advisories:
         return '  <p class="empty">No advisories are currently published.</p>'
@@ -662,7 +662,7 @@ def generate_index(config: dict, advisories: list[dict] | None = None) -> str:
     feed_url = f"{site_url}/feed.xml" if site_url else "feed.xml"
 
     if advisories is None:
-        status_line = "Rebuilt daily by GitHub Actions."
+        status_line = "Rebuilt every two hours by GitHub Actions."
         heading = "Latest advisories"
     else:
         generated = datetime.now(UTC).strftime("%-d %b %Y at %H:%M UTC")

@@ -1,10 +1,13 @@
 """Runs the workflow's commit script against real repositories."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from vulnfeed import generate_feed, generate_index
 
 SCRIPT = Path(__file__).parent.parent / ".github" / "commit-and-push.sh"
 
@@ -153,3 +156,37 @@ def test_a_conflict_fails_without_changing_main(repos) -> None:
 
     assert result.returncode != 0
     assert git(origin, "log", "-1", "--format=%s", "main") == "merge 0"
+
+
+FEED = "<channel>\n<lastBuildDate>{time}</lastBuildDate>\n<item>{item}</item>\n</channel>\n"
+
+
+def publish(job: Path, **values) -> str:
+    """Run the script on a new version of the feed, and return the latest commit."""
+    (job / "feed.xml").write_text(FEED.format(**values))
+    result = run_script(job)
+    assert result.returncode == 0, result.stderr
+    return git(job, "rev-parse", "HEAD")
+
+
+def test_a_new_build_time_alone_is_not_committed(repos) -> None:
+    origin, job, _ = repos
+    first = publish(job, time="08:17", item="one")
+
+    assert publish(job, time="10:17", item="one") == first
+    assert git(origin, "rev-parse", "main") == first
+    # The site is deployed from this file, so it has to keep the new time.
+    assert "10:17" in (job / "feed.xml").read_text()
+
+    assert publish(job, time="12:17", item="two") != first
+    assert "12:17" in git(origin, "show", "main:feed.xml")
+
+
+def test_the_ignored_lines_are_the_ones_holding_the_build_time() -> None:
+    """Otherwise rewording the page would bring back a commit from every run."""
+    ignored = re.findall(r"-I'([^']+)'", SCRIPT.read_text())
+    outputs = (generate_feed([], feed_url="https://x").decode(), generate_index({}, []))
+
+    matches = [[line for line in out.splitlines() for i in ignored if i in line] for out in outputs]
+
+    assert [len(lines) for lines in matches] == [1, 1]

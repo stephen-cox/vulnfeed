@@ -2,7 +2,9 @@ name: Update security feed
 
 on:
   schedule:
-    - cron: "0 4 * * *"
+    # Every two hours, away from the start of the hour, when GitHub is busiest and
+    # starts runs late or drops them.
+    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       test_alert:
@@ -16,8 +18,8 @@ on:
 permissions:
   contents: read
 
-# Serialise runs that push to main, so a manual dispatch overlapping the nightly
-# schedule cannot race it and fail on a non-fast-forward. Pull requests push
+# Serialise runs that push to main, so a manual dispatch overlapping a
+# scheduled run cannot race it and fail on a non-fast-forward. Pull requests push
 # nothing, so each gets its own group. By default GitHub keeps only one pending
 # run per group and cancels the rest; `queue: max` keeps them all.
 concurrency:
