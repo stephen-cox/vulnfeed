@@ -182,6 +182,56 @@ def test_severity_threshold(run, webhook, threshold, expected) -> None:
     assert {payload["severity"] for payload in webhook.received} == expected
 
 
+@pytest.mark.parametrize("days_old", [1, 200])
+def test_an_advisory_raised_past_the_threshold_is_announced_once(run, webhook, days_old) -> None:
+    """Nobody was told about it, however long it has been in the feed."""
+    run([advisory("GHSA-1", "high", days_old)])
+    run([advisory("GHSA-1", "critical", days_old)])
+    run([advisory("GHSA-1", "critical", days_old)])
+
+    (payload,) = webhook.received
+    assert payload["ghsa_id"] == "GHSA-1"
+    assert (payload["previous_severity"], payload["severity"]) == ("high", "critical")
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "threshold"),
+    [
+        ("high", "critical", "medium"),
+        ("low", "medium", "critical"),
+        ("critical", "high", "critical"),
+        # It was announced as unrated.
+        (None, "critical", "critical"),
+        # A rating that disappears usually means that its source is down.
+        ("high", None, "critical"),
+    ],
+)
+def test_other_changes_of_severity_are_not_announced(
+    run, webhook, before, after, threshold
+) -> None:
+    settings = f"notifications:\n  min_severity: {threshold}\n"
+    run([advisory("GHSA-1", before)], settings)
+    run([advisory("GHSA-1", after)], settings)
+
+    assert webhook.received == []
+
+
+def test_raising_is_noticed_under_another_id(run, webhook) -> None:
+    run([advisory("GHSA-repo", "high", cve_id="CVE-2026-0001")])
+    run([advisory("GHSA-database", "critical", cve_id="CVE-2026-0001")])
+
+    assert notified(webhook) == ["GHSA-database"]
+
+
+@pytest.mark.parametrize(("before", "after"), [("critical", "medium"), ("medium", "critical")])
+def test_changing_the_threshold_announces_nothing(run, webhook, before, after) -> None:
+    fetched = [advisory(f"GHSA-{severity}", severity) for severity in ("critical", "high", "low")]
+    for threshold in (before, after):
+        run(fetched, f"notifications:\n  min_severity: {threshold}\n")
+
+    assert webhook.received == []
+
+
 @pytest.mark.parametrize(
     ("label", "severity", "announced"),
     [
@@ -354,6 +404,23 @@ def test_discord_payload_cannot_ping_and_fits_the_limit() -> None:
     assert payload["content"].endswith("\nhttps://example.com/1")
 
 
+@pytest.mark.parametrize(
+    ("previous", "change"),
+    [("high", "Raised from high to critical: "), ("unknown", "Now rated critical: ")],
+)
+def test_an_alert_says_when_an_advisory_is_not_new(previous, change) -> None:
+    raised = HOSTILE | {"summary": "Bad", "previous_severity": previous}
+    slack, discord, rocketchat = (
+        notifications.build_payload(raised, "[CRITICAL] " + "x" * 3000, payload_format)
+        for payload_format in ("slack", "discord", "rocketchat")
+    )
+
+    assert slack["text"].startswith(f"{change}[CRITICAL] xxx")
+    assert discord["content"].startswith(f"{change}[CRITICAL] xxx")
+    assert len(discord["content"]) <= 2000
+    assert rocketchat["text"] == f"{change}advisory for `owner/repo`"
+
+
 def rocketchat_payload(**extra) -> dict:
     return notifications.build_payload(HOSTILE | {"summary": "Bad"} | extra, "unused", "rocketchat")
 
@@ -423,6 +490,7 @@ def test_json_payload_carries_the_facts() -> None:
         "title": "Title",
         "url": "https://example.com/1",
         "severity": "critical",
+        "previous_severity": None,
         "project": "owner/repo",
         "ghsa_id": "GHSA-1",
         "cve_id": "CVE-2026-1",

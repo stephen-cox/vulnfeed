@@ -1,4 +1,4 @@
-"""Webhook alerts for newly published advisories.
+"""Webhook alerts for new advisories, and for ones whose severity was raised.
 
 Off unless config.yaml has a `notifications:` section. The webhook URL comes from
 the VULNFEED_WEBHOOK_URL environment variable, never from config: anyone who has
@@ -25,6 +25,10 @@ FORMATS = ("json", "slack", "discord", "rocketchat")
 MAX_TITLE_LENGTH = 1500
 
 
+def is_rated(advisory: dict) -> bool:
+    return (advisory.get("severity") or "").lower() in SEVERITIES
+
+
 @dataclass(frozen=True)
 class Settings:
     min_severity: str = "critical"
@@ -37,13 +41,13 @@ class Settings:
             raise ValueError(f"format {self.format!r} is not one of {FORMATS}")
 
     def covers(self, advisory: dict) -> bool:
-        severity = (advisory.get("severity") or "").lower()
-        if severity not in SEVERITIES:
+        if not is_rated(advisory):
             # Drupal's advisories arrive unrated, and by the time a rating is filled in
             # they are no longer new. Silence could hide a critical one. That is not
             # worth hearing about every module there is, most of them not in use.
             return self.min_severity != "exploited" and not is_wildcard(advisory["repo"])
-        return SEVERITIES.index(severity) >= SEVERITIES.index(self.min_severity)
+        severity = SEVERITIES.index(advisory["severity"].lower())
+        return severity >= SEVERITIES.index(self.min_severity)
 
 
 def load_settings(config: dict) -> Settings | None:
@@ -62,15 +66,27 @@ def load_settings(config: dict) -> Settings | None:
     )
 
 
+def _rating_change(advisory: dict) -> str:
+    """What to say first about an advisory that is not new, but was rated or raised."""
+    previous = advisory.get("previous_severity")
+    if not previous:
+        return ""
+    severity = advisory["severity"].lower()
+    if previous == "unknown":
+        return f"Now rated {severity}: "
+    return f"Raised from {previous} to {severity}: "
+
+
 def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
     """The JSON body for one advisory. Titles are untrusted, so none may ping a channel."""
     url = advisory["html_url"]
+    line = f"{_rating_change(advisory)}{title}"[:MAX_TITLE_LENGTH]
     if payload_format == "slack":
         # Slack reads <!channel> as a mention, and asks for exactly these escapes.
-        return {"text": f"{escape(title[:MAX_TITLE_LENGTH], quote=False)}\n{url}"}
+        return {"text": f"{escape(line, quote=False)}\n{url}"}
     if payload_format == "discord":
         return {
-            "content": f"{title[:MAX_TITLE_LENGTH]}\n{url}",
+            "content": f"{line}\n{url}",
             "allowed_mentions": {"parse": []},
         }
     if payload_format == "rocketchat":
@@ -79,6 +95,7 @@ def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
         "title": title,
         "url": url,
         "severity": advisory.get("severity"),
+        "previous_severity": advisory.get("previous_severity"),
         "project": advisory.get("repo"),
         "ghsa_id": advisory["ghsa_id"],
         "cve_id": advisory.get("cve_id"),
@@ -99,6 +116,8 @@ def _rocketchat_payload(advisory: dict) -> dict:
         "unknown": "New advisory, not rated yet, for",
         "test": "Test alert from",
     }.get(severity, f"New {severity} advisory for")
+    if change := _rating_change(advisory):
+        headline = f"{change}advisory for"
     summary = advisory["summary"][:MAX_TITLE_LENGTH]
     if advisory.get("cve_id"):
         summary = f"{summary} ({advisory['cve_id']})"

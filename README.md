@@ -146,8 +146,9 @@ start with `https://`. One that redirects is reported as a failure. `HTTP 500` c
 the URL is wrong or incomplete, and `ConnectionError` or `ConnectTimeout` that the server
 cannot be reached.
 
-`format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
-`published_at`, for use with your own endpoint.
+`format: json` sends `title`, `url`, `severity`, `previous_severity`, `project`, `ghsa_id`,
+`cve_id` and `published_at`, for use with your own endpoint. `previous_severity` is empty for
+a new advisory.
 
 An advisory with no severity is announced too, because it might be critical. The exception
 is a package matched by a name ending in `*`. It is announced once another source gives it a
@@ -156,10 +157,16 @@ severity, or straight away if you list the package by name as well.
 Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
 already told about the advisory. Use `min_severity: exploited` to hear about nothing else.
 
+An advisory whose severity is raised to `min_severity` or above is announced at that point,
+whatever its age, and the message says what it was before. If you were already told about it,
+you are not told again. A rating that differs between sources can cause a second alert after
+one of them has been down.
+
 An advisory is new if it was not in the feed that was last published, so turning
-notifications on does not announce what is already there. Advisories more than 30 days old
-are never announced. If a run fails, the next one announces what it missed. If the feed
-cannot be pushed after alerts were sent, the next run sends them again.
+notifications on does not announce what is already there. Neither does changing
+`min_severity`. An advisory more than 30 days old is not announced when it first appears. If a
+run fails, the next one announces what it missed. If the feed cannot be pushed after alerts
+were sent, the next run sends them again.
 
 If an alert cannot be delivered after several attempts, or the webhook asks for a wait of
 more than a minute, the feed is still published and the run's summary names the advisory.

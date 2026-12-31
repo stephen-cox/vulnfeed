@@ -13,9 +13,9 @@ import notifications
 from sources import osv, rss
 from vulnfeed import (
     MARKDOWN,
+    advisories_to_announce,
     deduplicate_advisories,
     main,
-    newly_published,
     read_published_advisories,
 )
 
@@ -326,7 +326,7 @@ def test_an_unrated_copy_does_not_use_up_the_alert(site) -> None:
     settings = notifications.Settings(min_severity="critical")
 
     def announced(current, previous):
-        return [a["ghsa_id"] for a in newly_published(current, previous) if settings.covers(a)]
+        return [a["ghsa_id"] for a in advisories_to_announce(current, previous, settings)]
 
     assert announced([unrated], []) == []
     assert announced([rated], [unrated]) == ["DRUPAL-CONTRIB-2026-1"]

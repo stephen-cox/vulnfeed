@@ -769,44 +769,56 @@ def published_to_keep(result: sources.SourceResult, published: list[dict] | None
     return failed + scrolled_off
 
 
-def newly_published(current: list[dict], previous: list[dict] | None) -> list[dict]:
-    """Advisories in the feed now that were not in the last one published.
+def _is_same_advisory(advisory: dict, published: dict) -> bool:
+    """Whether a published advisory is an earlier version of this one, by ID or CVE."""
+    if advisory["ghsa_id"] == published["ghsa_id"]:
+        return True
+    # That a CVE is exploited and that it has an advisory are separate news.
+    if _is_exploited(advisory) or _is_exploited(published):
+        return False
+    return bool(advisory.get("cve_id")) and advisory["cve_id"] == published.get("cve_id")
+
+
+def advisories_to_announce(
+    current: list[dict], previous: list[dict] | None, settings: notifications.Settings
+) -> list[dict]:
+    """Advisories in the feed that call for an alert, and did not when last published.
 
     The published feed is the only record of what has been seen, and it is only
     replaced by a run that succeeds, so a failed or skipped run loses nothing.
     With no earlier feed everything would look new, so nothing is.
 
-    Unrated wildcard matches are not announced when they appear, so they do not
-    count as seen: a rating that comes later, from Drupal's own feed after an
-    outage for example, is the first chance to announce one.
+    An advisory that was there but not covered by the settings is news once its severity
+    is raised far enough, or an unrated wildcard match gets its first rating. These have
+    `previous_severity` set. Both versions are held to today's settings, so that changing
+    them announces nothing.
     """
     if previous is None:
         return []
 
-    previous = [
-        advisory
-        for advisory in previous
-        if advisory.get("severity") != "unknown" or not sources.osv.is_wildcard(advisory["repo"])
-    ]
-    seen = {advisory["ghsa_id"] for advisory in previous}
-    # That a CVE is exploited and that it has an advisory are separate news.
-    seen_cves = {
-        advisory["cve_id"]
-        for advisory in previous
-        if advisory.get("cve_id") and not _is_exploited(advisory)
-    }
     cutoff = datetime.now(UTC) - NOTIFY_WITHIN
-    return [
-        advisory
-        for advisory in current
-        if advisory["ghsa_id"] not in seen
-        and (_is_exploited(advisory) or advisory.get("cve_id") not in seen_cves)
-        and _published_at(advisory) >= cutoff
-    ]
+    found = []
+    for advisory in filter(settings.covers, current):
+        earlier = [copy for copy in previous if _is_same_advisory(advisory, copy)]
+        if any(settings.covers(copy) for copy in earlier):
+            continue
+        if not earlier:
+            if _published_at(advisory) >= cutoff:
+                found.append(advisory)
+        elif notifications.is_rated(advisory):
+            # Unrated here means that the source of its rating is missing, not that it rose.
+            found.append({**advisory, "previous_severity": earlier[0]["severity"]})
+    return found
 
 
-def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool) -> list[str]:
-    """Announce new advisories if configured to. Returns any problems, never raises them:
+def notify(
+    config: dict,
+    current: list[dict],
+    previous: list[dict] | None,
+    webhook_url: str | None,
+    dry_run: bool,
+) -> list[str]:
+    """Send any alerts, if configured to. Returns any problems, never raises them:
     by now the feed is ready, and an alert is no reason to lose it."""
     try:
         settings = notifications.load_settings(config)
@@ -815,7 +827,7 @@ def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool
     if settings is None:
         return []
 
-    matching = [advisory for advisory in new if settings.covers(advisory)]
+    matching = advisories_to_announce(current, previous, settings)
     if dry_run:
         for advisory in matching:
             log.info("Dry run: would notify about %s", advisory["ghsa_id"])
@@ -982,7 +994,7 @@ def main(
 
         log.info("Wrote %d advisories to %s", len(aggregated), output_path)
 
-    for problem in notify(config, newly_published(aggregated, published), webhook_url, dry_run):
+    for problem in notify(config, aggregated, published, webhook_url, dry_run):
         result.record_warning(problem)
 
     if summary_path:
