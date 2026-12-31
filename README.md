@@ -5,8 +5,8 @@ Aggregated security advisory RSS feed for the open source projects you choose.
 ## How it works
 
 1. `vulnfeed.py` reads `config.yaml` to get the list of projects to monitor.
-2. It fetches their advisories from GitHub, CVEs reported by others from OSV.dev, and any
-   vulnerability CISA lists as being exploited.
+2. It fetches their advisories from GitHub or their own RSS feeds, CVEs reported by others
+   from OSV.dev, and any vulnerability CISA lists as being exploited.
 3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
    with each advisory's Markdown converted to HTML. Any HTML in an advisory is shown as text.
 
@@ -40,6 +40,11 @@ feeds:
     packages:             # optional
       - ecosystem: Packagist
         name: vendor/package
+
+  - source: rss
+    feeds:
+      - name: Project name
+        url: https://example.org/security/rss.xml
 
   - source: kev
     products:
@@ -75,9 +80,17 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 rather than `composer`.
 
 A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
-Drupal module. All of them count as one project towards `min_per_project`. This downloads
+Drupal module. `min_per_project` does not apply to these. This downloads
 OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for
 `npm`.
+
+`source: rss` reads a project's own feed of security advisories. Use it for projects that
+publish on their own site, such as Drupal. Items appear as `rss:` and the `name` you give.
+The severity comes from the title, where it has to stand between dashes, as in
+`Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419`. Drupal's five
+levels become `CRITICAL` (highly critical and critical), `MEDIUM` (moderately critical) and
+`LOW` (less critical and not critical). A feed only lists its latest items, so ones already
+published stay when they scroll off it.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
@@ -125,9 +138,9 @@ To set it up:
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.
 
-An advisory with no severity is announced too, because it might be critical. Drupal's
-advisories arrive without one. The exception is a package matched by a name ending in `*`:
-list the packages you use by name as well, and those are announced.
+An advisory with no severity is announced too, because it might be critical. The exception
+is a package matched by a name ending in `*`. It is announced once another source gives it a
+severity, or straight away if you list the package by name as well.
 
 Vulnerabilities on CISA's list are announced whatever `min_severity` is, even if you were
 already told about the advisory. Use `min_severity: exploited` to hear about nothing else.

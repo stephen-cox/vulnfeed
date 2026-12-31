@@ -228,7 +228,7 @@ def test_wildcard_items_are_kept_when_the_download_fails(tmp_path, api) -> None:
     assert published(tmp_path) == before
 
 
-def test_wildcard_matches_count_as_one_project(tmp_path, api) -> None:
+def test_a_wildcard_is_not_topped_up_like_a_quiet_project(tmp_path, api) -> None:
     config = tmp_path / "config.yaml"
     config.write_text(
         "feed: {max_items: 1, min_per_project: 2}\nfeeds:\n  - source: osv\n"
@@ -238,7 +238,7 @@ def test_wildcard_matches_count_as_one_project(tmp_path, api) -> None:
 
     assert main(str(config), str(tmp_path / "feed.xml")) == 0
 
-    assert len(published(tmp_path)) == 2
+    assert len(published(tmp_path)) == 1
 
 
 @pytest.mark.parametrize("package", [{"name": "vendor/widget"}, {"ecosystem": "npm"}, None])
