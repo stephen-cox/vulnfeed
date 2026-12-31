@@ -118,22 +118,28 @@ Advisories that GitHub has withdrawn are excluded automatically.
 
 ### Notifications
 
-VulnFeed can post each new advisory to a webhook, such as a Slack or Discord channel. This
-is off unless `config.yaml` has a `notifications:` section:
+VulnFeed can post each new advisory to a webhook, such as a Rocket.Chat, Slack or Discord
+channel. This is off unless `config.yaml` has a `notifications:` section:
 
 ```yaml
 notifications:
   min_severity: critical  # low, medium, high, critical or exploited (default: critical)
-  format: slack           # slack, discord or json (default: json)
+  format: rocketchat      # rocketchat, slack, discord or json (default: json)
 ```
 
 To set it up:
 
-1. Create an incoming webhook in Slack or Discord and copy its URL.
+1. Create an incoming webhook in Rocket.Chat, Slack or Discord and copy its URL.
 2. In your repository, go to **Settings → Secrets and variables → Actions** and add a
    repository secret named `VULNFEED_WEBHOOK_URL` with that URL. Do not put the URL in
    `config.yaml`: anyone who has it can post to your channel.
 3. Add the section above to `config.yaml`.
+
+In Rocket.Chat, an administrator does step 1 under **Administration → Workspace →
+Integrations → New → Incoming**: turn on **Enabled**, fill in **Post to channel**, and set
+**Post as** to `rocket.cat` or another account with the `bot` role. Leave **Script enabled**
+off. GitHub's servers have to be able to reach your Rocket.Chat server, and the URL should
+start with `https://`. One that redirects is reported as a failure.
 
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.

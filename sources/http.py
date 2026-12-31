@@ -96,8 +96,10 @@ def post_json(url: str, payload: dict) -> None:
     # At debug level urllib3 logs the path of every request.
     logging.getLogger("urllib3").setLevel(logging.INFO)
     try:
-        _with_retries(
-            lambda: requests.post(url, json=payload, timeout=REQUEST_TIMEOUT),
+        response = _with_retries(
+            lambda: requests.post(
+                url, json=payload, timeout=REQUEST_TIMEOUT, allow_redirects=False
+            ),
             label="Webhook POST",
             secret=True,
         )
@@ -105,6 +107,10 @@ def post_json(url: str, payload: dict) -> None:
         raise DeliveryError(f"HTTP {exc.response.status_code}") from None
     except requests.RequestException as exc:
         raise DeliveryError(type(exc).__name__) from None
+    # Following one turns the POST into a GET. Rocket.Chat answers that with a success
+    # and posts nothing.
+    if response.is_redirect:
+        raise DeliveryError(f"HTTP {response.status_code}, the webhook URL redirects elsewhere")
 
 
 def paginate(

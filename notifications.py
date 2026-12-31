@@ -19,7 +19,7 @@ WEBHOOK_URL_VARIABLE = "VULNFEED_WEBHOOK_URL"
 # Least to most severe. Exploited is an entry on CISA's list, so every threshold
 # includes it, and it can be a threshold itself.
 SEVERITIES = ("low", "medium", "high", "critical", "exploited")
-FORMATS = ("json", "slack", "discord")
+FORMATS = ("json", "slack", "discord", "rocketchat")
 
 # Discord rejects longer messages. The rest of the 2000 is left for the URL.
 MAX_TITLE_LENGTH = 1500
@@ -73,6 +73,8 @@ def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
             "content": f"{title[:MAX_TITLE_LENGTH]}\n{url}",
             "allowed_mentions": {"parse": []},
         }
+    if payload_format == "rocketchat":
+        return _rocketchat_payload(advisory)
     return {
         "title": title,
         "url": url,
@@ -81,6 +83,35 @@ def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
         "ghsa_id": advisory["ghsa_id"],
         "cve_id": advisory.get("cve_id"),
         "published_at": advisory.get("published_at"),
+    }
+
+
+def _rocketchat_payload(advisory: dict) -> dict:
+    """A headline, with the advisory's own words in an attachment.
+
+    In `text`, @all pings everyone, or gets the message refused if the bot may not use
+    it. Attachments never ping, and an empty `mrkdwn_in` turns off markup in them. The
+    headline is still needed, because it is all that a desktop notification shows.
+    """
+    severity = (advisory.get("severity") or "unknown").lower()
+    headline = {
+        "exploited": "Vulnerability being exploited in",
+        "unknown": "New advisory, not rated yet, for",
+    }.get(severity, f"New {severity} advisory for")
+    summary = advisory["summary"][:MAX_TITLE_LENGTH]
+    if advisory.get("cve_id"):
+        summary = f"{summary} ({advisory['cve_id']})"
+    return {
+        "text": f"{headline} `{advisory['repo']}`",
+        "attachments": [
+            {
+                # Long titles are cut short on screen, so the summary cannot go here.
+                "title": advisory["ghsa_id"],
+                "title_link": advisory["html_url"],
+                "text": summary,
+                "mrkdwn_in": [],
+            }
+        ],
     }
 
 
