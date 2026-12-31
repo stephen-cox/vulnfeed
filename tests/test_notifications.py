@@ -408,3 +408,67 @@ def test_json_payload_carries_the_facts() -> None:
         "cve_id": "CVE-2026-1",
         "published_at": "2026-01-01T00:00:00Z",
     }
+
+
+@pytest.fixture
+def send_test_alert(tmp_path, webhook):
+    def _send(settings: str, webhook_url=None) -> tuple[int, str]:
+        config, summary = tmp_path / "config.yaml", tmp_path / "summary.md"
+        config.write_text(f"{settings}feeds:\n  - source: github\n    repos: [owner/repo]\n")
+        summary.write_text("")
+        code = main(
+            str(config),
+            str(tmp_path / "feed.xml"),
+            summary_path=str(summary),
+            webhook_url=webhook.url if webhook_url is None else webhook_url,
+            test_alert=True,
+        )
+        assert not (tmp_path / "feed.xml").exists()
+        assert SECRET not in summary.read_text()
+        return code, summary.read_text()
+
+    return _send
+
+
+@pytest.mark.parametrize("min_severity", ["critical", "exploited"])
+@pytest.mark.parametrize("payload_format", notifications.FORMATS)
+def test_a_test_alert_is_sent_and_says_it_is_one(
+    send_test_alert, webhook, payload_format, min_severity
+) -> None:
+    code, summary = send_test_alert(
+        f"notifications:\n  format: {payload_format}\n  min_severity: {min_severity}\n"
+    )
+
+    (payload,) = webhook.received
+    shown = payload.get("text") or payload.get("content") or payload["title"]
+    assert shown.startswith(("Test alert from `VulnFeed`", "[TEST] VulnFeed"))
+    assert "not a vulnerability" in json.dumps(payload)
+    assert code == 0
+    assert "Test alert sent" in summary
+
+
+@pytest.mark.parametrize(
+    ("settings", "url", "statuses", "problem"),
+    [
+        ("notifications: {}\n", None, [500] * 4, "HTTP 500"),
+        ("notifications: {}\n", None, [301], "redirects elsewhere"),
+        ("notifications: {}\n", f"http://127.0.0.1:1/{SECRET}", [], "ConnectionError"),
+        ("notifications: {}\n", " ", [], "VULNFEED_WEBHOOK_URL is not set"),
+        ("notifications: {format: teams}\n", None, [], "teams"),
+        ("", None, [], "no notifications section"),
+    ],
+    ids=["refused", "redirect", "unreachable", "no-url", "bad-format", "off"],
+)
+def test_a_test_alert_that_is_not_delivered_fails_the_run(
+    send_test_alert, webhook, caplog, settings, url, statuses, problem
+) -> None:
+    webhook.statuses = statuses
+
+    code, summary = send_test_alert(settings, url)
+
+    assert code == 1
+    assert webhook.received == []
+    assert "Test alert failed" in summary
+    assert problem in summary
+    assert problem in caplog.text
+    assert SECRET not in caplog.text

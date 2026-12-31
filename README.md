@@ -134,12 +134,17 @@ To set it up:
    repository secret named `VULNFEED_WEBHOOK_URL` with that URL. Do not put the URL in
    `config.yaml`: anyone who has it can post to your channel.
 3. Add the section above to `config.yaml`.
+4. Check that it works: go to **Actions → Update security feed → Run workflow**, tick **Send
+   a test alert instead of updating the feed**, and run it. A message labelled as a test
+   should appear in the channel. If it cannot be delivered, the run fails and says why.
 
 In Rocket.Chat, an administrator does step 1 under **Administration → Workspace →
 Integrations → New → Incoming**: turn on **Enabled**, fill in **Post to channel**, and set
 **Post as** to `rocket.cat` or another account with the `bot` role. Leave **Script enabled**
 off. GitHub's servers have to be able to reach your Rocket.Chat server, and the URL should
-start with `https://`. One that redirects is reported as a failure.
+start with `https://`. One that redirects is reported as a failure. `HTTP 500` can mean that
+the URL is wrong or incomplete, and `ConnectionError` or `ConnectTimeout` that the server
+cannot be reached.
 
 `format: json` sends `title`, `url`, `severity`, `project`, `ghsa_id`, `cve_id` and
 `published_at`, for use with your own endpoint.
@@ -201,6 +206,7 @@ python vulnfeed.py
 --output OUTPUT   path to write the RSS feed to (default: public/feed.xml)
 --index-only      regenerate index.html without fetching
 --dry-run         fetch and report counts without writing any file
+--test-alert      send a test message to the webhook, and stop
 -v, --verbose     enable debug logging
 ```
 

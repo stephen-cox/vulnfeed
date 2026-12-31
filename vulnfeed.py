@@ -815,6 +815,42 @@ def notify(config: dict, new: list[dict], webhook_url: str | None, dry_run: bool
     return [problem for problem in problems if problem]
 
 
+def send_test_alert(config: dict, webhook_url: str | None, summary_path: str | None) -> int:
+    """Send one message labelled as a test. Returns a process exit code.
+
+    An alert that cannot be delivered does not fail a normal run, and there may be none
+    to send for days. This is how to find out that the webhook works.
+    """
+    advisory = {
+        "ghsa_id": "TEST-ALERT",
+        "html_url": config.get("site", {}).get("url") or "https://example.org",
+        "summary": "Alerts are working. This is not a vulnerability, and there is nothing to do.",
+        "severity": "test",
+        "repo": "VulnFeed",
+    }
+    webhook_url = (webhook_url or "").strip()
+    problem: str | None
+    try:
+        settings = notifications.load_settings(config)
+    except ValueError as exc:
+        problem = f"Notifications are off: {exc}"
+    else:
+        if settings is None:
+            problem = "Notifications are off: the config has no notifications section"
+        elif not webhook_url:
+            problem = f"Notifications are off: {notifications.WEBHOOK_URL_VARIABLE} is not set"
+        else:
+            problem = notifications.send(advisory, advisory_title(advisory), settings, webhook_url)
+
+    if problem:
+        log.error("%s", problem)
+    if summary_path:
+        outcome = problem or "The webhook accepted it. Check that it is in the channel."
+        with open(summary_path, "a") as summary_file:
+            summary_file.write(f"## Test alert {'failed' if problem else 'sent'}\n\n{outcome}\n")
+    return 1 if problem else 0
+
+
 def run_summary(result: sources.SourceResult, advisories: list[dict]) -> str:
     """Markdown for the Actions run page, where a partial failure still looks green."""
     kept = sum(advisory["repo"] in result.failed for advisory in advisories)
@@ -843,6 +879,7 @@ def main(
     verbose: bool = False,
     summary_path: str | None = None,
     webhook_url: str | None = None,
+    test_alert: bool = False,
 ) -> int:
     """Generate the feed and index. Returns a process exit code."""
     logging.basicConfig(
@@ -850,6 +887,9 @@ def main(
     )
 
     config = load_config(config_path)
+    if test_alert:
+        return send_test_alert(config, webhook_url, summary_path)
+
     output_dir = os.path.dirname(output_path) or "."
     index_path = os.path.join(output_dir, "index.html")
 
@@ -948,6 +988,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dry-run", action="store_true", help="fetch and report counts without writing any file"
     )
+    parser.add_argument(
+        "--test-alert", action="store_true", help="send a test message to the webhook, and stop"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="enable debug logging")
     args = parser.parse_args()
 
@@ -961,5 +1004,6 @@ if __name__ == "__main__":
             verbose=args.verbose,
             summary_path=os.getenv("GITHUB_STEP_SUMMARY"),
             webhook_url=os.getenv(notifications.WEBHOOK_URL_VARIABLE),
+            test_alert=args.test_alert,
         )
     )

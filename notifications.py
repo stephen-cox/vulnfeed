@@ -97,6 +97,7 @@ def _rocketchat_payload(advisory: dict) -> dict:
     headline = {
         "exploited": "Vulnerability being exploited in",
         "unknown": "New advisory, not rated yet, for",
+        "test": "Test alert from",
     }.get(severity, f"New {severity} advisory for")
     summary = advisory["summary"][:MAX_TITLE_LENGTH]
     if advisory.get("cve_id"):

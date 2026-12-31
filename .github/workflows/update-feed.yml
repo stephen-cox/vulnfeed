@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert instead of updating the feed
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -83,7 +88,9 @@ jobs:
 
   update-feed:
     needs: [checks]
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.test_alert)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,6 +126,28 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: public
+
+  # Fails if the alert cannot be delivered, which the feed's own run only mentions
+  # in its summary.
+  test-alert:
+    if: github.event_name == 'workflow_dispatch' && inputs.test_alert
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Send a test alert
+        env:
+          VULNFEED_WEBHOOK_URL: ${{ secrets.VULNFEED_WEBHOOK_URL }}
+        run: python vulnfeed.py --test-alert
 
   deploy:
     needs: [build-index, update-feed]
