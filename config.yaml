@@ -20,6 +20,58 @@ notifications:
   min_severity: critical  # low, medium, high, critical or exploited
   format: rocketchat      # rocketchat, slack, discord or json
 
+# What the filter on the page calls each application. The name is looked for in the label of
+# an advisory, as whole words, so PostgreSQL covers `cve:PostgreSQL` and
+# `osv:Ubuntu:postgresql-16`. `also` is for labels that do not have the name in them. What
+# matches none of these is in the filter under its own name.
+applications:
+  - name: Apache HTTP Server
+    also: [apache2, httpd]
+  - Argo CD
+  - CiviCRM
+  - name: ClamAV
+    also: Cisco Secure Endpoint
+  - Composer
+  - containerd
+  - name: Docker
+    also: moby
+  - Drupal
+  - Elasticsearch
+  - EspoCRM
+  - GitLab
+  - Grafana
+  - name: Icinga
+    also: [icingadb, icingaweb]
+  - Indico
+  - Jenkins
+  - Kimai
+  - Kubernetes
+  - Linux kernel
+  - MariaDB
+  - Matomo
+  - Mautic
+  - MongoDB
+  - Moodle
+  - MySQL
+  - nginx
+  - Node.js
+  - Open WebUI
+  - OpenSSH
+  - PHP
+  - Postfix
+  - PostgreSQL
+  - Redis
+  - Rocket.Chat
+  - runc
+  - Solr
+  - Symfony
+  - Taiga
+  - Traefik
+  - name: Varnish
+    also: Vinyl Cache
+  - WordPress
+  - Zammad
+
 feeds:
   - source: github
     repos:

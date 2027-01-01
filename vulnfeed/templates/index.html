@@ -7,6 +7,7 @@
   <link rel="alternate" type="application/rss+xml" title="VulnFeed — Security Advisories" href="$feed_href">
   <style>
     :root {
+      color-scheme: light dark;
       --bg: #ffffff;
       --fg: #1a1a1a;
       --muted: #5c5c5c;
@@ -41,6 +42,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -76,6 +78,53 @@
       border-radius: 3px;
       font-size: 0.875em;
       word-break: break-all;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.875rem;
+    }
+    .filters fieldset {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 0.9rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .filters legend, .filters .field-name { padding: 0; color: var(--muted); }
+    .filters .field-name { display: block; }
+    .filters fieldset label {
+      display: inline-flex;
+      gap: 0.35rem;
+      align-items: center;
+      height: 2.25rem;
+      cursor: pointer;
+    }
+    .filters input { margin: 0; accent-color: var(--accent); }
+    .filters select {
+      height: 2.25rem;
+      max-width: 100%;
+      padding: 0 0.6rem;
+      font: inherit;
+      color: var(--fg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .filter-result { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.875rem; }
+    .filter-result button {
+      padding: 0;
+      font: inherit;
+      color: var(--fg);
+      background: none;
+      border: 0;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     ul.advisories { list-style: none; padding: 0; margin: 0; }
@@ -167,6 +216,23 @@
   <p class="meta">$status_line</p>
 
   <h2>$advisories_heading</h2>
+  <form class="filters" id="filters" autocomplete="off" hidden>
+    <label>
+      <span class="field-name">Application</span>
+      <select name="application">
+        <option value="">All applications</option>
+$application_options
+      </select>
+    </label>
+    <fieldset>
+      <legend>Severity</legend>
+$severity_options
+    </fieldset>
+  </form>
+  <p class="filter-result">
+    <output id="filter-result" form="filters"></output>
+    <button type="reset" id="filter-clear" form="filters" hidden>Clear filters</button>
+  </p>
 $advisory_items
 
   <h2>What is monitored</h2>
@@ -175,5 +241,52 @@ $target_items
   <footer>
     <a href="$github_url">View source on GitHub</a>
   </footer>
+
+  <script>
+    (() => {
+      const form = document.getElementById("filters");
+      const result = document.getElementById("filter-result");
+      const clear = document.getElementById("filter-clear");
+      const advisories = [...document.querySelectorAll(".advisory")];
+      if (!advisories.length) return;
+
+      const { application, severity } = form.elements;
+
+      function apply() {
+        const severities = [...severity].filter((box) => box.checked).map((box) => box.value);
+        let count = 0;
+        for (const advisory of advisories) {
+          const matches =
+            (!application.value || advisory.dataset.application === application.value) &&
+            (!severities.length || severities.includes(advisory.dataset.severity));
+          advisory.hidden = !matches;
+          if (matches) count += 1;
+        }
+
+        clear.hidden = !application.value && !severities.length;
+        if (clear.hidden) result.textContent = "";
+        else if (count) result.textContent = "Showing " + count + " of " + advisories.length + ".";
+        else result.textContent = "No advisories match these filters.";
+
+        // Kept in the address, so that they survive a reload and can be bookmarked.
+        const query = new URLSearchParams(new FormData(form));
+        if (!application.value) query.delete("application");
+        const search = query.toString();
+        history.replaceState(null, "", (search ? "?" + search : location.pathname) + location.hash);
+      }
+
+      const wanted = new URLSearchParams(location.search);
+      application.value = wanted.get("application") ?? "";
+      // A name that is not in the list would leave it blank.
+      if (application.selectedIndex < 0) application.selectedIndex = 0;
+      for (const box of severity) box.checked = wanted.getAll("severity").includes(box.value);
+
+      form.addEventListener("change", apply);
+      // This event comes before the fields are cleared, and the button goes away after.
+      form.addEventListener("reset", () => setTimeout(() => { apply(); application.focus(); }));
+      apply();
+      form.hidden = false;
+    })();
+  </script>
 </body>
 </html>

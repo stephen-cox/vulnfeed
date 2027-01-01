@@ -24,6 +24,11 @@ feed:
   # min_per_project: 5  # optional: also include at least this many per repo or package
   # max_age_days: 365   # optional: also drop anything older than this
 
+# applications:         # optional: names for the filter on the page
+#   - Project name
+#   - name: Other project
+#     also: [other-name]
+
 feeds:
   - source: github
     repos:
@@ -181,6 +186,28 @@ with fewer than that many advisories in the feed has its next most recent ones a
 top of `max_items`. Advisories older than `max_age_days` are never added.
 
 Advisories that GitHub has withdrawn are excluded automatically.
+
+### Filters on the page
+
+The page can be filtered by application and by severity. What you choose is kept in the address,
+so you can bookmark it: `?application=GitLab&severity=critical&severity=high`. Filters do not
+change the RSS feed.
+
+One application often has several sources, each with its own label, such as `php/php-src`,
+`rss:PHP news` and `osv:Ubuntu:php8.3`. List its name under `applications:` to bring them
+together:
+
+```yaml
+applications:
+  - PHP
+  - name: Docker
+    also: moby          # one name, or a list
+```
+
+A name is matched as whole words, ignoring capitals and punctuation, and a number may follow.
+`also` is for labels without the name in them, such as `moby/buildkit`. If several match, the
+first in the list is used. Anything that matches none is in the filter under its own name, such
+as `owner/repo`.
 
 ### Notifications
 
