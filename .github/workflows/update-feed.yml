@@ -2,10 +2,8 @@ name: Update security feed
 
 on:
   schedule:
-    # Every hour, soon after the CVE list's own update. GitHub starts runs late and drops
-    # most of them: hours can pass without one. Asking more often is all that helps here,
-    # and the README says how to start them from elsewhere.
-    - cron: "47 * * * *"
+    # GitHub can delay or drop scheduled runs, so spread four attempts across the hour.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       test_alert:
