@@ -7,7 +7,55 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Fri, 01 Jan 2027 16:30:10 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 17:03:27 +0000</lastBuildDate>
+    <item>
+      <title>[CRITICAL] RocketChat/Rocket.Chat — Unauthenticated account takeover in Rocket.Chat via password reset token leak in Meteor (CVE-2026-162163) (CVE-2026-162163)</title>
+      <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9</link>
+      <description>&lt;p&gt;CVE-2026-162163 · CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) · CWE-640&lt;/p&gt;
+&lt;p&gt;Affected:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;other/Rocket.Chat &amp;lt; 8.5.8 (patched: 8.5.8)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 8.6.0, &amp;lt; 8.6.7 (patched: 8.6.7)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 8.7.0, &amp;lt; 8.7.5 (patched: 8.7.5)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 8.8.0, &amp;lt; 8.8.5 (patched: 8.8.5)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 8.9.0, &amp;lt; 8.9.4 (patched: 8.9.4)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 9.0.0, &amp;lt; 9.0.3 (patched: 9.0.3)&lt;/li&gt;
+&lt;li&gt;other/Rocket.Chat &amp;gt;= 9.1.0, &amp;lt; 9.1.3 (patched: 9.1.3)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Rocket.Chat is affected by &lt;a href="https://www.cve.org/CVERecord?id=CVE-2026-162163"&gt;CVE-2026-162163&lt;/a&gt;, a vulnerability in the Meteor framework. An attacker without an account can read a user's password reset token, set a new password and log in as that user, including as an administrator.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;We have observed this vulnerability being exploited in the wild. Upgrade immediately.&lt;/strong&gt;&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;Meteor automatically exposes the &lt;code&gt;/users/updateAsync&lt;/code&gt; method over the WebSocket (DDP) connection, and it can be called without logging in. It should only accept a user ID, but two flaws in Meteor allow an attacker to send a database query instead:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The EJSON decoder allows a &lt;code&gt;$escape&lt;/code&gt; value containing &lt;code&gt;__proto__&lt;/code&gt; to set the prototype of the decoded object.&lt;/li&gt;
+&lt;li&gt;The ID check accepts an &lt;code&gt;_id&lt;/code&gt; inherited from that prototype, so an object containing a different query field passes as a plain ID lookup.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The update itself is rejected, but the server's response shows whether the query matched a user: &lt;code&gt;0&lt;/code&gt; for no match, &lt;code&gt;Access denied&lt;/code&gt; for a match.&lt;/p&gt;
+&lt;p&gt;In Rocket.Chat, this can be exploited as follows:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;The attacker requests a password reset for the target's email address. This requires no login, and the token is stored in the database in plain text, even if the email cannot be sent.&lt;/li&gt;
+&lt;li&gt;The attacker calls &lt;code&gt;/users/updateAsync&lt;/code&gt; repeatedly with queries against the stored token, and uses the responses to recover it one character at a time.&lt;/li&gt;
+&lt;li&gt;The attacker uses the token to set a new password and log in as the target.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Unauthenticated takeover of any account with a password reset token. No user interaction or access to the target's mailbox is required.&lt;/p&gt;
+&lt;p&gt;Two-factor authentication is not sufficient protection, because the same technique can be used to recover TOTP secrets. With an administrator account, an attacker can access workspace data and change settings.&lt;/p&gt;
+&lt;h2&gt;Remediation&lt;/h2&gt;
+&lt;p&gt;Upgrade to 9.1.3, 9.0.3, 8.9.4, 8.8.5, 8.7.5, 8.6.7, 8.5.8 or later. These releases update Meteor to a fixed version.&lt;/p&gt;
+&lt;p&gt;There is no known workaround. Disabling the &lt;strong&gt;Password Reset&lt;/strong&gt; setting does not prevent exploitation.&lt;/p&gt;
+&lt;p&gt;Upgrading does not remove an attacker who already has access. If your server was exposed, also:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Review administrator accounts and recent password changes.&lt;/li&gt;
+&lt;li&gt;Reset the passwords and two-factor authentication of privileged users, and revoke their sessions and personal access tokens.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <guid isPermaLink="false">GHSA-c4hh-x6mf-88r9</guid>
+      <category>CRITICAL</category>
+      <category>RocketChat/Rocket.Chat</category>
+      <pubDate>Fri, 01 Jan 2027 16:48:40 +0000</pubDate>
+    </item>
     <item>
       <title>[MEDIUM] cve:Rocket.Chat — Rocket.Chat through 9.1.2 Forged Video-Conference Call Notification via notify-room-users Stream (CVE-2026-162049)</title>
       <link>https://www.cve.org/CVERecord?id=CVE-2026-162049</link>
@@ -20971,19 +21019,6 @@ Affected releases of mod_h2 from GitHub: from 2.0.8 through 2.0.42.&lt;/p&gt;
       <category>LOW</category>
       <category>rss:MongoDB</category>
       <pubDate>Tue, 10 Nov 2026 20:19:49 +0000</pubDate>
-    </item>
-    <item>
-      <title>[HIGH] rss:MongoDB — Missing Authorization Check in MongoDB Server Replication-Related Administrative Command Leads to Unauthorized Data Access (CVE-2026-120822)</title>
-      <link>https://jira.mongodb.org/browse/SERVER-136182</link>
-      <description>&lt;p&gt;CVE-2026-120822 · CVSS 8.6&lt;/p&gt;
-&lt;hr /&gt;
-&lt;p&gt;MongoDB Server may omit an authorization check on the resource that a replication-related administrative command actually targets, because that check is conditioned on a value taken from the client's own request. A user holding backup and restore privileges may therefore read and relocate collections outside the set that user is permitted to access. This may result in unintended access to data and unintended changes to the collection catalog.&lt;/p&gt;
-&lt;p&gt;CVSS Score has been rated as 8.6&lt;/p&gt;
-</description>
-      <guid isPermaLink="false">CVE-2026-120822</guid>
-      <category>HIGH</category>
-      <category>rss:MongoDB</category>
-      <pubDate>Tue, 10 Nov 2026 20:18:42 +0000</pubDate>
     </item>
     <item>
       <title>[HIGH] osv:Ubuntu:docker.io-app — SwarmKit's Cluster-API proxy can overwrite a forwarded client's TLS identity with an intermediary manager's identity. WithMetadataForwardTLSInfo replaces… (CVE-2026-115539)</title>
