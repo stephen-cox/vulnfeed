@@ -297,7 +297,7 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 1. Fork this repository.
 2. Edit `config.yaml` and list the repositories you want to monitor.
 3. In your fork, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. The workflow is scheduled every hour, at 47 minutes past. You can also run it manually from
+4. The workflow is scheduled four times an hour, at 7, 22, 37, and 52 minutes past. You can also run it manually from
    the **Actions** tab. A run that finds nothing new updates the time on the site, but does not
    add a commit. A push to `main` does not fetch anything, so until the next run the site shows
    when the feed in the repository was built.

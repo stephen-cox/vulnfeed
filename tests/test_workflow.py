@@ -1,5 +1,6 @@
 """Tests for how the feed workflow's runs queue."""
 
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -44,22 +45,25 @@ def test_queued_runs_are_not_cancelled() -> None:
     assert concurrency["cancel-in-progress"] is False
 
 
-def test_a_job_that_hangs_ends_before_the_next_scheduled_run() -> None:
-    """GitHub's own limit is six hours, and runs wait for the one ahead of them."""
+def test_scheduled_run_jobs_are_bounded_by_an_hour() -> None:
+    """GitHub's own limit is six hours, and a run's jobs execute sequentially."""
     jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
 
     unlimited = [name for name, job in jobs.items() if "timeout-minutes" not in job]
     assert unlimited == []
-    # The jobs of a scheduled run, one after the other. It runs every hour.
+    # The jobs of a scheduled run, one after the other.
     assert sum(jobs[name]["timeout-minutes"] for name in ("checks", "update-feed", "deploy")) < 60
 
 
-def test_scheduled_runs_come_after_the_cve_lists_hourly_update() -> None:
+def test_scheduled_runs_are_spread_across_the_hour_and_follow_the_cve_update() -> None:
     """Its file for an hour appears 20 to 45 minutes into it. YAML reads `on` as true."""
     ((schedule,),) = [yaml.safe_load(WORKFLOW.read_text())[True]["schedule"]]
     minute, *others = schedule["cron"].split()
+    minutes = [int(value) for value in minute.split(",")]
 
-    assert int(minute) > 45
+    assert len(minutes) == 4
+    assert [later - earlier for earlier, later in pairwise(minutes)] == [15] * 3
+    assert minutes[-1] > 45
     assert others == ["*"] * 4
 
 
