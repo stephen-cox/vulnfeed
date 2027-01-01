@@ -48,20 +48,25 @@ def published_at(advisory: dict) -> datetime:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def _cvss(advisory: dict) -> tuple[float | str | None, str | None]:
+    """CVSS score and vector, from either shape the API uses."""
+    severities = advisory.get("cvss_severities") or {}
+    for cvss in (advisory.get("cvss"), severities.get("cvss_v4"), severities.get("cvss_v3")):
+        score, vector = (cvss or {}).get("score"), (cvss or {}).get("vector_string")
+        if score is not None or vector:
+            return score, vector
+    return None, None
+
+
+def cvss_score(advisory: dict) -> str | None:
+    """The CVSS score alone, for where there is no room for a vector."""
+    score, _ = _cvss(advisory)
+    return None if score is None else str(score)
+
+
 def cvss_summary(advisory: dict) -> str | None:
-    """Human-readable CVSS score and vector, from either shape the API uses."""
-    cvss = advisory.get("cvss") or {}
-    score = cvss.get("score")
-    vector = cvss.get("vector_string")
-
-    if score is None and not vector:
-        severities = advisory.get("cvss_severities") or {}
-        for key in ("cvss_v4", "cvss_v3"):
-            candidate = severities.get(key) or {}
-            if candidate.get("score") is not None or candidate.get("vector_string"):
-                score, vector = candidate.get("score"), candidate.get("vector_string")
-                break
-
+    """Human-readable CVSS score and vector."""
+    score, vector = _cvss(advisory)
     if score is not None and vector:
         return f"CVSS {score} ({vector})"
     if score is not None:
@@ -72,20 +77,19 @@ def cvss_summary(advisory: dict) -> str | None:
 
 
 def affected_packages(advisory: dict) -> list[str]:
-    """One line per affected package: ecosystem/name, range, and patched version."""
+    """One line per affected package: ecosystem/name, range, and patched version.
+
+    Without a name it is the project itself, which the title of the item says already.
+    """
     lines = []
     for vulnerability in advisory.get("vulnerabilities") or []:
         package = vulnerability.get("package") or {}
-        name = package.get("name")
-        if not name:
-            continue
-
-        ecosystem = package.get("ecosystem")
-        line = f"{ecosystem}/{name}" if ecosystem else name
+        name, ecosystem = package.get("name") or "", package.get("ecosystem")
+        line = f"{ecosystem}/{name}" if ecosystem and name else name
 
         version_range = vulnerability.get("vulnerable_version_range")
         if version_range:
-            line = f"{line} {version_range}"
+            line = f"{line} {version_range}".lstrip()
 
         # Repository advisories use patched_versions (a string); the global
         # advisory database uses first_patched_version (sometimes an object).
@@ -95,10 +99,23 @@ def affected_packages(advisory: dict) -> list[str]:
         if isinstance(patched, dict):
             patched = patched.get("identifier")
         if patched:
-            line = f"{line} (patched: {patched})"
+            line = f"{line} (patched: {patched})".lstrip()
 
-        lines.append(line)
+        if line:
+            lines.append(line)
     return lines
+
+
+def ubuntu_page(advisory: dict) -> str | None:
+    """Ubuntu's own page for a CVE in its packages, unless the advisory links to it already.
+
+    A fix there often comes days after the advisory.
+    """
+    fixes = advisory.get("distribution_fixes") or []
+    if not advisory.get("cve_id") or not any(line.startswith("Ubuntu ") for line in fixes):
+        return None
+    page = f"https://ubuntu.com/security/{advisory['cve_id']}"
+    return None if page == advisory.get("html_url") else page
 
 
 def is_from_repository(advisory: dict) -> bool:

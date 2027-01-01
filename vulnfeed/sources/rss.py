@@ -5,14 +5,15 @@ the only place that has Drupal's risk ratings, which come in each item's title:
 
     Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419
 
-Others give a CVSS vector or a severity in the text, or in fields of their own.
+Others give a CVSS score or a severity in the text, or in fields of their own.
 
 A feed lists only the latest items, so `SourceResult.oldest` records how far back
 it went. Without that, whatever has scrolled off would look withdrawn.
 
 Some projects also give notice here of a critical release that is still to come. PHP's
 are among its other news, so a feed can be limited to one category, or to the items
-with some text in their title.
+with some text in their title or link. Where a feed has nothing but titles, as Node.js's
+does, the text can come from the pages it links to.
 """
 
 import json
@@ -23,7 +24,7 @@ from email.utils import parsedate_to_datetime
 from functools import partial
 from html import escape, unescape
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree
 
 from cvss import CVSS3, CVSS4
@@ -38,6 +39,13 @@ log = logging.getLogger("vulnfeed")
 LABEL_PREFIX = "rss:"
 
 ATOM = "{http://www.w3.org/2005/Atom}"
+FULL_TEXT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+
+# How many of a feed's latest items to read the page of.
+FOLLOWED = 10
+
+# Jenkins' advisories cover dozens of plugins at a time.
+MAX_PAGE_TEXT = 10_000
 
 # Drupal has five levels. Its "critical" keeps that name here, so that an item and
 # the advisory it links to say the same.
@@ -60,12 +68,25 @@ ADVISORY_ID = re.compile(
     r"|\bVSV\d{5}\b"  # Varnish's
 )
 CVE_ID = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
+CVE_AT_END = re.compile(rf"\(({CVE_ID.pattern})\)$")
 CVSS_VECTOR = re.compile(r"\bCVSS:(?:3\.[01]|4\.0)/[A-Za-z:/]+")
+# In words: "CVSS v3.1: 8.8" or "CVSS Score has been rated as 7". The version of CVSS
+# itself can look like a score, so once matched it is never tried as one (`?+`). A whole
+# number has to end its sentence, as it could be a count of something.
+CVSS_SCORE = re.compile(
+    r"\bCVSS(?:[\s-]*v?[234](?:\.[01])?\b(?!\.\d))?+[^\d\n]{0,40}?"
+    r"\b(10\.0|\d\.\d|(?:10|\d)(?=[ \t]*(?:[.,;)\n]|$)))\b(?![./]\w)"
+)
 # As a label: "Severity: high", or a heading with the rating under it.
 SEVERITY_LABEL = re.compile(
     rf"\bseverity[:\s]*({'|'.join(sorted(RATINGS, key=len, reverse=True))})\b", re.IGNORECASE
 )
 SEVERITIES = ("critical", "high", "medium", "low")
+# As Drupal writes them: "Affected versions: <10.6.24 || >=11.0.0 <11.4.15".
+VERSION_LIMITS = r"(?:[<>]=?\s*[\w.-]+\s*)+"
+AFFECTED_VERSIONS = re.compile(
+    rf"\bAffected versions:\s*({VERSION_LIMITS}(?:\|\|\s*{VERSION_LIMITS})*)", re.IGNORECASE
+)
 
 # Long lists of people at the end of every Drupal advisory.
 SKIPPED_CLASSES = {
@@ -73,6 +94,8 @@ SKIPPED_CLASSES = {
     "field-name-field-sa-fixed-by",
     "field-name-field-sa-coordinated-by",
 }
+# What is on a page besides its text.
+SKIPPED_TAGS = {"script", "style", "svg", "nav", "button"}
 BLOCKS = {"p", "div", "ul", "ol", "pre", "blockquote", "table", "tr", "br"}
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>#~|])")
@@ -92,7 +115,8 @@ class _MarkdownBuilder(HTMLParser):
         self.text = ""
         self.lists: list[str] = []
         self.links: list[str] = []
-        self.skipping = 0
+        self.skipped_tag = ""
+        self.skipped_depth = 0
         self.in_pre = False
         self.in_code = False
         self.in_label = False
@@ -116,9 +140,11 @@ class _MarkdownBuilder(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         classes = set((values.get("class") or "").split())
-        if self.skipping or classes & SKIPPED_CLASSES:
-            # Skipped elements are all divs, so only those need counting.
-            self.skipping += tag == "div"
+        if self.skipped_tag:
+            self.skipped_depth += tag == self.skipped_tag
+            return
+        if tag in SKIPPED_TAGS or classes & SKIPPED_CLASSES:
+            self.skipped_tag, self.skipped_depth = tag, 1
             return
 
         if tag == "li":
@@ -153,8 +179,10 @@ class _MarkdownBuilder(HTMLParser):
             self.in_label = True
 
     def handle_endtag(self, tag: str) -> None:
-        if self.skipping:
-            self.skipping -= tag == "div"
+        if self.skipped_tag:
+            self.skipped_depth -= tag == self.skipped_tag
+            if not self.skipped_depth:
+                self.skipped_tag = ""
             return
 
         if tag in ("ul", "ol") and self.lists:
@@ -168,7 +196,12 @@ class _MarkdownBuilder(HTMLParser):
             self.text += "`"
             self.in_code = False
         elif tag == "a" and self.links:
-            self.text += f"](<{self.links.pop()}>)"
+            link = self.links.pop()
+            if self.text.endswith("[") and not self.text.endswith("\\["):
+                # An icon next to a heading, which links to the heading itself.
+                self.text = self.text[:-1]
+            else:
+                self.text += f"](<{link}>)"
         elif tag == "div" and self.in_label:
             self.in_label = False
             self.after_label = True
@@ -176,7 +209,7 @@ class _MarkdownBuilder(HTMLParser):
             self._break()
 
     def handle_data(self, data: str) -> None:
-        if self.skipping:
+        if self.skipped_tag:
             return
         if self.in_pre:
             self.text += data
@@ -281,6 +314,38 @@ def _is_in_category(item: ElementTree.Element, category: str) -> bool:
     return category.strip().lower() in names
 
 
+def _is_about(item: ElementTree.Element, wanted: list[str]) -> bool:
+    """Whether the title or link has every one of the texts that a feed is limited to."""
+    found = f"{item.findtext('title') or ''} {item.findtext('link') or ''}".lower()
+    return all(text.lower() in found for text in wanted)
+
+
+def _read_page(url: str) -> str:
+    """The HTML of a page's text, without the menus and footer around it."""
+    html = get_with_retries(url, headers={}).content.decode("utf-8", "replace")
+    # The title is the only <h1>, and the item has it already. Node.js puts a <section>
+    # with the author after it.
+    text = re.sub(r"^\s*<section>.*?</section>", "", html.partition("</h1>")[2], flags=re.DOTALL)
+    return re.split(r"</main>|<footer\b", text, maxsplit=1)[0]
+
+
+def add_page_text(items: list[ElementTree.Element], site: str) -> None:
+    """Replace the text of the latest items with that of the pages they link to.
+
+    Raises the first failure, as a site that is down would hold up every other page too.
+    """
+    for item in sorted(items, key=lambda item: _published_at(item) or "", reverse=True)[:FOLLOWED]:
+        link = item.findtext("link") or ""
+        # A feed has no business sending this to read anything elsewhere.
+        if urlsplit(link).netloc != urlsplit(site).netloc:
+            continue
+        if html := _read_page(link):
+            element = item.find(FULL_TEXT)
+            if element is None:
+                element = ElementTree.SubElement(item, FULL_TEXT)
+            element.text = html
+
+
 def _advisory_id(title: str) -> str | None:
     """The project's own number for an advisory, if the title gives exactly one."""
     found = set(ADVISORY_ID.findall(title))
@@ -307,8 +372,10 @@ def _declared_cve(item: ElementTree.Element, title: str) -> str | None:
     fields = {text for element in item.iter() if CVE_ID.fullmatch(text := element.text or "")}
     if len(fields) == 1:
         return fields.pop()
-    start = CVE_ID.match(title)
-    return start[0] if start else None
+    if start := CVE_ID.match(title):
+        return start[0]
+    end = CVE_AT_END.search(title)
+    return end[1] if end else None
 
 
 def _title_rating(title: str) -> str | None:
@@ -318,8 +385,8 @@ def _title_rating(title: str) -> str | None:
     return next((RATINGS[part] for part in parts if part in RATINGS), None)
 
 
-def _cvss(text: str) -> dict | None:
-    """The highest score of the CVSS vectors in a text."""
+def _vector_scores(text: str) -> list[dict]:
+    """The score of each CVSS vector in a text."""
     scores = []
     for vector in CVSS_VECTOR.findall(text):
         try:
@@ -327,13 +394,44 @@ def _cvss(text: str) -> dict | None:
         except CVSSError:
             continue
         scores.append({"score": float(parsed.base_score), "vector_string": parsed.vector})
-    return max(scores, key=lambda cvss: cvss["score"], default=None)
+    return scores
 
 
-def _labelled_rating(text: str) -> str | None:
-    """The worst of the ratings that a text labels as a severity."""
-    found = {RATINGS[rating.lower()] for rating in SEVERITY_LABEL.findall(text)}
-    return next((severity for severity in SEVERITIES if severity in found), None)
+def _rating(html: str, cves: int) -> tuple[str | None, dict | None]:
+    """The worst of the ratings in an item's text, and its CVSS score if it has one.
+
+    If there are several CVEs each has to have a rating, unless one is critical already.
+    The worst of them might otherwise be the one that is still to come.
+    """
+    text = unescape(re.sub(r"<[^>]+>", " ", html))
+    # Jenkins has the vector in the address of a link.
+    vectors = _vector_scores(text) or _vector_scores(html)
+    scores = vectors or [{"score": float(score)} for score in CVSS_SCORE.findall(text)]
+    labels = [RATINGS[rating.lower()] for rating in SEVERITY_LABEL.findall(text)]
+
+    worst = max(scores, key=lambda cvss: cvss["score"], default=None)
+    severity = osv.rating_of(worst) or next((s for s in SEVERITIES if s in labels), None)
+    if cves > 1 and severity != "critical" and max(len(scores), len(labels)) < cves:
+        return None, None
+    return severity, worst
+
+
+def _affected_versions(html: str) -> list[dict]:
+    """Version ranges that a text gives in a form that can be read."""
+    found = AFFECTED_VERSIONS.search(unescape(re.sub(r"<[^>]+>", " ", html)))
+    ranges = found[1].split("||") if found else []
+    return [{"vulnerable_version_range": " ".join(limits.split())} for limits in ranges]
+
+
+def _shortened(text: str, link: str) -> str:
+    """A page's text up to the last line that fits, with a link to the rest."""
+    if len(text) <= MAX_PAGE_TEXT:
+        return text
+    # Not the last paragraph: PostgreSQL's list of CVEs is a single one.
+    start = text[:MAX_PAGE_TEXT].rpartition("\n")[0].rstrip()
+    if start.count("```") % 2:
+        start += "\n```"
+    return f"{start}\n\n[Read the rest](<{link}>)"
 
 
 def normalise(item: ElementTree.Element, label: str, page: str | None = None) -> dict:
@@ -343,34 +441,37 @@ def normalise(item: ElementTree.Element, label: str, page: str | None = None) ->
     """
     title = " ".join((item.findtext("title") or "").split())
     link = page or item.findtext("link") or ""
-    html = item.findtext("description") or ""
-    text = re.sub(r"<[^>]+>", " ", "\n".join(item.itertext()))
+    # The description is often just the start of it.
+    html = item.findtext(FULL_TEXT) or item.findtext("description") or ""
+
+    guid = (item.findtext("guid") or "").strip()
 
     declared = _declared_cve(item, title)
     # More than one could mean that others are only mentioned.
     cve_ids = {declared} if declared else set(CVE_ID.findall(f"{title} {html}"))
-    if len(cve_ids) > 1:
-        # There is no telling which of them a rating is for.
-        text = ""
-    cvss = _cvss(text)
+    rating, cvss = _rating("\n".join(item.itertext()), len(cve_ids))
 
     # The CVE is shown next to the title in any case.
-    summary = title.removeprefix(declared or "").lstrip(" :-")
+    summary = title.removeprefix(declared or "").removesuffix(f"({declared})").strip(" :-")
     if not summary:
         summary = unescape(re.sub(r"<[^>]+>", "", html)).strip().partition("\n")[0] or title
 
     return {
         # OSV's copies go by the CVE, so this is then the same item as one already published.
         # A guid is the last resort: Drupal's changed when its site moved.
-        "ghsa_id": _advisory_id(title) or declared or item.findtext("guid") or link or title,
+        "ghsa_id": _advisory_id(title) or declared or guid or link or title,
         "cve_id": cve_ids.pop() if len(cve_ids) == 1 else None,
         "html_url": link if link.startswith(("https://", "http://")) else "",
         "summary": summary,
-        "description": item.findtext("markdown") or to_markdown(html, link),
-        "severity": _title_rating(title) or osv.rating_of(cvss) or _labelled_rating(text),
+        "description": item.findtext("markdown") or _shortened(to_markdown(html, link), link),
+        "severity": _title_rating(title) or rating,
         "published_at": _published_at(item),
         "repo": label,
-    } | ({"cvss": cvss} if cvss else {})
+    } | {
+        field: value
+        for field, value in {"cvss": cvss, "vulnerabilities": _affected_versions(html)}.items()
+        if value
+    }
 
 
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
@@ -390,9 +491,16 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
                 items = [item for item in items if _is_in_category(item, category)]
                 if not items:
                     result.record_warning(f"Nothing in {label} has the category {category!r}")
-            if match := str(feed.get("match") or "").lower():
+            if match := feed.get("match"):
+                wanted = [str(text) for text in (match if isinstance(match, list) else [match])]
                 # Finding none is normal: the feed may just have nothing on it lately.
-                items = [i for i in items if match in (i.findtext("title") or "").lower()]
+                items = [item for item in items if _is_about(item, wanted)]
+            if feed.get("follow_links"):
+                try:
+                    add_page_text(items, feed["url"])
+                except Exception as exc:
+                    # The feed itself still has the titles, which matter most.
+                    result.record_warning(f"Could not read a page linked from {label}: {exc}")
             to_advisory = partial(normalise, page=feed.get("link"))
             advisories = result.normalise_all(label, items, to_advisory)
         except Exception as exc:

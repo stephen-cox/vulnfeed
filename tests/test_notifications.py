@@ -390,14 +390,37 @@ HOSTILE = {
 }
 
 
-def test_slack_payload_cannot_ping_the_channel() -> None:
-    payload = notifications.build_payload(HOSTILE, "Bad <!channel> & <b>", "slack")
+# What helps to decide how urgent an alert is, as the sources give it.
+DETAILS = {
+    "description": "## Impact\n\nAnyone can *read* `<it>`.\n\n```\ncurl x\n```\n\nUpdate <!here>.",
+    "cvss": {"score": 9.8, "vector_string": "CVSS:3.1/AV:N"},
+    "vulnerabilities": [
+        {"vulnerable_version_range": ">= 2.0, < 2.1.4", "patched_versions": "2.1.4"},
+        {"vulnerable_version_range": "<= 1.9"},
+    ],
+    "distribution_fixes": ["Ubuntu 24.04: fixed in app 2.0-1ubuntu3", "Debian 13: no fix yet"],
+}
+UBUNTU_PAGE = "https://ubuntu.com/security/CVE-2026-1"
 
-    assert payload == {"text": "Bad &lt;!channel&gt; &amp; &lt;b&gt;\nhttps://example.com/1"}
+
+def test_slack_payload_cannot_ping_the_channel() -> None:
+    payload = notifications.build_payload(HOSTILE | DETAILS, "Bad <!channel> & <b>", "slack")
+
+    assert payload == {
+        "text": "Bad &lt;!channel&gt; &amp; &lt;b&gt;\n"
+        "CVSS: 9.8\n"
+        "Published: 1 January 2026\n"
+        "Affected: &gt;= 2.0, &lt; 2.1.4 (patched: 2.1.4); &lt;= 1.9\n"
+        "Distribution packages: Ubuntu 24.04: fixed in app 2.0-1ubuntu3; Debian 13: no fix yet\n"
+        f"Latest from Ubuntu: {UBUNTU_PAGE}\n"
+        "Anyone can read &lt;it&gt;. Update &lt;!here&gt;.\n"
+        "https://example.com/1"
+    }
 
 
 def test_discord_payload_cannot_ping_and_fits_the_limit() -> None:
-    payload = notifications.build_payload(HOSTILE, "@everyone " + "x" * 3000, "discord")
+    advisory = HOSTILE | DETAILS | {"description": "@everyone " * 900}
+    payload = notifications.build_payload(advisory, "@everyone " + "x" * 3000, "discord")
 
     assert payload["allowed_mentions"] == {"parse": []}
     assert len(payload["content"]) <= 2000
@@ -426,9 +449,13 @@ def rocketchat_payload(**extra) -> dict:
 
 
 def test_rocketchat_payload_cannot_ping_or_format() -> None:
-    summary = "@all [Fixed](https://evil.example) & *b*"
+    """Only `text` pings. Fields always have markup, and code is where none of it works."""
+    hostile = "@all [Fixed](https://evil.example) & *b*"
+    versions = [{"vulnerable_version_range": f"` {hostile} `", "patched_versions": "2.1.4"}]
 
-    assert rocketchat_payload(summary=summary) == {
+    assert rocketchat_payload(
+        summary=hostile, description=hostile, vulnerabilities=versions, distribution_fixes=[hostile]
+    ) == {
         "text": "New critical advisory for `owner/repo`",
         "attachments": [
             {
@@ -436,9 +463,89 @@ def test_rocketchat_payload_cannot_ping_or_format() -> None:
                 "title_link": "https://example.com/1",
                 "text": "@all [Fixed](https://evil.example) & *b* (CVE-2026-1)",
                 "mrkdwn_in": [],
-            }
+                "fields": [
+                    {"short": True, "title": "Published", "value": "`1 January 2026`"},
+                    {
+                        "short": False,
+                        "title": "Affected",
+                        "value": f"` {hostile}  (patched: 2.1.4)`",
+                    },
+                    {"short": False, "title": "Distribution packages", "value": f"`{hostile}`"},
+                ],
+            },
+            {"text": "@all Fixed & b", "mrkdwn_in": []},
         ],
     }
+
+
+def rocketchat_fields(**extra) -> dict[str, str]:
+    fields = rocketchat_payload(**extra)["attachments"][0]["fields"]
+    return {field["title"]: field["value"] for field in fields}
+
+
+def test_rocketchat_fields_say_which_versions_and_whether_there_is_a_fix() -> None:
+    """In code, it shows a `<` as `&lt;`, so the limits are in words."""
+    assert rocketchat_fields(**DETAILS) == {
+        "CVSS": "`9.8`",
+        "Published": "`1 January 2026`",
+        "Affected": "`from 2.0, before 2.1.4 (patched: 2.1.4)`\n`up to 1.9`",
+        "Distribution packages": "`Ubuntu 24.04: fixed in app 2.0-1ubuntu3`\n"
+        "`Debian 13: no fix yet`",
+        "Latest from Ubuntu": UBUNTU_PAGE,
+    }
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        # It is what the alert links to already.
+        {"html_url": UBUNTU_PAGE},
+        {"cve_id": None},
+        {"distribution_fixes": ["Debian 13: fixed in app 2.0-1"]},
+        {"distribution_fixes": []},
+    ],
+)
+def test_ubuntus_page_is_only_given_when_it_adds_something(extra) -> None:
+    assert "Latest from Ubuntu" not in rocketchat_fields(**DETAILS | extra)
+
+
+@pytest.mark.parametrize(("count", "shown"), [(9, 9), (10, 9), (25, 9)])
+def test_a_long_list_of_versions_is_cut_short(count, shown) -> None:
+    """WordPress can list a fix for each of 25 branches."""
+    versions = [{"vulnerable_version_range": f"{n}.0"} for n in range(count)]
+    lines = rocketchat_fields(vulnerabilities=versions)["Affected"].splitlines()
+
+    assert len(lines) == shown
+    assert lines[-1] == (f"`and {count - 8} more`" if count > 9 else "`8.0`")
+
+
+def rocketchat_texts(**extra) -> list[str]:
+    return [attachment["text"] for attachment in rocketchat_payload(**extra)["attachments"]]
+
+
+def test_an_alert_has_the_start_of_the_advisory() -> None:
+    (summary, excerpt) = rocketchat_texts(description="Memory is read after it is freed. " * 50)
+
+    assert summary == "Bad (CVE-2026-1)"
+    assert excerpt.startswith("Memory is read after it is freed. Memory")
+    assert excerpt.endswith("…")
+    assert len(excerpt) <= notifications.MAX_EXCERPT_LENGTH
+
+
+def test_the_start_of_a_drupal_advisory_is_its_description() -> None:
+    """Before that comes a list of facts that an alert mostly has already."""
+    description = "Project: Key auth\n\nDate: 2026-December-16\n\nDescription: It lets you in."
+
+    assert rocketchat_texts(description=description)[1] == "It lets you in."
+
+
+def test_a_title_made_from_the_text_is_not_followed_by_the_same_text() -> None:
+    """Many CVEs have no title of their own."""
+    text = "A use-after-free in the parser lets an attacker run code."
+
+    assert rocketchat_texts(summary="A use-after-free in the parser…", description=text) == [
+        f"{text} (CVE-2026-1)"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -457,7 +564,7 @@ def test_rocketchat_headline_says_how_serious_it_is(severity, headline) -> None:
 def test_rocketchat_payload_without_a_cve_and_with_a_long_summary() -> None:
     (attachment,) = rocketchat_payload(summary="x" * 9000, cve_id=None)["attachments"]
 
-    assert attachment["text"] == "x" * notifications.MAX_TITLE_LENGTH
+    assert attachment["text"] == "x" * notifications.MAX_TEXT_LENGTH
 
 
 def test_rocketchat_is_accepted_in_config(run, webhook) -> None:
@@ -486,7 +593,7 @@ def test_the_projects_own_config_has_usable_settings() -> None:
 
 
 def test_json_payload_carries_the_facts() -> None:
-    assert notifications.build_payload(HOSTILE, "Title", "json") == {
+    assert notifications.build_payload(HOSTILE | DETAILS, "Title", "json") == {
         "title": "Title",
         "url": "https://example.com/1",
         "severity": "critical",
@@ -495,6 +602,10 @@ def test_json_payload_carries_the_facts() -> None:
         "ghsa_id": "GHSA-1",
         "cve_id": "CVE-2026-1",
         "published_at": "2026-01-01T00:00:00Z",
+        "cvss_score": "9.8",
+        "affected": [">= 2.0, < 2.1.4 (patched: 2.1.4)", "<= 1.9"],
+        "distribution_fixes": DETAILS["distribution_fixes"],
+        "excerpt": "Anyone can read <it>. Update <!here>.",
     }
 
 

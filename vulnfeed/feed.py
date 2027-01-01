@@ -17,7 +17,13 @@ from markdown_it import MarkdownIt
 from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 
-from vulnfeed.advisory import UNKNOWN_DATE, affected_packages, cvss_summary, published_at
+from vulnfeed.advisory import (
+    UNKNOWN_DATE,
+    affected_packages,
+    cvss_summary,
+    published_at,
+    ubuntu_page,
+)
 
 log = logging.getLogger("vulnfeed")
 
@@ -75,6 +81,27 @@ def _markdown_renderer() -> MarkdownIt:
 MARKDOWN = _markdown_renderer()
 
 
+# Between the metadata block and the advisory's own text.
+DIVIDER = "<hr />\n"
+
+PUBLISHED_FIXES = re.compile(r"<p>Distribution packages\b.*?</ul>\n", re.DOTALL)
+PUBLISHED_CWES = re.compile(r"CWE-\d+(, CWE-\d+)*")
+PUBLISHED_VERSIONS = re.compile(r"<p>Affected:</p>\n<ul>\n(.*?)</ul>\n", re.DOTALL)
+
+
+def _listed(heading: str, lines: list[str]) -> str:
+    """Lines as a list under a heading, which is HTML already."""
+    items = "\n".join(f"<li>{escape(line)}</li>" for line in lines)
+    return f"<p>{heading}:</p>\n<ul>\n{items}\n</ul>\n" if lines else ""
+
+
+def _listed_fixes(advisory: dict) -> str:
+    heading = "Distribution packages"
+    if page := ubuntu_page(advisory):
+        heading += f' (<a href="{escape(page)}">latest from Ubuntu</a>)'
+    return _listed(heading, advisory.get("distribution_fixes") or [])
+
+
 def describe_advisory(advisory: dict) -> str:
     """Advisory body as HTML, prefixed with a metadata block.
 
@@ -82,9 +109,14 @@ def describe_advisory(advisory: dict) -> str:
     returns collapsed its formatting and hid anything that looked like a tag.
     Every field here is optional and absent ones are omitted.
     """
+    fixes = _listed_fixes(advisory)
     if "published_description" in advisory:
-        # Read back from a published feed, so it already has its metadata block.
-        return advisory["published_description"]
+        # Read back from a published feed, so it already has its metadata block. Whether
+        # there is a fix is what changes afterwards, and a distribution may have said so.
+        block, divider, body = advisory["published_description"].partition(DIVIDER)
+        if not fixes or not divider:
+            return advisory["published_description"]
+        return PUBLISHED_FIXES.sub("", block) + fixes + divider + body
 
     facts = []
     if advisory.get("cve_id"):
@@ -102,13 +134,9 @@ def describe_advisory(advisory: dict) -> str:
     if facts:
         blocks.append(f"<p>{escape(' · '.join(facts))}</p>\n")
 
-    affected = affected_packages(advisory)
-    if affected:
-        items = "\n".join(f"<li>{escape(line)}</li>" for line in affected)
-        blocks.append(f"<p>Affected:</p>\n<ul>\n{items}\n</ul>\n")
-
-    if blocks:
-        blocks.append("<hr />\n")
+    blocks += [_listed("Affected", affected_packages(advisory)), fixes]
+    if any(blocks):
+        blocks.append(DIVIDER)
 
     body = advisory.get("description") or advisory.get("summary") or ""
     return "".join(blocks) + MARKDOWN.render(body)
@@ -163,13 +191,22 @@ PUBLISHED_CVSS = re.compile(
 )
 
 
-def _published_cvss(description: str) -> dict | None:
-    """Recover the CVSS score from the metadata line describe_advisory() writes.
+def _published_facts(description: str) -> list[str]:
+    """What is in the metadata line that describe_advisory() writes.
 
     Feeds published before descriptions were HTML have the same line without tags.
     """
     line = description.partition("\n")[0].removeprefix("<p>").removesuffix("</p>")
-    for fact in unescape(line).split(" · "):
+    return unescape(line).split(" · ")
+
+
+def _published_cwes(facts: list[str]) -> list[dict]:
+    listed = [fact.split(", ") for fact in facts if PUBLISHED_CWES.fullmatch(fact)]
+    return [{"cwe_id": cwe_id} for cwe_ids in listed for cwe_id in cwe_ids]
+
+
+def _published_cvss(facts: list[str]) -> dict | None:
+    for fact in facts:
         match = PUBLISHED_CVSS.fullmatch(fact)
         if match:
             return {
@@ -177,6 +214,15 @@ def _published_cvss(description: str) -> dict | None:
                 "vector_string": match["vector"] or match["vector_only"],
             }
     return None
+
+
+def _published_versions(description: str) -> list[dict]:
+    """Recover the affected versions from the list describe_advisory() writes."""
+    block, divider, _ = description.partition(DIVIDER)
+    found = PUBLISHED_VERSIONS.search(block) if divider else None
+    lines = re.findall(r"<li>(.*?)</li>", found[1]) if found else []
+    # Each line is complete, with the name of the package if there was one.
+    return [{"vulnerable_version_range": unescape(line)} for line in lines]
 
 
 def _read_channel(feed_path: str) -> ElementTree.Element | None:
@@ -236,6 +282,7 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
             cve_id = trailing[:-1]
 
         description = item.findtext("description") or ""
+        facts = _published_facts(description)
         advisories.append(
             {
                 "ghsa_id": item.findtext("guid") or "",
@@ -245,7 +292,9 @@ def read_published_advisories(feed_path: str) -> list[dict] | None:
                 "published_at": item.findtext("pubDate"),
                 "repo": repo,
                 "cve_id": cve_id,
-                "cvss": _published_cvss(description),
+                "cvss": _published_cvss(facts),
+                "cwes": _published_cwes(facts),
+                "vulnerabilities": _published_versions(description),
                 "published_description": description,
             }
         )

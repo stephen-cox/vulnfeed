@@ -10,6 +10,7 @@ import pytest
 import requests
 import yaml
 
+from vulnfeed.advisory import affected_packages
 from vulnfeed.aggregate import deduplicate_advisories
 from vulnfeed.feed import read_published_advisories
 from vulnfeed.notifications import Settings, advisories_to_announce
@@ -502,6 +503,152 @@ def test_a_withdrawn_record_is_marked() -> None:
     assert osv.normalise(record, "osv:owner/repo")["withdrawn_at"] == "2026-01-01T00:00:00Z"
 
 
+def git_range(repo: str = "https://github.com/Owner/Repo", **sources: list[dict]) -> dict:
+    """A range as OSV gives it for a repository: commits, and the versions they came from."""
+    return {
+        "type": "GIT",
+        "repo": repo,
+        "events": [{"introduced": "0"}, {"fixed": "0123abc"}],
+        "database_specific": {
+            "extracted_events": [
+                {"source": source, "range": events} for source, events in sources.items()
+            ]
+        },
+    }
+
+
+def versions_from(api, *ranges: dict) -> list[str]:
+    api.repos["https://github.com/owner/repo"] = [vulnerability(affected=[{"ranges": [*ranges]}])]
+    (advisory,) = fetch("owner/repo").advisories
+    return affected_packages(advisory)
+
+
+def test_the_versions_of_a_repository_are_what_the_cves_author_wrote(api) -> None:
+    """Others have been worked out from the description, and can be wrong."""
+    own = [{"introduced": "0"}, {"fixed": "2.1"}, {"introduced": "3.0"}, {"fixed": "3.4"}]
+    guess = [{"introduced": "0"}, {"last_affected": "9.9"}]
+
+    assert versions_from(api, git_range(DESCRIPTION=guess, AFFECTED_FIELD=own)) == [
+        ">= 3.0, < 3.4 (patched: 3.4)",
+        "< 2.1 (patched: 2.1)",
+    ]
+    assert versions_from(api, git_range(DESCRIPTION=guess)) == ["<= 9.9"]
+    assert versions_from(api, git_range()) == []
+
+
+def test_the_versions_of_other_repositories_are_left_out(api) -> None:
+    """NGINX's are in a record with those of everything that is built on it."""
+    other = git_range("https://github.com/owner/other", CPE_RANGE=[{"introduced": "7"}])
+    own = git_range("https://github.com/Owner/Repo.git", CPE_RANGE=[{"introduced": "1.5"}])
+
+    assert versions_from(api, other, own) == [">= 1.5"]
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        ([{"introduced": "0"}], "all versions"),
+        ([{"introduced": "1.2"}], ">= 1.2"),
+        ([{"introduced": "1.2"}, {"last_affected": "1.2"}], "= 1.2"),
+        ([{"introduced": "1.2"}, {"last_affected": "1.4"}], ">= 1.2, <= 1.4"),
+        ([{"introduced": "0"}, {"fixed": "2.0"}], "< 2.0 (patched: 2.0)"),
+    ],
+)
+def test_events_are_read_as_a_range(api, events, expected) -> None:
+    record = {"package": {"name": "app"}, "ranges": [{"type": "SEMVER", "events": events}]}
+    other = {"package": {"name": "app-extras"}, "ranges": [{"events": [{"introduced": "0"}]}]}
+    api.repos["app"] = [vulnerability(affected=[other, record])]
+
+    (advisory,) = fetch_packages("app").advisories
+    assert affected_packages(advisory) == [expected]
+
+
+def test_the_versions_of_a_wildcard_name_their_package(api) -> None:
+    fixed = [{"events": [{"introduced": "0"}, {"fixed": "2.0.0"}]}]
+    record = module_record("drupal/key_auth", 1)
+    record["affected"] = [{"package": {"name": "drupal/key_auth"}, "ranges": fixed}]
+    api.exports["Packagist"] = [record]
+
+    (advisory,) = fetch_packages("drupal/*").advisories
+    assert affected_packages(advisory) == ["drupal/key_auth < 2.0.0 (patched: 2.0.0)"]
+
+
+def in_release(release: str, name: str, fixed: str | None = None) -> dict:
+    events = [{"introduced": "0"}, *([{"fixed": fixed}] if fixed else [])]
+    return {
+        "package": {"ecosystem": release, "name": name},
+        "ranges": [{"type": "ECOSYSTEM", "events": events}],
+    }
+
+
+def test_each_release_of_ubuntu_says_whether_it_has_a_fix() -> None:
+    """Its version numbers are of its own packages, so they are kept apart from the others."""
+    record = vulnerability(
+        affected=[
+            in_release("Ubuntu:22.04:LTS", "postgresql-14", "14.20-0ubuntu0.22.04.1"),
+            in_release("Ubuntu:24.04:LTS", "postgresql-16", "16.11-0ubuntu0.24.04.1"),
+            in_release("Ubuntu:26.04:LTS", "postgresql-18"),
+            in_release("Ubuntu:Pro:18.04:LTS", "postgresql-10", "10.23-0ubuntu0.18.04.2+esm3"),
+            in_release("Ubuntu:Pro:16.04:LTS", "postgresql-9.5"),
+            # Neither another package nor a special edition.
+            in_release("Ubuntu:24.04:LTS", "postgresql-common", "257build1"),
+            in_release("Ubuntu:Pro:FIPS:22.04:LTS", "postgresql-14", "14+fips1"),
+        ]
+    )
+    query = {"ecosystem": "Ubuntu", "name": "postgresql-16"}
+    advisory = osv.normalise(record, "osv:Ubuntu:postgresql-16", query=query)
+
+    assert advisory["distribution_fixes"] == [
+        "Ubuntu 24.04: fixed in postgresql-16 16.11-0ubuntu0.24.04.1",
+        "Ubuntu 22.04: fixed in postgresql-14 14.20-0ubuntu0.22.04.1",
+        "Ubuntu 18.04: fixed in postgresql-10 10.23-0ubuntu0.18.04.2+esm3 (Ubuntu Pro)",
+        "Ubuntu 26.04, 16.04: no fix yet for postgresql",
+    ]
+    assert advisory["vulnerabilities"] == []
+
+
+def test_a_release_with_two_versions_of_a_package_lists_each_fix() -> None:
+    record = vulnerability(
+        affected=[
+            in_release("Ubuntu:24.04:LTS", "php8.3", "8.3.6-0ubuntu0.24.04.9"),
+            in_release("Ubuntu:24.04:LTS", "php8.4", "8.4.5-1ubuntu1"),
+            in_release("Debian:13", "php8.4"),
+            in_release("Debian:13", "php-imagick", "3.7-1"),
+        ]
+    )
+
+    assert osv.distribution_fixes(record, "php8.3") == [
+        "Ubuntu 24.04: fixed in php8.4 8.4.5-1ubuntu1",
+        "Ubuntu 24.04: fixed in php8.3 8.3.6-0ubuntu0.24.04.9",
+        "Debian 13: no fix yet for php8.4",
+    ]
+
+
+def test_a_number_that_belongs_to_the_name_of_a_package_stays() -> None:
+    record = vulnerability(
+        affected=[
+            in_release("Ubuntu:20.04:LTS", "apache2"),
+            in_release("Ubuntu:Pro:16.04:LTS", "apache2"),
+        ]
+    )
+
+    assert osv.distribution_fixes(record, "apache2") == [
+        "Ubuntu 20.04, 16.04: no fix yet for apache2"
+    ]
+
+
+def test_records_about_another_package_as_well_can_be_left_out(api) -> None:
+    """Most of what Ubuntu lists for MariaDB was written about MySQL."""
+    own, shared = vulnerability("CVE-2026-1"), vulnerability("CVE-2026-2")
+    own["affected"] = [in_release("Ubuntu:24.04:LTS", "mariadb")]
+    shared["affected"] = [*own["affected"], in_release("Ubuntu:24.04:LTS", "mysql-8.0")]
+    api.repos["mariadb"] = [own, shared]
+    package = {"ecosystem": "Ubuntu", "name": "mariadb", "without": "mysql-8.0"}
+
+    found = osv.fetch_advisories({"packages": [package]}).advisories
+    assert [advisory["cve_id"] for advisory in found] == ["CVE-2026-1"]
+
+
 def from_osv(*args, **kwargs) -> dict:
     return osv.normalise(vulnerability(*args, **kwargs), "osv:Owner/Repo")
 
@@ -740,3 +887,59 @@ def test_osv_can_be_the_only_source(tmp_path, api) -> None:
 
     assert main(str(config), str(tmp_path / "feed.xml")) == 0
     assert list(published(tmp_path)) == ["GHSA-aaaa-aaaa-aaaa"]
+
+
+def test_what_each_copy_knows_about_fixes_is_added_up() -> None:
+    ours = repo_advisory(
+        "GHSA-1", cve_id="CVE-2026-1", repo="owner/repo", vulnerabilities=[{"package": {}}]
+    )
+    debian = from_osv("CVE-2026-1") | {"distribution_fixes": ["Debian 13: no fix yet"]}
+    ubuntu = from_osv("CVE-2026-1") | {
+        "distribution_fixes": ["Ubuntu 24.04: fixed in app 2"],
+        "vulnerabilities": [{"vulnerable_version_range": "< 2"}],
+    }
+    (merged,) = deduplicate_advisories([debian, ours, ubuntu])
+
+    assert merged["ghsa_id"] == "GHSA-1"
+    # From the first that has any, as the same versions in two forms would only confuse.
+    assert affected_packages(merged) == ["< 2"]
+    assert set(merged["distribution_fixes"]) == {
+        "Debian 13: no fix yet",
+        "Ubuntu 24.04: fixed in app 2",
+    }
+
+
+def test_a_copy_that_was_just_fetched_is_preferred_to_the_published_one() -> None:
+    """What is read back from the feed is only there in case there is nothing else."""
+    fresh = from_osv("CVE-2026-1", summary="Corrected")
+    published = fresh | {"summary": "With a mistake", "published_description": "<p>Long</p>"}
+
+    (merged,) = deduplicate_advisories([published | {"published_at": days_ago(9)}, fresh])
+    assert merged["summary"] == "Corrected"
+
+
+def test_a_fix_is_added_to_an_advisory_that_is_only_in_the_feed(tmp_path, api) -> None:
+    """A distribution can take weeks, when the advisory may have left its own source."""
+    config, feed = tmp_path / "config.yaml", str(tmp_path / "feed.xml")
+    config.write_text(
+        "feeds:\n  - source: github\n    repos: [owner/repo, owner/other]\n"
+        "  - source: osv\n    packages: [{ecosystem: Ubuntu, name: app}]\n"
+    )
+    record = vulnerability("CVE-2026-1")
+    api.repos["app"] = [record]
+    own = repo_advisory("GHSA-1", cve_id="CVE-2026-1", cvss={"score": 5.0})
+
+    def run_with(found: list[dict] | Exception, fixed: str | None) -> str:
+        record["affected"] = [in_release("Ubuntu:24.04:LTS", "app", fixed)]
+        by_repo = [found if isinstance(found, Exception) else [dict(a) for a in found], []]
+        with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=by_repo):
+            assert main(str(config), feed) == 0
+        (item,) = read_published_advisories(feed) or []
+        assert (item["ghsa_id"], item["repo"]) == ("GHSA-1", "owner/repo")
+        return item["published_description"]
+
+    first = run_with([own], fixed=None)
+    later = run_with(requests.ConnectionError("down"), fixed="2.0-1ubuntu3")
+
+    assert "<li>Ubuntu 24.04: no fix yet for app</li>" in first
+    assert later == first.replace("no fix yet for app", "fixed in app 2.0-1ubuntu3")

@@ -7,6 +7,8 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
+from vulnfeed.advisory import affected_packages, cvss_score, ubuntu_page
+from vulnfeed.aggregate import aggregate_advisories
 from vulnfeed.feed import read_published_advisories
 from vulnfeed.page import generate_index
 from vulnfeed.run import main
@@ -50,14 +52,27 @@ class Catalogue:
         self.entries: list[dict] = []
         self.error: Exception | None = None
         self.calls: list[tuple] = []
+        # Ubuntu's records in OSV, by CVE.
+        self.ubuntu: dict[str, dict | Exception] = {}
 
     def get(self, *args, **kwargs):
         self.calls.append((args, kwargs))
+        if "/vulns/UBUNTU-" in args[0]:
+            return self._record(args[0].rpartition("UBUNTU-")[2])
         if self.error:
             raise self.error
         return Mock(
             status_code=200, headers={}, json=lambda: {"vulnerabilities": list(self.entries)}
         )
+
+    def _record(self, cve: str) -> Mock:
+        found = self.ubuntu.get(cve)
+        if isinstance(found, Exception):
+            raise found
+        response = Mock(status_code=200 if found else 404, headers={}, json=lambda: found)
+        if not found:
+            response.raise_for_status.side_effect = requests.HTTPError(response=response)
+        return response
 
 
 @pytest.fixture
@@ -246,3 +261,104 @@ def test_the_page_has_a_legible_exploited_badge() -> None:
     colours = re.findall(r"--exploited-bg: (#[0-9a-f]{6});", html)
     assert len(colours) == 2  # light and dark
     assert all(contrast(colour, "#ffffff") >= 4.5 for colour in colours)
+
+
+@pytest.mark.parametrize("projects", [1, 2])
+def test_an_exploited_item_has_the_versions_in_the_advisory(projects) -> None:
+    """That is when readers most need to know whether they are affected."""
+    exploited = kev.normalise(entry(), "kev:wordpress core")
+    advisories = [
+        advisory(
+            f"GHSA-{n}",
+            repo=f"owner{n}/repo",
+            cve_id="CVE-2026-1",
+            cvss={"score": 8.1},
+            vulnerabilities=[{"vulnerable_version_range": "< 7.1.2"}],
+        )
+        for n in range(projects)
+    ]
+    # Even one that is too old to be in the feed itself.
+    found = aggregate_advisories([exploited, *advisories], max_items=1, now=None)[0]
+
+    assert (found["ghsa_id"], found["severity"]) == ("KEV-CVE-2026-1", "exploited")
+    # With advisories of two projects, there is no telling which one this is about.
+    assert affected_packages(found) == (["< 7.1.2"] if projects == 1 else [])
+    assert cvss_score(found) == ("8.1" if projects == 1 else None)
+
+
+KERNEL = {"name": "linux kernel", "ubuntu": "linux"}
+
+
+def kernel_entry(number: int, days_ago: int = 1) -> dict:
+    return entry(f"CVE-2026-{number}", "Linux", "Kernel", dateAdded=day(days_ago))
+
+
+def ubuntus_record(version: str) -> dict:
+    def package(name: str, fixed: str) -> dict:
+        return {
+            "package": {"ecosystem": "Ubuntu:24.04:LTS", "name": name},
+            "ranges": [{"events": [{"introduced": "0"}, {"fixed": fixed}]}],
+        }
+
+    return {
+        "id": "UBUNTU-CVE-2026-1",
+        "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"}],
+        # There are kernels for every cloud, with numbers of their own.
+        "affected": [package("linux-aws", "6.8.0-1060.63"), package("linux", version)],
+    }
+
+
+def test_ubuntus_fixes_are_added_to_what_only_cisa_reports(cisa) -> None:
+    """Every kernel flaw on the list is announced, and the first question is what to install."""
+    cisa.entries = [kernel_entry(1)]
+    cisa.ubuntu["CVE-2026-1"] = ubuntus_record("6.8.0-146.146")
+    (found,) = fetch(KERNEL).advisories
+
+    assert found["repo"] == "kev:linux kernel"
+    assert found["severity"] == "exploited"
+    assert found["distribution_fixes"] == ["Ubuntu 24.04: fixed in linux 6.8.0-146.146"]
+    assert cvss_score(found) == "7.8"
+    assert ubuntu_page(found) == "https://ubuntu.com/security/CVE-2026-1"
+
+
+def test_what_ubuntu_does_not_ship_is_still_reported(cisa) -> None:
+    cisa.entries = [kernel_entry(1)]
+    result = fetch(KERNEL)
+
+    assert [found["cve_id"] for found in result.advisories] == ["CVE-2026-1"]
+    assert result.warnings == []
+
+
+def test_ubuntus_records_failing_does_not_cost_the_entries(cisa) -> None:
+    cisa.entries = [kernel_entry(1, days_ago=3), kernel_entry(2, days_ago=2)]
+    cisa.ubuntu = dict.fromkeys(("CVE-2026-1", "CVE-2026-2"), requests.ConnectionError("down"))
+    result = fetch(KERNEL)
+
+    assert len(result.advisories) == 2
+    assert result.succeeded == ["kev:linux kernel"]
+    assert result.warnings == ["Could not read Ubuntu's records for kev:linux kernel: down"]
+    # Giving up takes a while, so it is done once.
+    assert {args[0][-10:] for args, _ in cisa.calls if "UBUNTU" in args[0]} == {"CVE-2026-2"}
+
+
+def test_only_the_latest_entries_are_looked_up(cisa) -> None:
+    """There are dozens, and a record of the kernel is half a megabyte."""
+    cisa.entries = [kernel_entry(100 + n, days_ago=40 - n) for n in range(kev.LOOKED_UP + 5)]
+    fetch(KERNEL, "wordpress core")
+
+    looked_up = {args[0].rpartition("-")[2] for args, _ in cisa.calls if "UBUNTU" in args[0]}
+    assert looked_up == {str(105 + n) for n in range(kev.LOOKED_UP)}
+
+
+@pytest.mark.parametrize("product", [{"ubuntu": "linux"}, {"name": ""}, {}])
+def test_a_mapping_without_a_name_is_refused(cisa, product) -> None:
+    result = fetch(product, "wordpress core")
+
+    assert len(result.failed) == 1
+    assert result.succeeded == ["kev:wordpress core"]
+
+
+def test_the_page_lists_a_product_by_its_name() -> None:
+    html = generate_index({"feeds": [{"source": "kev", "products": [KERNEL]}]}, [])
+
+    assert "<li>linux kernel</li>" in html

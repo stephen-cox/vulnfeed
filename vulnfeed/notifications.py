@@ -6,12 +6,21 @@ it can post to the channel behind it.
 """
 
 import logging
+import re
+import textwrap
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from html import escape
+from html import escape, unescape
 
-from vulnfeed.advisory import is_exploited, may_be_same_project, published_at
-from vulnfeed.feed import advisory_title
+from vulnfeed.advisory import (
+    affected_packages,
+    cvss_score,
+    is_exploited,
+    may_be_same_project,
+    published_at,
+    ubuntu_page,
+)
+from vulnfeed.feed import MARKDOWN, advisory_title
 from vulnfeed.sources.http import DeliveryError, post_json
 from vulnfeed.sources.osv import is_wildcard
 
@@ -29,7 +38,15 @@ FORMATS = ("json", "slack", "discord", "rocketchat")
 NOTIFY_WITHIN = timedelta(days=30)
 
 # Discord rejects longer messages. The rest of the 2000 is left for the URL.
-MAX_TITLE_LENGTH = 1500
+MAX_TEXT_LENGTH = 1500
+
+MAX_EXCERPT_LENGTH = 400
+
+# WordPress can list a fix for each of 25 branches. The advisory has the rest.
+MAX_VERSION_LINES = 8
+
+# Rocket.Chat shows the signs as `&gt;=` in code.
+IN_WORDS = {">=": "from ", "<=": "up to ", ">": "after ", "<": "before ", "=": ""}
 
 
 def is_rated(advisory: dict) -> bool:
@@ -84,16 +101,60 @@ def _rating_change(advisory: dict) -> str:
     return f"Raised from {previous} to {severity}: "
 
 
+def _excerpt(advisory: dict) -> str:
+    """The start of an advisory's text, without headings, code or markup."""
+    html = MARKDOWN.render(advisory.get("description") or "")
+    html = re.sub(r"<(h\d|pre)\b.*?</\1>", " ", html, flags=re.DOTALL)
+    html = re.sub(r"</?(?:a|code|em|strong|s)\b[^>]*>", "", html)
+    text = " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
+    if text.startswith("Project: "):
+        # Drupal's begin with a list of facts, most of which an alert has already.
+        text = text.partition(" Description: ")[2] or text
+    return textwrap.shorten(text, MAX_EXCERPT_LENGTH, placeholder="…")
+
+
+def _as_code(line: str) -> str:
+    """A line that Rocket.Chat shows as it is, whatever markup there is in it."""
+    line = re.sub(r"(>=|<=|>|<|=)\s*", lambda sign: IN_WORDS[sign[1]], line)
+    return f"`{line.replace('`', '')}`"
+
+
+def _some(lines: list[str]) -> list[str]:
+    left_out = len(lines) - MAX_VERSION_LINES
+    return lines if left_out <= 1 else [*lines[:MAX_VERSION_LINES], f"and {left_out} more"]
+
+
+def _facts(advisory: dict) -> dict[str, list[str]]:
+    """What helps to decide how urgent this is, under a heading each."""
+    date = published_at(advisory) if advisory.get("published_at") else None
+    facts = {
+        "CVSS": [cvss_score(advisory) or ""],
+        # An advisory can be news to its source weeks after it came out.
+        "Published": [f"{date:%-d %B %Y}" if date else ""],
+        "Affected": _some(affected_packages(advisory)),
+        "Distribution packages": _some(advisory.get("distribution_fixes") or []),
+    }
+    return {heading: lines for heading, lines in facts.items() if any(lines)}
+
+
+def _text(advisory: dict, title: str) -> str:
+    """An alert as plain text, for formats that have no layout of their own."""
+    facts = [f"{heading}: {'; '.join(lines)}" for heading, lines in _facts(advisory).items()]
+    if page := ubuntu_page(advisory):
+        facts.append(f"Latest from Ubuntu: {page}")
+    lines = [f"{_rating_change(advisory)}{title}", *facts, _excerpt(advisory)]
+    return "\n".join(filter(None, lines))[:MAX_TEXT_LENGTH]
+
+
 def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
-    """The JSON body for one advisory. Titles are untrusted, so none may ping a channel."""
+    """The JSON body for one advisory. Its text is untrusted, so none may ping a channel."""
     url = advisory["html_url"]
-    line = f"{_rating_change(advisory)}{title}"[:MAX_TITLE_LENGTH]
     if payload_format == "slack":
         # Slack reads <!channel> as a mention, and asks for exactly these escapes.
-        return {"text": f"{escape(line, quote=False)}\n{url}"}
+        return {"text": f"{escape(_text(advisory, title), quote=False)}\n{url}"}
     if payload_format == "discord":
         return {
-            "content": f"{line}\n{url}",
+            "content": f"{_text(advisory, title)}\n{url}",
             "allowed_mentions": {"parse": []},
         }
     if payload_format == "rocketchat":
@@ -107,6 +168,10 @@ def build_payload(advisory: dict, title: str, payload_format: str) -> dict:
         "ghsa_id": advisory["ghsa_id"],
         "cve_id": advisory.get("cve_id"),
         "published_at": advisory.get("published_at"),
+        "cvss_score": cvss_score(advisory),
+        "affected": affected_packages(advisory),
+        "distribution_fixes": advisory.get("distribution_fixes") or [],
+        "excerpt": _excerpt(advisory),
     }
 
 
@@ -114,8 +179,9 @@ def _rocketchat_payload(advisory: dict) -> dict:
     """A headline, with the advisory's own words in an attachment.
 
     In `text`, @all pings everyone, or gets the message refused if the bot may not use
-    it. Attachments never ping, and an empty `mrkdwn_in` turns off markup in them. The
-    headline is still needed, because it is all that a desktop notification shows.
+    it. Attachments never ping, and an empty `mrkdwn_in` turns off markup in them, along
+    with line breaks. Their `fields` always have both, so what goes there is shown as code.
+    The headline is still needed, because it is all that a desktop notification shows.
     """
     severity = (advisory.get("severity") or "unknown").lower()
     headline = {
@@ -125,21 +191,36 @@ def _rocketchat_payload(advisory: dict) -> dict:
     }.get(severity, f"New {severity} advisory for")
     if change := _rating_change(advisory):
         headline = f"{change}advisory for"
-    summary = advisory["summary"][:MAX_TITLE_LENGTH]
+    summary, excerpt = advisory["summary"][:MAX_TEXT_LENGTH], _excerpt(advisory)
+    if excerpt.startswith(summary.rstrip(".…")):
+        # Many CVEs have no title, and the start of their text takes its place.
+        summary, excerpt = excerpt, ""
     if advisory.get("cve_id"):
         summary = f"{summary} ({advisory['cve_id']})"
-    return {
-        "text": f"{headline} `{advisory['repo']}`",
-        "attachments": [
-            {
-                # Long titles are cut short on screen, so the summary cannot go here.
-                "title": advisory["ghsa_id"],
-                "title_link": advisory["html_url"],
-                "text": summary,
-                "mrkdwn_in": [],
-            }
-        ],
+
+    attachment = {
+        # Long titles are cut short on screen, so the summary cannot go here.
+        "title": advisory["ghsa_id"],
+        "title_link": advisory["html_url"],
+        "text": summary,
+        "mrkdwn_in": [],
     }
+    fields = [
+        {
+            "short": heading in ("CVSS", "Published"),
+            "title": heading,
+            "value": "\n".join(map(_as_code, lines)),
+        }
+        for heading, lines in _facts(advisory).items()
+    ]
+    if page := ubuntu_page(advisory):
+        fields.append({"short": False, "title": "Latest from Ubuntu", "value": page})
+    if fields:
+        attachment["fields"] = fields
+    attachments = [attachment]
+    if excerpt:
+        attachments.append({"text": excerpt, "mrkdwn_in": []})
+    return {"text": f"{headline} `{advisory['repo']}`", "attachments": attachments}
 
 
 def send(advisory: dict, title: str, settings: Settings, webhook_url: str) -> str | None:

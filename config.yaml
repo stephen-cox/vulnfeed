@@ -6,7 +6,7 @@ feed:
   # Most recent advisories to publish. Subscribers re-download the whole
   # feed on every poll, so this bounds it. Sized for GitLab, PostgreSQL, OpenSSH and
   # Drupal's modules, which can each publish dozens in a day; the newest 800 go back
-  # two months.
+  # seven weeks.
   max_items: 800
   # On top of max_items, include at least this many from each repository or
   # package, so busy projects do not crowd out quiet ones.
@@ -27,15 +27,22 @@ feeds:
       - composer/composer
       - containerd/containerd
       - docker/cli
+      - docker/compose
       - espocrm/espocrm
       - grafana/grafana
       - icinga/icinga2
+      - icinga/icingadb-web
+      - icinga/icingaweb2
       - indico/indico
       - kimai/kimai
       - MariaDB/server
       - mautic/mautic
+      # Docker Engine, and the builder that is part of it.
+      - moby/buildkit
       - moby/moby
       - open-webui/open-webui
+      # What both Docker and containerd start containers with.
+      - opencontainers/runc
       - php/php-src
       - redis/redis
       - RocketChat/Rocket.Chat
@@ -76,11 +83,17 @@ feeds:
         name: github.com/containerd/containerd/v2
       - ecosystem: go
         name: github.com/docker/cli
+      - ecosystem: go
+        name: github.com/docker/compose/v2
       # Docker Engine, before version 29 and since.
       - ecosystem: go
         name: github.com/docker/docker
       - ecosystem: go
         name: github.com/moby/moby/v2
+      - ecosystem: go
+        name: github.com/moby/buildkit
+      - ecosystem: go
+        name: github.com/opencontainers/runc
       - ecosystem: go
         name: github.com/grafana/grafana
       - ecosystem: go
@@ -109,6 +122,60 @@ feeds:
   # Drupal is here as a backstop for its RSS feeds below, which have the severity
   # and are used wherever both have an advisory. The one for modules only holds
   # the latest 50, and 45 came out on 2026-12-02 alone.
+  # Every CVE within an hour or two of being published, with the versions it affects. OSV
+  # can take weeks. An entry is a product's full name in the CVE list, with its maker's in
+  # front if needed to tell it apart, or a maker's with /* for all of its products.
+  # Drupal is not here because its own feeds are faster.
+  - source: cve
+    products:
+      - Apache HTTP Server
+      - Apache Solr
+      - argo-cd
+      - CiviCRM
+      - Cisco Secure Endpoint   # Most of ClamAV's are under this name.
+      - ClamAV
+      - composer
+      - containerd
+      - Docker Buildx
+      - Docker CLI
+      - Docker Compose
+      - Docker Engine
+      - Elasticsearch
+      - EspoCRM
+      - GitLab
+      - Grafana OSS
+      - icinga2
+      - icingadb-web
+      - icingaweb2
+      - indico
+      - Jenkins
+      - kimai
+      - Kubernetes/*
+      - MariaDB Server
+      - Matomo
+      - mautic/core
+      - moby/*
+      - MongoDB Server
+      - Moodle
+      - MySQL Server
+      - NGINX Open Source
+      - nodejs node
+      - Open WebUI
+      - OpenSSH
+      - PHP
+      - Postfix
+      - PostgreSQL
+      - redis
+      - Rocket.Chat
+      - runc
+      - taiga-back
+      - taiga-front
+      - Traefik
+      - Varnish Cache
+      - Vinyl Cache
+      - WordPress
+      - wordpress-develop
+      - Zammad
   - source: osv
     repos:
       - apache/httpd
@@ -124,6 +191,8 @@ feeds:
       - https://gitlab.com/gitlab-org/gitlab
       - grafana/grafana
       - icinga/icinga2
+      - icinga/icingadb-web
+      - icinga/icingaweb2
       - indico/indico
       - jenkinsci/jenkins
       - kimai/kimai
@@ -131,6 +200,7 @@ feeds:
       - MariaDB/server
       - matomo-org/matomo
       - mautic/mautic
+      - moby/buildkit
       - moby/moby
       - mongodb/mongo
       - moodle/moodle
@@ -138,6 +208,7 @@ feeds:
       - nginx/nginx
       - nodejs/node
       - open-webui/open-webui
+      - opencontainers/runc
       - openssh/openssh-portable
       - php/php-src
       - redis/redis
@@ -154,30 +225,22 @@ feeds:
         name: drupal/core
       - ecosystem: Packagist
         name: drupal/*
-      # OSV links a CVE to a repository late, or never: none for PostgreSQL since 2022.
-      # Ubuntu and Debian copy CVEs for what they package, which fills the gaps.
-      # Bitnami does too, but one to four weeks late. It is only here for the few CVEs that
-      # no other source has, such as the projects' own feeds under `source: rss`.
-      - ecosystem: Bitnami
-        name: elasticsearch
-      - ecosystem: Bitnami
-        name: grafana
-      - ecosystem: Bitnami
-        name: mongodb
-      - ecosystem: Bitnami
-        name: node
-      - ecosystem: Bitnami
-        name: redis
-      # Ubuntu's come within days, and link to its page on which releases are fixed.
-      # MySQL and PostgreSQL are named after the version, here those in 24.04 and 26.04,
-      # so add the new one with each LTS release. Its MariaDB, Docker and Node.js are not
-      # here, as most of what they add is about MySQL, BuildKit and OpenSSL.
+      # Ubuntu's say which of its releases have a fix, and turn up in about a day. That is
+      # of no use for software from elsewhere, such as Docker's own repository.
+      # MySQL, PHP and PostgreSQL are named after the version, here those in 24.04 and
+      # 26.04, and PHP's in 22.04. Add the new one with each LTS release. Node.js is not
+      # here, as most of what Ubuntu has for it is about OpenSSL.
       - ecosystem: Ubuntu
         name: apache2
       - ecosystem: Ubuntu
         name: clamav
       - ecosystem: Ubuntu
         name: containerd-app
+      - ecosystem: Ubuntu
+        name: docker.io-app
+      - ecosystem: Ubuntu
+        name: mariadb
+        without: mysql-8.0    # Ubuntu looks into all of MySQL's for MariaDB as well.
       - ecosystem: Ubuntu
         name: matomo
       - ecosystem: Ubuntu
@@ -189,17 +252,25 @@ feeds:
       - ecosystem: Ubuntu
         name: openssh
       - ecosystem: Ubuntu
+        name: php8.1
+      - ecosystem: Ubuntu
+        name: php8.3
+      - ecosystem: Ubuntu
+        name: php8.5
+      - ecosystem: Ubuntu
         name: postfix
       - ecosystem: Ubuntu
         name: postgresql-16
       - ecosystem: Ubuntu
         name: postgresql-18
       - ecosystem: Ubuntu
+        name: redis
+      - ecosystem: Ubuntu
+        name: runc-app
+      - ecosystem: Ubuntu
         name: varnish
-      # Debian's, for what Ubuntu does not have or adds too much to. Its Postfix has
-      # notices of security fixes that were never given a CVE.
-      - ecosystem: Debian
-        name: kubernetes
+      # Debian's, where Ubuntu's adds too much. Its Postfix has notices of security fixes
+      # that were never given a CVE.
       - ecosystem: Debian
         name: nodejs
       - ecosystem: Debian
@@ -221,9 +292,10 @@ feeds:
       - name: Matomo changelog
         url: https://matomo.org/changelog/feed/
       # Each security release, before its CVEs reach the lists above. Node.js announces
-      # them in advance in the same posts.
+      # them in advance in the same posts. The feed has only their titles.
       - name: Node.js
         url: https://nodejs.org/en/feed/vulnerability.xml
+        follow_links: true
       # Notice of critical releases the day before, and what to do about them after. The
       # category leaves out PHP's other releases and conferences.
       - name: PHP news
@@ -249,10 +321,29 @@ feeds:
         url: https://vinyl-cache.org/atom.xml
         match: VSV
       # Every release that fixes a vulnerability. They have no rating, so each one is also
-      # sent as an alert.
+      # sent as an alert. That goes for ClamAV's and WordPress's too.
       - name: nginx
         url: https://nginx.org/index.rss
         match: vulnerab
+      - name: ClamAV
+        url: https://blog.clamav.net/feeds/posts/default
+        match: security patch
+      # Some of what these fix never gets an advisory or a CVE.
+      - name: WordPress
+        url: https://wordpress.org/news/category/security/feed/
+      # The server only, and only what has a CVE. Its tools and drivers are in the feed
+      # too, and bugs that can lose data. OSV never gets some of these.
+      - name: MongoDB
+        url: https://www.mongodb.com/resources/products/alerts/rss
+        match: [browse/SERVER-, CVE-]
+      # Each quarterly release, but not the other software in PostgreSQL's security news.
+      - name: PostgreSQL
+        url: https://www.postgresql.org/news/security.rss
+        match: Released!
+      # Plugins included, which most advisories are about. The feed only says which ones.
+      - name: Jenkins
+        url: https://www.jenkins.io/security/advisories/rss.xml
+        follow_links: true
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products
@@ -278,7 +369,9 @@ feeds:
       - kubernetes
       # Only here, as it had over 9,000 CVEs in 2026. Severity does not narrow them down:
       # hundreds were critical, and hardly any of the ones that got exploited were.
-      - linux kernel
+      # `ubuntu` adds which of its releases have the fix in the package of that name.
+      - name: linux kernel
+        ubuntu: linux
       - mariadb
       - matomo
       - mautic
