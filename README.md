@@ -79,6 +79,13 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 [OSV spells it](https://ossf.github.io/osv-schema/#defined-ecosystems), so `Packagist`
 rather than `composer`.
 
+OSV can take weeks to link a CVE to a repository, and for some projects, such as PostgreSQL,
+it never does. For servers and databases, add the package that `Debian` or `Bitnami` makes of
+them too, such as `openssh` or `postgresql`. Debian's CVEs arrive within days, but only for
+what it ships. Bitnami's usually take one or two weeks. They appear as `osv:Debian:openssh`
+until OSV has the CVE under the repository as well. Debian's own notices (`DSA-…`) are left
+out if they only repeat CVEs, because each of those is already an item.
+
 A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
 Drupal module. `min_per_project` does not apply to these. This downloads
 OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for

@@ -8,8 +8,10 @@ applications that are not published as one. OSV links CVEs to repositories.
 Most of what it returns is copies of the project's own advisories. Those are
 kept because they often carry a CVE number the advisory lacks.
 
-CVE records can come weeks after the advisory. Some security teams, Drupal's for
-one, also give OSV their own records on the day, filed under a package.
+CVE records can come weeks after the advisory, and some are never linked to their
+repository. Some security teams, Drupal's for one, also give OSV their own records
+on the day, filed under a package. Debian and Bitnami copy CVEs for the software they
+package, which finds the ones that a search by repository misses.
 """
 
 import json
@@ -44,6 +46,8 @@ CVSS_VERSIONS = {"CVSS_V3": CVSS3, "CVSS_V4": CVSS4}
 RATINGS = ((9.0, "critical"), (7.0, "high"), (4.0, "medium"), (0.1, "low"))
 
 MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+# A CVE's own ID, or the end of a copy's, as in DEBIAN-CVE-2026-1.
+CVE_ID = re.compile(r"CVE-\d{4}-\d+$")
 ADVISORY_LINK = re.compile(r"https://github\.com/(?P<repo>[^/]+/[^/]+)/security/advisories/GHSA-")
 
 
@@ -127,9 +131,24 @@ def fetch_matching(package: dict, listed: set[str]) -> list[tuple[dict, str]]:
     return matches
 
 
+def _repeats_cves(vulnerability: dict) -> bool:
+    """Whether this is a distribution's notice of fixes for CVEs it also has records of.
+
+    DSA-6699-1 from Debian covers 14, without a rating or a description. A notice that
+    names no CVE is kept, because nothing else would mention that fix.
+    """
+    upstream = vulnerability.get("upstream") or []
+    return any(str(name).startswith("CVE-") for name in upstream) and _is_first_hand(vulnerability)
+
+
 def _cvss(vulnerability: dict) -> dict | None:
     """Score the record's CVSS vector; OSV gives the vector alone."""
-    for severity in vulnerability.get("severity") or []:
+    severities = list(vulnerability.get("severity") or [])
+    # Bitnami rates each affected package instead. Its records only have one.
+    for affected in vulnerability.get("affected") or []:
+        severities += affected.get("severity") or []
+
+    for severity in severities:
         parse = CVSS_VERSIONS.get(severity.get("type"))
         if parse is None:
             continue
@@ -159,14 +178,18 @@ def _title(vulnerability: dict, package: str | None) -> str:
 
 
 def _is_first_hand(vulnerability: dict) -> bool:
-    """Whether a security team wrote this record itself, as with DRUPAL-CORE-2026-020."""
-    return not vulnerability["id"].startswith(("CVE-", "GHSA-"))
+    """Whether a security team wrote this record itself, as with DRUPAL-CORE-2026-020.
+
+    DEBIAN-CVE-2026-1 and BIT-node-2026-1 are copies of a CVE.
+    """
+    name = vulnerability["id"]
+    return not (CVE_ID.search(name) or name.startswith(("GHSA-", "BIT-")))
 
 
 def normalise(vulnerability: dict, label: str, package: str | None = None) -> dict:
     """Bring an OSV record into the shared advisory shape."""
     identifiers = [vulnerability["id"], *(vulnerability.get("aliases") or [])]
-    cve_id = next((i for i in identifiers if i.startswith("CVE-")), None)
+    cve_id = next((match[0] for i in identifiers if (match := CVE_ID.search(i))), None)
     # Only an alias is the same vulnerability. A record can also link to
     # advisories it is merely related to, such as one whose fix was incomplete.
     ghsa_id = next((i for i in identifiers if i.startswith("GHSA-")), None)
@@ -176,7 +199,8 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
         for reference in vulnerability.get("references") or []
     ]
     cvss = _cvss(vulnerability)
-    html_url = f"https://osv.dev/vulnerability/{vulnerability['id']}"
+    own_id = vulnerability["id"]
+    html_url = f"https://osv.dev/vulnerability/{own_id}"
 
     if _is_first_hand(vulnerability):
         # GitHub's copy comes later. Taking its ID then would make subscribers see
@@ -187,9 +211,12 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
         source = next((r.get("url") or "" for r in vulnerability.get("references") or []), "")
         if source.startswith("https://"):
             html_url = source
+    else:
+        # So that a copy is still the same item when the CVE's own record turns up.
+        own_id = cve_id or own_id
 
     return {
-        "ghsa_id": ghsa_id or vulnerability["id"],
+        "ghsa_id": ghsa_id or own_id,
         "cve_id": cve_id,
         "html_url": html_url,
         "summary": _title(vulnerability, package),
@@ -233,7 +260,7 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
                 matches = fetch_matching(query, listed)
                 advisories = result.normalise_all(label, matches, _normalise_match)
             else:
-                found = fetch_vulnerabilities(query)
+                found = [v for v in fetch_vulnerabilities(query) if not _repeats_cves(v)]
                 advisories = result.normalise_all(label, found, normalise)
         except Exception as exc:
             result.record_failure(label, exc)
