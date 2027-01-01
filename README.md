@@ -5,7 +5,7 @@ Aggregated security advisory RSS feed for the open source projects you choose.
 ## How it works
 
 1. `python -m vulnfeed` reads `config.yaml` to get the list of projects to monitor.
-2. It fetches their advisories from GitHub or their own RSS feeds, CVEs reported by others
+2. It fetches their advisories from GitHub or their own feeds, CVEs reported by others
    from OSV.dev, and any vulnerability CISA lists as being exploited.
 3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
    with each advisory's Markdown converted to HTML. Any HTML in an advisory is shown as text.
@@ -45,6 +45,7 @@ feeds:
     feeds:
       - name: Project name
         url: https://example.org/security/rss.xml
+        # category: security  # optional: only items in this category
 
   - source: kev
     products:
@@ -79,18 +80,32 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 [OSV spells it](https://ossf.github.io/osv-schema/#defined-ecosystems), so `Packagist`
 rather than `composer`.
 
+OSV can take weeks to link a CVE to a repository, and for some projects, such as PostgreSQL,
+it never does. For servers and databases, add the package that `Ubuntu`, `Debian` or
+`Bitnami` makes of them too, such as `openssh` or `postgresql`. Ubuntu's and Debian's CVEs
+arrive within days, but only for what they ship, and link to their page on which releases
+are fixed. Bitnami's usually take one or two weeks. They appear as `osv:Ubuntu:openssh`.
+Ubuntu's and Debian's own notices (`USN-…` and `DSA-…`) are left out if they only repeat
+CVEs, because each of those is already an item. So the feed tells you about a vulnerability,
+but not when a fix for it reaches your release.
+
 A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
 Drupal module. `min_per_project` does not apply to these. This downloads
 OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for
 `npm`.
 
-`source: rss` reads a project's own feed of security advisories. Use it for projects that
-publish on their own site, such as Drupal. Items appear as `rss:` and the `name` you give.
+`source: rss` reads a project's own feed of security advisories, in RSS or Atom. Use it for
+projects that publish on their own site, such as Drupal. Items appear as `rss:` and the `name` you give.
 The severity comes from the title, where it has to stand between dashes, as in
 `Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419`. Drupal's five
 levels become `CRITICAL` (highly critical and critical), `MEDIUM` (moderately critical) and
 `LOW` (less critical and not critical). A feed only lists its latest items, so ones already
 published stay when they scroll off it.
+
+Some projects use a feed to give notice of a critical release before it comes out, as Drupal,
+PHP and Node.js do. Such a notice has no rating, so it is always sent as an alert. If the feed
+has other news in it too, set `category` to keep only the items the project has put in that
+category. One that matches nothing is reported, in case it is misspelled.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)

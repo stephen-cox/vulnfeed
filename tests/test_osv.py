@@ -66,6 +66,37 @@ def drupal_record(**extra) -> dict:
     } | extra
 
 
+def bitnami_record(number: int = 1, **extra) -> dict:
+    """Bitnami's copy of a CVE. It comes later, and is rated for each package."""
+    return {
+        "id": f"BIT-app-2026-{number}",
+        "aliases": [f"CVE-2026-{number}"],
+        "summary": f"App flaw {number}",
+        "details": "An attacker can read memory.",
+        "published": days_ago(1),
+        "database_specific": {"severity": "Critical"},
+        "affected": [
+            {
+                "package": {"ecosystem": "Bitnami", "name": "app"},
+                "severity": [{"type": "CVSS_V3", "score": V3_CRITICAL}],
+            }
+        ],
+        "references": [{"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1"}],
+    } | extra
+
+
+def debian_record(number: int = 1, **extra) -> dict:
+    """Debian's copy of a CVE, which names it only as `upstream`."""
+    return {
+        "id": f"DEBIAN-CVE-2026-{number}",
+        "upstream": [f"CVE-2026-{number}"],
+        "details": "App before 2.0 has a use-after-free.",
+        "published": days_ago(2),
+        "severity": [{"type": "CVSS_V3", "score": V3_CRITICAL}],
+        "references": [{"type": "ADVISORY", "url": "https://security-tracker.debian.org/x"}],
+    } | extra
+
+
 class FakeOSV:
     """Answers queries as api.osv.dev does, including `{}` for an unknown name."""
 
@@ -383,6 +414,86 @@ def test_without_a_usable_link_osvs_page_is_used(references) -> None:
     advisory = osv.normalise(drupal_record(references=references), "osv:x")
 
     assert advisory["html_url"] == "https://osv.dev/vulnerability/DRUPAL-CORE-2026-1"
+
+
+@pytest.mark.parametrize(
+    ("record", "summary", "link"),
+    [
+        # OSV has no page for many of the CVEs themselves.
+        (bitnami_record(), "App flaw 1", "https://osv.dev/vulnerability/BIT-app-2026-1"),
+        # A distribution's own page says which of its releases have the fix.
+        (
+            debian_record(),
+            "App before 2.0 has a use-after-free.",
+            "https://security-tracker.debian.org/x",
+        ),
+        (
+            debian_record(references=None),
+            "App before 2.0 has a use-after-free.",
+            "https://osv.dev/vulnerability/DEBIAN-CVE-2026-1",
+        ),
+    ],
+)
+def test_a_copy_of_a_cve_goes_by_the_cve(record, summary, link) -> None:
+    """The CVE's own record can come later, and a new ID would show it as unread."""
+    advisory = osv.normalise(record, "osv:x")
+
+    assert advisory["ghsa_id"] == advisory["cve_id"] == "CVE-2026-1"
+    assert advisory["summary"] == summary
+    assert advisory["severity"] == "critical"
+    assert advisory["cvss"] == {"score": 9.8, "vector_string": V3_CRITICAL}
+    assert advisory["html_url"] == link
+
+
+def test_a_rating_for_the_whole_record_comes_before_one_for_a_package() -> None:
+    record = bitnami_record(severity=[{"type": "CVSS_V4", "score": V4_MEDIUM}])
+
+    assert osv.normalise(record, "osv:x")["severity"] == "medium"
+
+
+@pytest.mark.parametrize(
+    "upstream",
+    [["CVE-2026-1", "DEBIAN-CVE-2026-1"], ["UBUNTU-CVE-2026-1"]],
+)
+def test_a_distributions_notice_is_left_out_if_its_cves_have_records(api, upstream) -> None:
+    """Most have no rating, so each would also be announced as if critical."""
+    api.repos["app"] = [
+        debian_record(1),
+        {
+            "id": "DSA-1-1",
+            "summary": "app - security update",
+            "published": days_ago(1),
+            "upstream": upstream,
+        },
+        {"id": "DSA-2-1", "summary": "app - security update", "published": days_ago(1)},
+    ]
+
+    result = osv.fetch_advisories({"packages": [{"ecosystem": "Debian", "name": "app"}]})
+
+    assert [a["ghsa_id"] for a in result.advisories] == ["CVE-2026-1", "DSA-2-1"]
+    assert result.failed == result.warnings == []
+
+
+def test_a_cve_found_in_several_lists_is_one_item_that_stays_the_same(tmp_path, api) -> None:
+    config, feed = tmp_path / "config.yaml", str(tmp_path / "feed.xml")
+    config.write_text(
+        "feeds:\n  - source: osv\n    repos: [owner/app]\n    packages:\n"
+        "      - {ecosystem: Bitnami, name: app-bitnami}\n"
+        "      - {ecosystem: Debian, name: app-debian}\n"
+    )
+    seen = []
+    for name, record in (
+        ("app-debian", debian_record()),
+        ("app-bitnami", bitnami_record()),
+        ("https://github.com/owner/app", vulnerability(published=days_ago(2))),
+    ):
+        api.repos[name] = [record]
+        assert main(str(config), feed) == 0
+        (item,) = read_published_advisories(feed) or []
+        seen.append(item)
+
+    assert {item["ghsa_id"] for item in seen} == {"CVE-2026-1"}
+    assert advisories_to_announce([seen[2]], [seen[0]], Settings("low")) == []
 
 
 def test_a_withdrawn_record_is_marked() -> None:

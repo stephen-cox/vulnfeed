@@ -4,9 +4,10 @@ site:
 
 feed:
   # Most recent advisories to publish. Subscribers re-download the whole
-  # feed on every poll, so this bounds it. Sized for GitLab and Drupal's modules,
-  # which can each publish dozens in a day; the newest 400 go back two months.
-  max_items: 400
+  # feed on every poll, so this bounds it. Sized for GitLab, PostgreSQL, OpenSSH and
+  # Drupal's modules, which can each publish dozens in a day; the newest 800 go back
+  # two months.
+  max_items: 800
   # On top of max_items, include at least this many from each repository or
   # package, so busy projects do not crowd out quiet ones.
   min_per_project: 5
@@ -24,11 +25,19 @@ feeds:
     repos:
       - argoproj/argo-cd
       - composer/composer
+      - containerd/containerd
+      - docker/cli
       - espocrm/espocrm
+      - grafana/grafana
       - icinga/icinga2
+      - indico/indico
       - kimai/kimai
+      - MariaDB/server
       - mautic/mautic
+      - moby/moby
       - open-webui/open-webui
+      - php/php-src
+      - redis/redis
       - RocketChat/Rocket.Chat
       - taigaio/taiga-back
       - taigaio/taiga-events
@@ -39,8 +48,8 @@ feeds:
 
   # Advisories filed against these projects' published packages, which the
   # repository endpoint above does not return. Each name was checked against the
-  # advisory database's public export on 2026-12-30. Projects missing from this
-  # list, such as EspoCRM and Zammad, have no package in the database.
+  # advisory database's public export on 2026-12-30 or later. Projects missing from
+  # this list, such as EspoCRM and nginx, have no package in the database.
   # Go module paths include the major version, so add the new one after a major
   # release. If a name stops matching, the run summary says so.
   - source: ghsa
@@ -50,7 +59,11 @@ feeds:
       - ecosystem: composer
         name: kimai/kimai
       - ecosystem: composer
+        name: matomo/matomo
+      - ecosystem: composer
         name: mautic/core
+      - ecosystem: pip
+        name: indico
       - ecosystem: pip
         name: open-webui
       - ecosystem: go
@@ -58,9 +71,28 @@ feeds:
       - ecosystem: go
         name: github.com/argoproj/argo-cd/v3
       - ecosystem: go
+        name: github.com/containerd/containerd
+      - ecosystem: go
+        name: github.com/containerd/containerd/v2
+      - ecosystem: go
+        name: github.com/docker/cli
+      # Docker Engine, before version 29 and since.
+      - ecosystem: go
+        name: github.com/docker/docker
+      - ecosystem: go
+        name: github.com/moby/moby/v2
+      - ecosystem: go
+        name: github.com/grafana/grafana
+      - ecosystem: go
         name: github.com/traefik/traefik/v2
       - ecosystem: go
         name: github.com/traefik/traefik/v3
+      - ecosystem: go
+        name: k8s.io/kubernetes
+      - ecosystem: maven
+        name: org.apache.solr:solr-core
+      - ecosystem: maven
+        name: org.elasticsearch:elasticsearch
       - ecosystem: npm
         name: rocket.chat
       - ecosystem: npm
@@ -72,27 +104,48 @@ feeds:
   # source above returns. Same repositories as the first list, except that
   # taiga-events has no records, which would be reported as a possible mistake,
   # and WordPress is listed under both its development repository and its mirror.
-  # GitLab, Jenkins and Moodle appear only here, because they do not publish
-  # advisories on GitHub. That is core only, without plugins.
+  # Most servers and databases, and GitLab, Jenkins and Moodle, appear only here,
+  # because they do not publish advisories on GitHub. That is core only, without plugins.
   # Drupal is here as a backstop for its RSS feeds below, which have the severity
   # and are used wherever both have an advisory. The one for modules only holds
   # the latest 50, and 45 came out on 2026-12-02 alone.
   - source: osv
     repos:
+      - apache/httpd
+      - apache/solr
       - argoproj/argo-cd
+      - Cisco-Talos/clamav
       - composer/composer
+      - containerd/containerd
+      - docker/cli
+      - docker/compose
+      - elastic/elasticsearch
       - espocrm/espocrm
       - https://gitlab.com/gitlab-org/gitlab
+      - grafana/grafana
       - icinga/icinga2
+      - indico/indico
       - jenkinsci/jenkins
       - kimai/kimai
+      - kubernetes/kubernetes
+      - MariaDB/server
+      - matomo-org/matomo
       - mautic/mautic
+      - moby/moby
+      - mongodb/mongo
       - moodle/moodle
+      - mysql/mysql-server
+      - nginx/nginx
+      - nodejs/node
       - open-webui/open-webui
+      - openssh/openssh-portable
+      - php/php-src
+      - redis/redis
       - RocketChat/Rocket.Chat
       - taigaio/taiga-back
       - taigaio/taiga-front
       - traefik/traefik
+      - varnish/varnish
       - WordPress/WordPress
       - WordPress/wordpress-develop
       - zammad/zammad
@@ -101,6 +154,67 @@ feeds:
         name: drupal/core
       - ecosystem: Packagist
         name: drupal/*
+      # OSV links a CVE to a repository late, or never: none for PostgreSQL since 2022.
+      # Bitnami, Ubuntu and Debian copy CVEs for what they package, which fills the gaps.
+      # Bitnami's are complete, but usually come one or two weeks after the CVE.
+      - ecosystem: Bitnami
+        name: apache
+      - ecosystem: Bitnami
+        name: elasticsearch
+      - ecosystem: Bitnami
+        name: grafana
+      - ecosystem: Bitnami
+        name: mariadb
+      - ecosystem: Bitnami
+        name: mongodb
+      - ecosystem: Bitnami
+        name: nginx
+      - ecosystem: Bitnami
+        name: node
+      - ecosystem: Bitnami
+        name: php
+      - ecosystem: Bitnami
+        name: postgresql
+      - ecosystem: Bitnami
+        name: redis
+      - ecosystem: Bitnami
+        name: solr
+      # Ubuntu's come within days, and link to its page on which releases are fixed.
+      # MySQL and PostgreSQL are named after the version, here those in 24.04 and 26.04,
+      # so add the new one with each LTS release. Its MariaDB, Docker and Node.js are not
+      # here, as most of what they add is about MySQL, BuildKit and OpenSSL.
+      - ecosystem: Ubuntu
+        name: apache2
+      - ecosystem: Ubuntu
+        name: clamav
+      - ecosystem: Ubuntu
+        name: containerd-app
+      - ecosystem: Ubuntu
+        name: matomo
+      - ecosystem: Ubuntu
+        name: mysql-8.0
+      - ecosystem: Ubuntu
+        name: mysql-8.4
+      - ecosystem: Ubuntu
+        name: nginx
+      - ecosystem: Ubuntu
+        name: openssh
+      - ecosystem: Ubuntu
+        name: postfix
+      - ecosystem: Ubuntu
+        name: postgresql-16
+      - ecosystem: Ubuntu
+        name: postgresql-18
+      - ecosystem: Ubuntu
+        name: varnish
+      # Debian's, for what Ubuntu does not have or adds too much to. Its Postfix has
+      # notices of security fixes that were never given a CVE.
+      - ecosystem: Debian
+        name: kubernetes
+      - ecosystem: Debian
+        name: nodejs
+      - ecosystem: Debian
+        name: postfix
 
   # Advisories from projects' own sites.
   - source: rss
@@ -109,27 +223,68 @@ feeds:
         url: https://www.drupal.org/security/rss.xml
       - name: Drupal modules
         url: https://www.drupal.org/security/contrib/rss.xml
+      # Notice of critical releases a day or two ahead, sometimes PHP's too. There are
+      # about ten a year, and some are about policy. With no rating, all are alerts.
+      - name: Drupal announcements
+        url: https://www.drupal.org/security/psa/rss.xml
+      # Every release, as Matomo announces security fixes here and rarely has a CVE for
+      # them. They have no rating, so each one is also sent as an alert.
+      - name: Matomo changelog
+        url: https://matomo.org/changelog/feed/
+      # Each security release, before its CVEs reach the lists above. Node.js announces
+      # them in advance in the same posts.
+      - name: Node.js
+        url: https://nodejs.org/en/feed/vulnerability.xml
+      # Notice of critical releases the day before, and what to do about them after. The
+      # category leaves out PHP's other releases and conferences.
+      - name: PHP news
+        url: https://www.php.net/feed.atom
+        category: security
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products
   # have never been listed, so finding nothing is normal and is not reported.
   - source: kev
     products:
+      - apache http server
       - argo cd
       - civicrm
+      - clamav
       - composer
+      - containerd
+      - docker
       - drupal
+      - elasticsearch
       - espocrm
       - gitlab
+      - grafana
       - icinga
+      - indico
       - jenkins
       - kimai
+      - kubernetes
+      # Only here, as it had over 9,000 CVEs in 2026. Severity does not narrow them down:
+      # hundreds were critical, and hardly any of the ones that got exploited were.
+      - linux kernel
+      - mariadb
+      - matomo
       - mautic
+      - mongodb
       - moodle
+      - mysql
+      - nginx
+      - node.js
       - open webui
+      - openssh
+      - php
+      - postfix
+      - postgresql
+      - redis
       - rocket.chat
+      - solr
       - symfony
       - taiga
       - traefik
+      - varnish
       - wordpress core
       - zammad
