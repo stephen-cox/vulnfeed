@@ -1,17 +1,20 @@
 """The landing page, made from templates/index.html."""
 
 import os
+import re
 from datetime import UTC, datetime
 from html import escape
 from string import Template
 
 from vulnfeed.advisory import UNKNOWN_DATE, cvss_summary, published_at
+from vulnfeed.applications import application_of, load_applications
 from vulnfeed.config import entries, feed_entries
 from vulnfeed.sources import ghsa, kev, osv, rss
 
 TEMPLATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
-SEVERITY_CLASSES = frozenset({kev.EXPLOITED, "critical", "high", "medium", "low"})
+# Worst first. Anything else is shown as it is, and counts as unknown.
+SEVERITY_CLASSES = (kev.EXPLOITED, "critical", "high", "medium", "low")
 
 
 def _load_template(name: str) -> Template:
@@ -26,7 +29,8 @@ def _format_date(advisory: dict) -> str:
     return published.strftime("%-d %b %Y")
 
 
-def render_advisory(advisory: dict) -> str:
+def render_advisory(advisory: dict, applications: dict[str, re.Pattern] | None = None) -> str:
+    application = application_of(advisory.get("repo", ""), applications or {})
     severity = (advisory.get("severity") or "unknown").lower()
     badge_class = severity if severity in SEVERITY_CLASSES else "unknown"
 
@@ -40,7 +44,8 @@ def render_advisory(advisory: dict) -> str:
     meta_spans = "".join(f"<span>{part}</span>" for part in meta)
 
     return (
-        '    <li class="advisory">\n'
+        f'    <li class="advisory" data-application="{escape(application)}"'
+        f' data-severity="{badge_class}">\n'
         '      <div class="advisory-head">\n'
         f'        <span class="badge {badge_class}">{escape(severity.upper())}</span>\n'
         f'        <span class="origin">{escape(advisory.get("repo", ""))}</span>\n'
@@ -52,7 +57,7 @@ def render_advisory(advisory: dict) -> str:
     )
 
 
-def _render_advisories(advisories: list[dict] | None) -> str:
+def _render_advisories(advisories: list[dict] | None, applications: dict[str, re.Pattern]) -> str:
     if advisories is None:
         return (
             '  <p class="empty">The feed has not been generated yet. '
@@ -61,8 +66,32 @@ def _render_advisories(advisories: list[dict] | None) -> str:
     if not advisories:
         return '  <p class="empty">No advisories are currently published.</p>'
 
-    items = "\n".join(render_advisory(advisory) for advisory in advisories)
+    items = "\n".join(render_advisory(advisory, applications) for advisory in advisories)
     return f'  <ul class="advisories">\n{items}\n  </ul>'
+
+
+def _render_application_options(
+    advisories: list[dict] | None, applications: dict[str, re.Pattern]
+) -> str:
+    """Every application in the config, and any other that has an advisory.
+
+    Ones without an advisory are there so that a bookmarked filter does not start showing
+    everything when the last one drops out of the feed.
+    """
+    found = {
+        application_of(advisory.get("repo", ""), applications) for advisory in advisories or []
+    }
+    # An empty value is what stands for all of them.
+    names = sorted((found | set(applications)) - {""}, key=str.casefold)
+    return "\n".join(f"        <option>{escape(name)}</option>" for name in names)
+
+
+def _render_severity_options() -> str:
+    return "\n".join(
+        f'      <label><input type="checkbox" name="severity" value="{severity}">'
+        f' <span class="badge {severity}">{severity.capitalize()}</span></label>'
+        for severity in (*SEVERITY_CLASSES, "unknown")
+    )
 
 
 def _render_targets(config: dict) -> str:
@@ -115,6 +144,7 @@ def generate_index(
     `advisories` is None when the page is rebuilt without fetching (--index-only),
     which renders a placeholder rather than claiming there are no advisories.
     """
+    applications = load_applications(config)
     site = config.get("site", {})
     site_url = site.get("url", "")
     feed_url = f"{site_url}/feed.xml" if site_url else "feed.xml"
@@ -136,6 +166,8 @@ def generate_index(
         github_url=escape(site.get("github", "")),
         status_line=escape(status_line),
         advisories_heading=escape(heading),
-        advisory_items=_render_advisories(advisories),
+        application_options=_render_application_options(advisories, applications),
+        severity_options=_render_severity_options(),
+        advisory_items=_render_advisories(advisories, applications),
         target_items=_render_targets(config),
     )

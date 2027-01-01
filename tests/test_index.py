@@ -254,10 +254,80 @@ def test_index_escapes_advisory_text() -> None:
 
     html = generate_index(CONFIG, [hostile])
 
-    assert "<script>" not in html
+    # The page has one of its own, for the filters.
+    assert html.count("<script") == generate_index(CONFIG, ADVISORIES).count("<script") == 1
+    assert "<b>" not in html
     assert "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;" in html
     assert "&lt;b&gt;repo&lt;/b&gt;" in html
     assert_well_formed(html)
+
+
+class FilterReader(HTMLParser):
+    """Collects what the filters offer, and what they compare it with."""
+
+    def __init__(self, html: str) -> None:
+        super().__init__()
+        self.applications: list[str] = []
+        self.severities: list[str] = []
+        self.advisories: list[tuple[str, str]] = []
+        self.in_option = False
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs) -> None:
+        attributes = dict(attrs)
+        self.in_option = tag == "option" and "value" not in attributes
+        if attributes.get("name") == "severity":
+            self.severities.append(attributes["value"])
+        if attributes.get("class") == "advisory":
+            self.advisories.append((attributes["data-application"], attributes["data-severity"]))
+
+    def handle_data(self, data) -> None:
+        if self.in_option:
+            self.applications.append(data)
+            self.in_option = False
+
+
+def test_index_filters_by_application_whatever_the_source() -> None:
+    config = {**CONFIG, "applications": ["Zebra", {"name": "Widget <3", "also": "owner"}]}
+    labels = ["owner/repo", "osv:Ubuntu:widget-3", "kev:alpha"]
+    page = FilterReader(
+        generate_index(config, [{**ADVISORIES[0], "repo": label} for label in labels])
+    )
+
+    assert page.applications == ["alpha", "Widget <3", "Zebra"]
+    assert [application for application, _ in page.advisories] == [
+        "Widget <3",
+        "Widget <3",
+        "alpha",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("severity", "counts_as"),
+    [
+        ("exploited", "exploited"),
+        ("critical", "critical"),
+        ("HIGH", "high"),
+        ("medium", "medium"),
+        ("low", "low"),
+        ("unknown", "unknown"),
+        ("moderate", "unknown"),
+        (None, "unknown"),
+    ],
+)
+def test_every_severity_can_be_filtered(severity, counts_as) -> None:
+    page = FilterReader(generate_index(CONFIG, [{**ADVISORIES[0], "severity": severity}]))
+
+    assert page.advisories == [("owner/repo", counts_as)]
+    assert page.severities == ["exploited", "critical", "high", "medium", "low", "unknown"]
+
+
+def test_filters_are_hidden_until_the_script_has_something_to_filter() -> None:
+    """They do nothing without JavaScript, or on a page with no advisories."""
+    for advisories in (None, [], ADVISORIES):
+        html = generate_index(CONFIG, advisories)
+        assert '<form class="filters" id="filters" autocomplete="off" hidden>' in html
 
 
 def test_index_handles_advisories_missing_optional_fields() -> None:

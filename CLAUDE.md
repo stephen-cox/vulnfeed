@@ -23,6 +23,7 @@ vulnfeed/
 │   ├── aggregate.py         # Merges copies, applies limits
 │   ├── feed.py              # Writes the RSS feed, and reads it back
 │   ├── page.py              # Landing page
+│   ├── applications.py      # Which application an advisory is about, for the page's filter
 │   ├── notifications.py     # Webhook alerts for new advisories
 │   ├── sources/             # Pluggable advisory sources
 │   │   ├── __init__.py      # SourceResult, source registry
@@ -43,6 +44,7 @@ vulnfeed/
 ├── tests/test_kev.py        # Known exploited vulnerabilities tests
 ├── tests/test_description.py # Item description HTML tests
 ├── tests/test_index.py      # Landing page tests
+├── tests/test_applications.py # Application names tests
 ├── tests/test_shared_cve.py # One CVE in several projects
 ├── tests/test_integration.py # Local-HTTP end-to-end tests
 ├── tests/test_notifications.py # Webhook alert tests
