@@ -1,5 +1,6 @@
 """Tests for the RSS source, which reads projects' own advisory feeds."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from html import escape
@@ -10,7 +11,7 @@ import requests
 import yaml
 
 from vulnfeed import notifications
-from vulnfeed.aggregate import deduplicate_advisories
+from vulnfeed.aggregate import deduplicate_advisories, published_to_keep
 from vulnfeed.feed import MARKDOWN, read_published_advisories
 from vulnfeed.notifications import advisories_to_announce
 from vulnfeed.run import main
@@ -141,6 +142,9 @@ def test_severity_comes_from_the_title(site, title, severity) -> None:
     [
         ("Drupal core - Critical - XSS - SA-CORE-2026-020", "DRUPAL-CORE-2026-020"),
         ("CIVI-SA-2026-24: RCE via File API", "CIVI-SA-2026-24"),
+        ("Kibana 9.5.8 Security Update (ESA-2026-v7mr-xjf7)", "ESA-2026-v7mr-xjf7"),
+        ("Kibana 9.5.8 Security Update (ESA-2026-1234-5678)", "ESA-2026-1234-5678"),
+        ("VSV00020 Vinyl Cache workspace overflow", "VSV00020"),
         ("Drupal 10 is end-of-life - PSA-2026-12-11", "PSA-2026-12-11"),
         ("SA-CORE-2026-020: Notice of increased risk - PSA-2026-12-21", "the guid"),
         ("Something about CVE-2026-1234", "the guid"),
@@ -441,3 +445,223 @@ def test_an_advance_notice_is_announced(site) -> None:
     notice["published_at"] = days_ago(0.1).isoformat()
 
     assert advisories_to_announce([notice], [], notifications.Settings("critical")) == [notice]
+
+
+V3_MEDIUM = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"  # 5.4
+V4_CRITICAL = "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"  # 9.2
+
+GRAFANA_ITEM = f"""\
+<item>
+  <title>Incomplete fix for CVE-2026-42129</title>
+  <link>https://grafana.com/security/security-advisories/cve-2026-111019/</link>
+  <pubDate>Tue, 22 Dec 2026 00:00:00 +0000</pubDate>
+  <guid>https://grafana.com/security/security-advisories/cve-2026-111019/</guid>
+  <description>&lt;p&gt;The fix for CVE-2026-42129 missed a case.&lt;/p&gt;</description>
+  <g:advisory xmlns:g="https://grafana.com/security/security-advisories/rss/1.0">
+    <g:cve>CVE-2026-111019</g:cve>
+    <g:cvssVector>{V4_CRITICAL}</g:cvssVector>
+  </g:advisory>
+</item>"""
+
+ELASTIC_HTML = f"""\
+<p>A flaw in Elasticsearch.</p>
+<p><strong>Severity:</strong> CVSSv3.1: Medium ( 5.4 ) - {V3_MEDIUM}<br>
+<strong>CVE ID:</strong> CVE-2026-151690</p>"""
+
+
+def fetch_one(site, body: str | bytes, **feed) -> dict:
+    """The only advisory in a feed, given as its items or as a whole document."""
+    if isinstance(body, str):
+        body = f'<rss version="2.0"><channel>{body}</channel></rss>'.encode()
+    site.pages[MODULES] = body
+    result = rss.fetch_advisories({"feeds": [{"name": "x", "url": MODULES, **feed}]})
+    (advisory,) = result.advisories
+    return advisory
+
+
+def test_grafanas_own_fields_are_read(site) -> None:
+    """The title and text can name another CVE, so the field for it decides."""
+    advisory = fetch_one(site, GRAFANA_ITEM)
+
+    assert (advisory["cve_id"], advisory["ghsa_id"]) == ("CVE-2026-111019", "CVE-2026-111019")
+    assert advisory["severity"] == "critical"
+    assert advisory["cvss"] == {"score": 9.2, "vector_string": V4_CRITICAL}
+    assert advisory["html_url"].endswith("/cve-2026-111019/")
+
+
+def test_a_title_that_starts_with_a_cve_says_which_one_it_is(site) -> None:
+    page = document(item(title="CVE-2026-153061: Not fixed by CVE-2026-1111"))
+    advisory = fetch_one(site, page)
+
+    assert (advisory["cve_id"], advisory["ghsa_id"]) == ("CVE-2026-153061", "CVE-2026-153061")
+    # Titles are published with the CVE at the end.
+    assert advisory["summary"] == "Not fixed by CVE-2026-1111"
+
+
+def test_a_rating_is_read_from_the_text(site) -> None:
+    page = document(item(title="Elasticsearch 9.5.8 Security Update", description=ELASTIC_HTML))
+    advisory = fetch_one(site, page)
+
+    assert (advisory["cve_id"], advisory["severity"]) == ("CVE-2026-151690", "medium")
+    assert advisory["cvss"]["score"] == 5.4
+
+
+@pytest.mark.parametrize(
+    ("description", "severity"),
+    [
+        ("<p><strong>Severity</strong>\nimportant</p>", "high"),
+        ("<p>Severity: Moderate</p>", "medium"),
+        # The worst of several, so that none is played down.
+        ("<p>Severity: low</p><p>Severity: critical</p><p>Severity: medium</p>", "critical"),
+        (f"<p>{V3_MEDIUM}</p><p>{V4_CRITICAL}</p>", "critical"),
+        ("<p>CVSS:3.1/AV:N/nonsense</p>", None),
+        ("<p>CVSS:3.1/AV:N/nonsense. Severity: high</p>", "high"),
+        # Only a label counts, as prose can be about anything.
+        ("<p>A critical fix. The severity is unknown. Low risk.</p>", None),
+        # With several CVEs there is no telling which one it is for.
+        (f"<p>CVE-2026-1111: {V3_MEDIUM}. CVE-2026-2222: to follow.</p>", None),
+    ],
+)
+def test_a_rating_is_only_taken_when_it_is_clear(site, description, severity) -> None:
+    page = document(item(title="News", description=description))
+
+    assert fetch_one(site, page)["severity"] == severity
+
+
+def test_the_titles_rating_comes_first(site) -> None:
+    page = document(item(rating="Moderately critical", description="<p>Severity: low</p>"))
+
+    assert fetch_one(site, page)["severity"] == "medium"
+
+
+@pytest.mark.parametrize("title", ["", "CVE-2026-153061"])
+def test_a_title_that_says_nothing_is_replaced(site, title) -> None:
+    """Kubernetes' RSS gives only the CVE, and puts what would be the title in the text."""
+    page = document(item(title=title, description="kubelet: a *bad* flaw in a_b\n\nMore."))
+
+    assert fetch_one(site, page)["summary"] == "kubelet: a *bad* flaw in a_b"
+
+
+def test_an_item_with_no_title_or_text_still_has_a_summary(site) -> None:
+    page = document(item(title="CVE-2026-153061", description=""))
+
+    assert fetch_one(site, page)["summary"] == "CVE-2026-153061"
+
+
+def test_a_title_is_put_on_one_line(site) -> None:
+    page = document(item(title="nginx-1.30.9\nstable version,\n  with fixes\n"))
+
+    assert fetch_one(site, page)["summary"] == "nginx-1.30.9 stable version, with fixes"
+
+
+def test_a_later_osv_copy_changes_nothing_that_readers_see(site) -> None:
+    """They tell items apart by ID, and the CVE number is what OSV's copies go by."""
+    own = fetch_one(site, GRAFANA_ITEM)
+    copy = osv_copy(1, "osv:Bitnami:grafana") | {
+        "cve_id": "CVE-2026-111019",
+        "ghsa_id": "CVE-2026-111019",
+        "published_at": "2026-12-31T08:44:34+00:00",
+    }
+
+    (merged,) = deduplicate_advisories([copy, own])
+
+    assert merged == own
+    assert advisories_to_announce([merged], [own], notifications.Settings("critical")) == []
+
+
+def test_only_items_that_match_are_kept(site) -> None:
+    titles = ["Kibana 9.5.8 Security Update", "Elasticsearch 9.5.8 Security Update"]
+    page = document(*(item(n, title=title, guid=str(n)) for n, title in enumerate(titles)))
+
+    assert fetch_one(site, page, match="elasticsearch")["ghsa_id"] == "1"
+
+
+def test_earlier_matches_stay_published_when_none_are_left(site) -> None:
+    """Elastic's feed covers a few weeks, which can pass with nothing on Elasticsearch."""
+    site.pages[MODULES] = document(item(1, title="Kibana", days=1), item(2, title="APM", days=9))
+    feed = {"name": "Elasticsearch", "url": MODULES, "match": "Elasticsearch"}
+    result = rss.fetch_advisories({"feeds": [feed]})
+
+    assert (result.advisories, result.failed, result.warnings) == ([], [], [])
+    label = "rss:Elasticsearch"
+    assert result.oldest == {label: days_ago(9)}
+    old, withdrawn = ({"repo": label, "published_at": days_ago(n).isoformat()} for n in (20, 3))
+    assert published_to_keep(result, [old, withdrawn]) == [old]
+
+
+@pytest.mark.parametrize(
+    ("link", "expected"),
+    [
+        ("/cve-1.html", "https://www.drupal.org/cve-1.html"),
+        ("", ""),
+        ("javascript:alert(1)", ""),
+        ("http://[bad", ""),
+    ],
+)
+def test_a_link_is_completed_from_the_feeds_address(site, link, expected) -> None:
+    assert fetch_one(site, document(item(link=link)))["html_url"] == expected
+
+
+def test_a_feed_with_broken_links_can_be_given_a_page(site) -> None:
+    page = document(item(link="/gone.html"))
+
+    assert (
+        fetch_one(site, page, link="https://good.example/")["html_url"] == "https://good.example/"
+    )
+
+
+KUBERNETES = {
+    "version": "https://jsonfeed.org/version/1.1",
+    "items": [
+        {
+            "id": "CVE-2026-124275",
+            "url": "https://github.com/kubernetes/kubernetes/issues/144000",
+            "external_url": "https://www.cve.org/cverecord?id=CVE-2026-124275",
+            "summary": "kube-apiserver remote code execution",
+            "content_text": f"CVSS Rating: [{V3_MEDIUM}](https://first.org/#{V3_MEDIUM})\n\n"
+            "### Am I vulnerable?\n\nIf you run `kube-apiserver`. Like CVE-2026-1111.",
+            "date_published": "2026-12-08T16:28:26Z",
+        }
+    ],
+}
+
+
+def test_a_json_feed_is_read(site) -> None:
+    assert fetch_one(site, json.dumps(KUBERNETES).encode()) == {
+        "ghsa_id": "CVE-2026-124275",
+        "cve_id": "CVE-2026-124275",
+        "html_url": "https://github.com/kubernetes/kubernetes/issues/144000",
+        "summary": "kube-apiserver remote code execution",
+        "description": KUBERNETES["items"][0]["content_text"],
+        "severity": "medium",
+        "published_at": "2026-12-08T16:28:26+00:00",
+        "repo": "rss:x",
+        "cvss": {"score": 5.4, "vector_string": V3_MEDIUM},
+    }
+
+
+def test_a_json_feed_can_have_html_and_tags(site) -> None:
+    entry = {"id": 7, "title": "A fix", "content_html": "<p>Go <b>now</b>.</p>", "tags": ["core"]}
+    page = json.dumps({"items": [entry, entry | {"tags": []}]}).encode()
+    advisory = fetch_one(site, page, category="core")
+
+    assert (advisory["ghsa_id"], advisory["summary"]) == ("7", "A fix")
+    assert advisory["description"] == "Go now."
+
+
+@pytest.mark.parametrize("page", [b'{"items": []}', b'{"error": "gone"}', b"{broken"])
+def test_json_that_is_not_a_feed_is_a_failure(site, page) -> None:
+    site.pages[MODULES] = page
+
+    assert rss.fetch_advisories({"feeds": [{"name": "x", "url": MODULES}]}).failed == ["rss:x"]
+
+
+def test_more_than_one_page_can_be_read(site) -> None:
+    """Elastic can publish as many advisories in an hour as its feed holds."""
+    site.pages[MODULES] = document(item(1, days=1))
+    site.pages[f"{MODULES}?page=1"] = document(item(2, days=5))
+    site.pages[f"{MODULES}?page=2"] = document(item(3, days=9))
+    result = rss.fetch_advisories({"feeds": [{"name": "x", "url": MODULES, "pages": 3}]})
+
+    assert [a["ghsa_id"][-1] for a in result.advisories] == ["1", "2", "3"]
+    assert result.oldest == {"rss:x": days_ago(9)}

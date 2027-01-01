@@ -46,6 +46,9 @@ feeds:
       - name: Project name
         url: https://example.org/security/rss.xml
         # category: security  # optional: only items in this category
+        # match: Example      # optional: only items with this in their title
+        # pages: 2            # optional: read more pages, as ?page=1 and so on
+        # link: https://example.org/security  # optional: if the feed's own links are broken
 
   - source: kev
     products:
@@ -84,7 +87,7 @@ OSV can take weeks to link a CVE to a repository, and for some projects, such as
 it never does. For servers and databases, add the package that `Ubuntu`, `Debian` or
 `Bitnami` makes of them too, such as `openssh` or `postgresql`. Ubuntu's and Debian's CVEs
 arrive within days, but only for what they ship, and link to their page on which releases
-are fixed. Bitnami's usually take one or two weeks. They appear as `osv:Ubuntu:openssh`.
+are fixed. Bitnami's take one to four weeks. They appear as `osv:Ubuntu:openssh`.
 Ubuntu's and Debian's own notices (`USN-…` and `DSA-…`) are left out if they only repeat
 CVEs, because each of those is already an item. So the feed tells you about a vulnerability,
 but not when a fix for it reaches your release.
@@ -94,18 +97,24 @@ Drupal module. `min_per_project` does not apply to these. This downloads
 OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for
 `npm`.
 
-`source: rss` reads a project's own feed of security advisories, in RSS or Atom. Use it for
-projects that publish on their own site, such as Drupal. Items appear as `rss:` and the `name` you give.
+`source: rss` reads a project's own feed of security advisories, in RSS, Atom or JSON Feed. Use
+it for projects that publish on their own site, such as Drupal and Grafana, as the copies in
+OSV can be weeks late. Items appear as `rss:` and the `name` you give. A feed only lists its
+latest items, so ones already published stay when they scroll off it.
+
 The severity comes from the title, where it has to stand between dashes, as in
 `Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419`. Drupal's five
 levels become `CRITICAL` (highly critical and critical), `MEDIUM` (moderately critical) and
-`LOW` (less critical and not critical). A feed only lists its latest items, so ones already
-published stay when they scroll off it.
+`LOW` (less critical and not critical). Otherwise it comes from a CVSS vector in the text, or
+from a rating after the word "severity". An item about several CVEs is left unrated, because
+there is no telling which of them a rating is for.
 
 Some projects use a feed to give notice of a critical release before it comes out, as Drupal,
 PHP and Node.js do. Such a notice has no rating, so it is always sent as an alert. If the feed
 has other news in it too, set `category` to keep only the items the project has put in that
-category. One that matches nothing is reported, in case it is misspelled.
+category. One that matches nothing is reported, in case it is misspelled. `match` keeps only
+the items with some text in their title, ignoring capitals. Finding none is not reported, as
+there may just be nothing new.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)

@@ -155,30 +155,19 @@ feeds:
       - ecosystem: Packagist
         name: drupal/*
       # OSV links a CVE to a repository late, or never: none for PostgreSQL since 2022.
-      # Bitnami, Ubuntu and Debian copy CVEs for what they package, which fills the gaps.
-      # Bitnami's are complete, but usually come one or two weeks after the CVE.
-      - ecosystem: Bitnami
-        name: apache
+      # Ubuntu and Debian copy CVEs for what they package, which fills the gaps.
+      # Bitnami does too, but one to four weeks late. It is only here for the few CVEs that
+      # no other source has, such as the projects' own feeds under `source: rss`.
       - ecosystem: Bitnami
         name: elasticsearch
       - ecosystem: Bitnami
         name: grafana
       - ecosystem: Bitnami
-        name: mariadb
-      - ecosystem: Bitnami
         name: mongodb
-      - ecosystem: Bitnami
-        name: nginx
       - ecosystem: Bitnami
         name: node
       - ecosystem: Bitnami
-        name: php
-      - ecosystem: Bitnami
-        name: postgresql
-      - ecosystem: Bitnami
         name: redis
-      - ecosystem: Bitnami
-        name: solr
       # Ubuntu's come within days, and link to its page on which releases are fixed.
       # MySQL and PostgreSQL are named after the version, here those in 24.04 and 26.04,
       # so add the new one with each LTS release. Its MariaDB, Docker and Node.js are not
@@ -240,6 +229,30 @@ feeds:
       - name: PHP news
         url: https://www.php.net/feed.atom
         category: security
+      # These come one to six weeks before OSV has most of the same CVEs.
+      - name: Grafana
+        url: https://grafana.com/security/security-advisories/index.xml
+      - name: Solr
+        url: https://solr.apache.org/feeds/solr/security.atom.xml
+        # The links in the feed do not work.
+        link: https://solr.apache.org/security-news.html
+      # Most of these are about Kibana and other products. A page has 25, and Elastic has
+      # published 24 in two hours.
+      - name: Elasticsearch
+        url: https://discuss.elastic.co/c/announcements/security-announcements/31.rss
+        match: Elasticsearch
+        pages: 4
+      # Its RSS version has no ratings.
+      - name: Kubernetes
+        url: https://kubernetes.io/docs/reference/issues-security/official-cve-feed/index.json
+      - name: Varnish
+        url: https://vinyl-cache.org/atom.xml
+        match: VSV
+      # Every release that fixes a vulnerability. They have no rating, so each one is also
+      # sent as an alert.
+      - name: nginx
+        url: https://nginx.org/index.rss
+        match: vulnerab
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products

@@ -45,6 +45,12 @@ CVSS_VERSIONS = {"CVSS_V3": CVSS3, "CVSS_V4": CVSS4}
 # The lowest score for each rating, which is the same in CVSS v3 and v4.
 RATINGS = ((9.0, "critical"), (7.0, "high"), (4.0, "medium"), (0.1, "low"))
 
+
+def rating_of(cvss: dict | None) -> str | None:
+    """The severity that a CVSS score stands for."""
+    return next((rating for lowest, rating in RATINGS if cvss and cvss["score"] >= lowest), None)
+
+
 MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # A CVE's own ID, or the end of a copy's, as in DEBIAN-CVE-2026-1.
 CVE_ID = re.compile(r"CVE-\d{4}-\d+$")
@@ -224,9 +230,7 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
         "html_url": html_url,
         "summary": _title(vulnerability, package),
         "description": vulnerability.get("details") or "",
-        "severity": next(
-            (rating for lowest, rating in RATINGS if cvss and cvss["score"] >= lowest), None
-        ),
+        "severity": rating_of(cvss),
         "published_at": vulnerability.get("published"),
         "withdrawn_at": vulnerability.get("withdrawn"),
         "cvss": cvss,

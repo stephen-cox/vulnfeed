@@ -1,28 +1,36 @@
-"""Advisories from a project's own RSS or Atom feed.
+"""Advisories from a project's own feed, in RSS, Atom or JSON.
 
-For projects that publish on their own site. It is the only place that has
-Drupal's risk ratings, which come in each item's title:
+For projects that publish on their own site, where an advisory appears first. It is
+the only place that has Drupal's risk ratings, which come in each item's title:
 
     Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419
+
+Others give a CVSS vector or a severity in the text, or in fields of their own.
 
 A feed lists only the latest items, so `SourceResult.oldest` records how far back
 it went. Without that, whatever has scrolled off would look withdrawn.
 
 Some projects also give notice here of a critical release that is still to come. PHP's
-are among its other news, so a feed can be limited to one category.
+are among its other news, so a feed can be limited to one category, or to the items
+with some text in their title.
 """
 
+import json
 import logging
 import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from html import escape
+from functools import partial
+from html import escape, unescape
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 from xml.etree import ElementTree
 
+from cvss import CVSS3, CVSS4
+from cvss.exceptions import CVSSError
+
 from vulnfeed.config import entries
-from vulnfeed.sources import SourceResult
+from vulnfeed.sources import SourceResult, osv
 from vulnfeed.sources.http import get_with_retries
 
 log = logging.getLogger("vulnfeed")
@@ -37,6 +45,7 @@ RATINGS = {
     "highly critical": "critical",
     "critical": "critical",
     "high": "high",
+    "important": "high",
     "moderately critical": "medium",
     "moderate": "medium",
     "medium": "medium",
@@ -45,8 +54,18 @@ RATINGS = {
     "low": "low",
 }
 
-ADVISORY_ID = re.compile(r"\b(?!CVE-)[A-Z][A-Z-]*(?:-\d+){2,}\b")
+ADVISORY_ID = re.compile(
+    r"\b(?!CVE-)[A-Z][A-Z-]*(?:-\d+){2,}\b(?!-)"
+    r"|\bESA-\d{4}-[0-9a-z]{4}-[0-9a-z]{4}\b"  # Elastic's
+    r"|\bVSV\d{5}\b"  # Varnish's
+)
 CVE_ID = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
+CVSS_VECTOR = re.compile(r"\bCVSS:(?:3\.[01]|4\.0)/[A-Za-z:/]+")
+# As a label: "Severity: high", or a heading with the rating under it.
+SEVERITY_LABEL = re.compile(
+    rf"\bseverity[:\s]*({'|'.join(sorted(RATINGS, key=len, reverse=True))})\b", re.IGNORECASE
+)
+SEVERITIES = ("critical", "high", "medium", "low")
 
 # Long lists of people at the end of every Drupal advisory.
 SKIPPED_CLASSES = {
@@ -214,13 +233,47 @@ def _from_atom(entry: ElementTree.Element) -> ElementTree.Element:
     return item
 
 
+def _from_json(entry: dict) -> ElementTree.Element:
+    """An item of a JSON Feed (jsonfeed.org) as the RSS item it would have been."""
+    fields = {
+        "title": entry.get("title") or entry.get("summary"),
+        "link": entry.get("url"),
+        "description": entry.get("content_html"),
+        # Kubernetes writes its text in Markdown, which is what an advisory needs.
+        "markdown": entry.get("content_text"),
+        "guid": entry.get("id"),
+        "pubDate": entry.get("date_published"),
+    }
+    item = ElementTree.Element("item")
+    for tag, text in fields.items():
+        ElementTree.SubElement(item, tag).text = str(text or "")
+    for name in entry.get("tags") or []:
+        ElementTree.SubElement(item, "category").text = str(name)
+    return item
+
+
 def fetch_items(url: str) -> list[ElementTree.Element]:
     """Fetch a feed's items. One without any is an error, as these are never empty."""
-    root = ElementTree.fromstring(get_with_retries(url, headers={}).content)
-    items = root.findall("channel/item") or [_from_atom(e) for e in root.findall(f"{ATOM}entry")]
+    content = get_with_retries(url, headers={}).content
+    if content.lstrip().startswith(b"{"):
+        items = [_from_json(entry) for entry in json.loads(content).get("items") or []]
+    else:
+        root = ElementTree.fromstring(content)
+        items = root.findall("channel/item")
+        items = items or [_from_atom(entry) for entry in root.findall(f"{ATOM}entry")]
     if not items:
-        raise ValueError(f"{url} is not an RSS or Atom feed with items in it")
+        raise ValueError(f"{url} is not an RSS, Atom or JSON feed with items in it")
+    for link in (link for item in items for link in item.findall("link")):
+        link.text = _complete_link(url, (link.text or "").strip())
     return items
+
+
+def _complete_link(url: str, link: str) -> str:
+    """A link as a full address. Some feeds leave out the site, as it is their own."""
+    try:
+        return urljoin(url, link) if link else ""
+    except ValueError:
+        return ""
 
 
 def _is_in_category(item: ElementTree.Element, category: str) -> bool:
@@ -248,33 +301,76 @@ def _published_at(item: ElementTree.Element) -> str | None:
     return None
 
 
-def normalise(item: ElementTree.Element, label: str) -> dict:
-    """Bring a feed item into the shared advisory shape."""
-    title = (item.findtext("title") or "").strip()
-    link = (item.findtext("link") or "").strip()
+def _declared_cve(item: ElementTree.Element, title: str) -> str | None:
+    """The CVE that an item says it is the advisory for, and does not just mention."""
+    # Grafana has a field for it, and in Kubernetes' feed it is the whole title.
+    fields = {text for element in item.iter() if CVE_ID.fullmatch(text := element.text or "")}
+    if len(fields) == 1:
+        return fields.pop()
+    start = CVE_ID.match(title)
+    return start[0] if start else None
+
+
+def _title_rating(title: str) -> str | None:
+    """The rating in a title like Drupal's."""
+    # Never the first part, which is the name of the module or project.
+    parts = (part.strip().lower() for part in title.split(" - ")[1:])
+    return next((RATINGS[part] for part in parts if part in RATINGS), None)
+
+
+def _cvss(text: str) -> dict | None:
+    """The highest score of the CVSS vectors in a text."""
+    scores = []
+    for vector in CVSS_VECTOR.findall(text):
+        try:
+            parsed = (CVSS4 if vector.startswith("CVSS:4") else CVSS3)(vector.rstrip("/:"))
+        except CVSSError:
+            continue
+        scores.append({"score": float(parsed.base_score), "vector_string": parsed.vector})
+    return max(scores, key=lambda cvss: cvss["score"], default=None)
+
+
+def _labelled_rating(text: str) -> str | None:
+    """The worst of the ratings that a text labels as a severity."""
+    found = {RATINGS[rating.lower()] for rating in SEVERITY_LABEL.findall(text)}
+    return next((severity for severity in SEVERITIES if severity in found), None)
+
+
+def normalise(item: ElementTree.Element, label: str, page: str | None = None) -> dict:
+    """Bring a feed item into the shared advisory shape.
+
+    `page` is where to send readers if the feed's own links are of no use.
+    """
+    title = " ".join((item.findtext("title") or "").split())
+    link = page or item.findtext("link") or ""
     html = item.findtext("description") or ""
+    text = re.sub(r"<[^>]+>", " ", "\n".join(item.itertext()))
+
+    declared = _declared_cve(item, title)
     # More than one could mean that others are only mentioned.
-    cve_ids = set(CVE_ID.findall(f"{title} {html}"))
+    cve_ids = {declared} if declared else set(CVE_ID.findall(f"{title} {html}"))
+    if len(cve_ids) > 1:
+        # There is no telling which of them a rating is for.
+        text = ""
+    cvss = _cvss(text)
+
+    # The CVE is shown next to the title in any case.
+    summary = title.removeprefix(declared or "").lstrip(" :-")
+    if not summary:
+        summary = unescape(re.sub(r"<[^>]+>", "", html)).strip().partition("\n")[0] or title
 
     return {
+        # OSV's copies go by the CVE, so this is then the same item as one already published.
         # A guid is the last resort: Drupal's changed when its site moved.
-        "ghsa_id": _advisory_id(title) or item.findtext("guid") or link or title,
+        "ghsa_id": _advisory_id(title) or declared or item.findtext("guid") or link or title,
         "cve_id": cve_ids.pop() if len(cve_ids) == 1 else None,
         "html_url": link if link.startswith(("https://", "http://")) else "",
-        "summary": title,
-        "description": to_markdown(html, link),
-        # Never the first part, which is the name of the module or project.
-        "severity": next(
-            (
-                RATINGS[part.strip().lower()]
-                for part in title.split(" - ")[1:]
-                if part.strip().lower() in RATINGS
-            ),
-            None,
-        ),
+        "summary": summary,
+        "description": item.findtext("markdown") or to_markdown(html, link),
+        "severity": _title_rating(title) or osv.rating_of(cvss) or _labelled_rating(text),
         "published_at": _published_at(item),
         "repo": label,
-    }
+    } | ({"cvss": cvss} if cvss else {})
 
 
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
@@ -285,16 +381,24 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
         label = feed_label(feed)
         try:
             items = fetch_items(feed["url"])
+            for page in range(1, int(feed.get("pages") or 1)):
+                items += fetch_items(f"{feed['url']}?page={page}")
+            # From every item, including those that are about to be left out. They show how
+            # far back the feed goes, even if none of the others are in it at the moment.
+            dates = [date for date in map(_published_at, items) if date]
             if category := str(feed.get("category") or ""):
                 items = [item for item in items if _is_in_category(item, category)]
                 if not items:
                     result.record_warning(f"Nothing in {label} has the category {category!r}")
-            advisories = result.normalise_all(label, items, normalise)
+            if match := str(feed.get("match") or "").lower():
+                # Finding none is normal: the feed may just have nothing on it lately.
+                items = [i for i in items if match in (i.findtext("title") or "").lower()]
+            to_advisory = partial(normalise, page=feed.get("link"))
+            advisories = result.normalise_all(label, items, to_advisory)
         except Exception as exc:
             result.record_failure(label, exc)
             continue
 
-        dates = [advisory["published_at"] for advisory in advisories if advisory["published_at"]]
         if dates:
             result.oldest[label] = datetime.fromisoformat(min(dates))
         result.record_success(label, advisories)
