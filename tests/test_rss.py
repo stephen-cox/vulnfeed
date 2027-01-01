@@ -332,3 +332,112 @@ def test_an_unrated_copy_does_not_use_up_the_alert(site) -> None:
     by_name = osv_copy(1, "osv:Packagist:drupal/key_auth") | {"severity": "unknown"}
     assert announced([by_name], []) == ["DRUPAL-CONTRIB-2026-1"]
     assert announced([rated], [by_name]) == []
+
+
+PHP = "https://www.php.net/feed.atom"
+
+# PHP's own markup, with the link to its front page first.
+PHP_ENTRY = """\
+<entry>
+  <title>{title}</title>
+  <id>https://www.php.net/archive/2026.php#{number}</id>
+  <published>2026-12-16T19:30:14+01:00</published>
+  <updated>2026-12-17T08:00:00+00:00</updated>
+  <category term="frontpage" label="PHP.net frontpage news"/>
+  <category term="{category}" label="{category}"/>
+  <link href="https://www.php.net/index.php#{number}" rel="alternate" type="text/html"/>
+  <link href="https://www.php.net/archive/2026.php#{number}" rel="via" type="text/html"/>
+  {content}
+</entry>"""
+
+XHTML = """\
+<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">
+  <p>Scheduled for <b>17 December</b>, see <a href="/downloads">downloads</a>.</p>
+  <p>Use &lt;b&gt; with care.</p>
+</div></content>"""
+
+
+def atom_entry(
+    number: int = 1, category: str = "security", content: str = XHTML, title: str = "Upcoming"
+) -> str:
+    return PHP_ENTRY.format(number=number, category=category, content=content, title=title)
+
+
+def fetch_atom(site, *entries: str, **feed):
+    body = "".join(entries)
+    site.pages[PHP] = f'<feed xmlns="http://www.w3.org/2005/Atom">{body}</feed>'.encode()
+    return rss.fetch_advisories({"feeds": [{"name": "PHP news", "url": PHP, **feed}]})
+
+
+def test_an_atom_entry_is_normalised(site) -> None:
+    result = fetch_atom(site, atom_entry(title="Upcoming Critical PHP Security Release"))
+
+    assert result.advisories == [
+        {
+            "ghsa_id": "https://www.php.net/archive/2026.php#1",
+            "cve_id": None,
+            # Not the front page, where it is only until there is newer news.
+            "html_url": "https://www.php.net/archive/2026.php#1",
+            "summary": "Upcoming Critical PHP Security Release",
+            "description": "Scheduled for 17 December, see "
+            "[downloads](<https://www.php.net/downloads>).\n\nUse \\<b\\> with care.",
+            "severity": None,
+            "published_at": "2026-12-16T18:30:14+00:00",
+            "repo": "rss:PHP news",
+        }
+    ]
+    assert result.oldest == {"rss:PHP news": datetime(2026, 12, 16, 18, 30, 14, tzinfo=UTC)}
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ('<content type="html">&lt;p&gt;One &amp;lt; two&lt;/p&gt;</content>', "One \\< two"),
+        ("<content>1 &lt; 2 &amp;amp; 3</content>", "1 \\< 2 &amp; 3"),
+        ("<summary>In short.</summary>", "In short."),
+        ("", ""),
+    ],
+)
+def test_every_kind_of_atom_text_is_read(site, content, expected) -> None:
+    (advisory,) = fetch_atom(site, atom_entry(content=content)).advisories
+
+    assert advisory["description"] == expected
+
+
+def test_an_atom_entry_with_little_in_it_is_still_read(site) -> None:
+    entry = (
+        "<entry><title>News</title><id>tag:1</id><updated>2026-12-17T08:00:00Z</updated></entry>"
+    )
+
+    (advisory,) = fetch_atom(site, entry).advisories
+
+    assert (advisory["ghsa_id"], advisory["html_url"]) == ("tag:1", "")
+    assert advisory["published_at"] == "2026-12-17T08:00:00+00:00"
+
+
+def test_only_the_chosen_category_is_kept(site) -> None:
+    news = [atom_entry(1, "conferences"), atom_entry(2, "security"), atom_entry(3, "releases")]
+
+    assert len(fetch_atom(site, *news).advisories) == 3
+    (advisory,) = fetch_atom(site, *news, category="Security").advisories
+    assert advisory["ghsa_id"].endswith("#2")
+
+    site.pages[MODULES] = document(item(1, category="core"), item(2, category="contrib"))
+    result = rss.fetch_advisories({"feeds": [{"name": "x", "url": MODULES, "category": "core"}]})
+    assert [a["ghsa_id"] for a in result.advisories] == ["DRUPAL-CONTRIB-2026-1"]
+
+
+def test_a_category_that_matches_nothing_is_reported(site) -> None:
+    result = fetch_atom(site, atom_entry(1, "conferences"), category="securty")
+
+    assert (result.advisories, result.failed) == ([], [])
+    assert result.succeeded == ["rss:PHP news"]
+    assert "securty" in result.warnings[0]
+
+
+def test_an_advance_notice_is_announced(site) -> None:
+    """It has no rating, but the advisory itself only comes with the release."""
+    (notice,) = fetch_atom(site, atom_entry()).advisories
+    notice["published_at"] = days_ago(0.1).isoformat()
+
+    assert advisories_to_announce([notice], [], notifications.Settings("critical")) == [notice]

@@ -235,6 +235,11 @@ feeds:
       # them in advance in the same posts.
       - name: Node.js
         url: https://nodejs.org/en/feed/vulnerability.xml
+      # Notice of critical releases the day before, and what to do about them after. The
+      # category leaves out PHP's other releases and conferences.
+      - name: PHP news
+        url: https://www.php.net/feed.atom
+        category: security
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products

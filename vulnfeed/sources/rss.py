@@ -1,4 +1,4 @@
-"""Advisories from a project's own RSS feed.
+"""Advisories from a project's own RSS or Atom feed.
 
 For projects that publish on their own site. It is the only place that has
 Drupal's risk ratings, which come in each item's title:
@@ -7,12 +7,16 @@ Drupal's risk ratings, which come in each item's title:
 
 A feed lists only the latest items, so `SourceResult.oldest` records how far back
 it went. Without that, whatever has scrolled off would look withdrawn.
+
+Some projects also give notice here of a critical release that is still to come. PHP's
+are among its other news, so a feed can be limited to one category.
 """
 
 import logging
 import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 from xml.etree import ElementTree
@@ -24,6 +28,8 @@ from vulnfeed.sources.http import get_with_retries
 log = logging.getLogger("vulnfeed")
 
 LABEL_PREFIX = "rss:"
+
+ATOM = "{http://www.w3.org/2005/Atom}"
 
 # Drupal has five levels. Its "critical" keeps that name here, so that an item and
 # the advisory it links to say the same.
@@ -173,14 +179,53 @@ def to_markdown(html: str, base_url: str) -> str:
     return builder.text.strip()
 
 
+def _atom_html(entry: ElementTree.Element) -> str:
+    """An Atom entry's text as HTML, which it can hold in three ways."""
+    content = entry.find(f"{ATOM}content")
+    if content is None:
+        content = entry.find(f"{ATOM}summary")
+    if content is None:
+        return ""
+    if content.get("type") == "xhtml":
+        for element in content.iter():
+            # Otherwise every tag is written with a prefix, as in <html:p>.
+            element.tag = element.tag.rpartition("}")[2]
+        return "".join(ElementTree.tostring(child, encoding="unicode") for child in content)
+    text = content.text or ""
+    return text if content.get("type") == "html" else escape(text)
+
+
+def _from_atom(entry: ElementTree.Element) -> ElementTree.Element:
+    """An Atom entry as the RSS item it would have been."""
+    links = {link.get("rel", "alternate"): link.get("href") for link in entry.iter(f"{ATOM}link")}
+    fields = {
+        "title": entry.findtext(f"{ATOM}title"),
+        # PHP's main link is to its front page, which the news soon leaves.
+        "link": links.get("via") or links.get("alternate"),
+        "description": _atom_html(entry),
+        "guid": entry.findtext(f"{ATOM}id"),
+        "pubDate": entry.findtext(f"{ATOM}published") or entry.findtext(f"{ATOM}updated"),
+    }
+    item = ElementTree.Element("item")
+    for tag, text in fields.items():
+        ElementTree.SubElement(item, tag).text = text
+    for category in entry.iter(f"{ATOM}category"):
+        ElementTree.SubElement(item, "category").text = category.get("term")
+    return item
+
+
 def fetch_items(url: str) -> list[ElementTree.Element]:
     """Fetch a feed's items. One without any is an error, as these are never empty."""
-    items = ElementTree.fromstring(get_with_retries(url, headers={}).content).findall(
-        "channel/item"
-    )
+    root = ElementTree.fromstring(get_with_retries(url, headers={}).content)
+    items = root.findall("channel/item") or [_from_atom(e) for e in root.findall(f"{ATOM}entry")]
     if not items:
-        raise ValueError(f"{url} is not an RSS feed with items in it")
+        raise ValueError(f"{url} is not an RSS or Atom feed with items in it")
     return items
+
+
+def _is_in_category(item: ElementTree.Element, category: str) -> bool:
+    names = {(element.text or "").strip().lower() for element in item.findall("category")}
+    return category.strip().lower() in names
 
 
 def _advisory_id(title: str) -> str | None:
@@ -193,10 +238,14 @@ def _advisory_id(title: str) -> str | None:
 
 
 def _published_at(item: ElementTree.Element) -> str | None:
-    try:
-        return parsedate_to_datetime(item.findtext("pubDate") or "").astimezone(UTC).isoformat()
-    except (TypeError, ValueError):
-        return None
+    date = item.findtext("pubDate") or ""
+    # Atom's format, then RSS's.
+    for parse in (datetime.fromisoformat, parsedate_to_datetime):
+        try:
+            return parse(date).astimezone(UTC).isoformat()
+        except (TypeError, ValueError):
+            continue
+    return None
 
 
 def normalise(item: ElementTree.Element, label: str) -> dict:
@@ -235,7 +284,12 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
     for feed in entries(feed_config, "feeds"):
         label = feed_label(feed)
         try:
-            advisories = result.normalise_all(label, fetch_items(feed["url"]), normalise)
+            items = fetch_items(feed["url"])
+            if category := str(feed.get("category") or ""):
+                items = [item for item in items if _is_in_category(item, category)]
+                if not items:
+                    result.record_warning(f"Nothing in {label} has the category {category!r}")
+            advisories = result.normalise_all(label, items, normalise)
         except Exception as exc:
             result.record_failure(label, exc)
             continue
