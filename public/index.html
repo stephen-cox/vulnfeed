@@ -1605,7 +1605,7 @@
         <span class="badge high">HIGH</span>
         <span class="origin">MariaDB/server</span>
       </div>
-      <a class="summary" href="https://github.com/MariaDB/server/security/advisories/GHSA-m8hp-wc7h-hxxj">Unauthorized file access via CONNECT engine file conversion UDFs </a>
+      <a class="summary" href="https://github.com/MariaDB/server/security/advisories/GHSA-m8hp-wc7h-hxxj">Unauthorized file access via CONNECT engine file conversion UDFs</a>
       <div class="advisory-meta"><span>16 Dec 2026</span><span>CVSS 8.3 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:H)</span></div>
     </li>
     <li class="advisory">
@@ -7681,15 +7681,20 @@
     <li>composer/composer</li>
     <li>containerd/containerd</li>
     <li>docker/cli</li>
+    <li>docker/compose</li>
     <li>espocrm/espocrm</li>
     <li>grafana/grafana</li>
     <li>icinga/icinga2</li>
+    <li>icinga/icingadb-web</li>
+    <li>icinga/icingaweb2</li>
     <li>indico/indico</li>
     <li>kimai/kimai</li>
     <li>MariaDB/server</li>
     <li>mautic/mautic</li>
+    <li>moby/buildkit</li>
     <li>moby/moby</li>
     <li>open-webui/open-webui</li>
+    <li>opencontainers/runc</li>
     <li>php/php-src</li>
     <li>redis/redis</li>
     <li>RocketChat/Rocket.Chat</li>
@@ -7713,8 +7718,11 @@
     <li>go:github.com/containerd/containerd</li>
     <li>go:github.com/containerd/containerd/v2</li>
     <li>go:github.com/docker/cli</li>
+    <li>go:github.com/docker/compose/v2</li>
     <li>go:github.com/docker/docker</li>
     <li>go:github.com/moby/moby/v2</li>
+    <li>go:github.com/moby/buildkit</li>
+    <li>go:github.com/opencontainers/runc</li>
     <li>go:github.com/grafana/grafana</li>
     <li>go:github.com/traefik/traefik/v2</li>
     <li>go:github.com/traefik/traefik/v3</li>
@@ -7724,6 +7732,57 @@
     <li>npm:rocket.chat</li>
     <li>npm:@rocket.chat/livechat</li>
     <li>npm:@rocket.chat/message-parser</li>
+  </ul>
+  <p>The CVE list, by product</p>
+  <ul class="targets">
+    <li>Apache HTTP Server</li>
+    <li>Apache Solr</li>
+    <li>argo-cd</li>
+    <li>CiviCRM</li>
+    <li>Cisco Secure Endpoint</li>
+    <li>ClamAV</li>
+    <li>composer</li>
+    <li>containerd</li>
+    <li>Docker Buildx</li>
+    <li>Docker CLI</li>
+    <li>Docker Compose</li>
+    <li>Docker Engine</li>
+    <li>Elasticsearch</li>
+    <li>EspoCRM</li>
+    <li>GitLab</li>
+    <li>Grafana OSS</li>
+    <li>icinga2</li>
+    <li>icingadb-web</li>
+    <li>icingaweb2</li>
+    <li>indico</li>
+    <li>Jenkins</li>
+    <li>kimai</li>
+    <li>Kubernetes/*</li>
+    <li>MariaDB Server</li>
+    <li>Matomo</li>
+    <li>mautic/core</li>
+    <li>moby/*</li>
+    <li>MongoDB Server</li>
+    <li>Moodle</li>
+    <li>MySQL Server</li>
+    <li>NGINX Open Source</li>
+    <li>nodejs node</li>
+    <li>Open WebUI</li>
+    <li>OpenSSH</li>
+    <li>PHP</li>
+    <li>Postfix</li>
+    <li>PostgreSQL</li>
+    <li>redis</li>
+    <li>Rocket.Chat</li>
+    <li>runc</li>
+    <li>taiga-back</li>
+    <li>taiga-front</li>
+    <li>Traefik</li>
+    <li>Varnish Cache</li>
+    <li>Vinyl Cache</li>
+    <li>WordPress</li>
+    <li>wordpress-develop</li>
+    <li>Zammad</li>
   </ul>
   <p>CVEs from OSV.dev, by repository or package</p>
   <ul class="targets">
@@ -7740,6 +7799,8 @@
     <li>gitlab.com/gitlab-org/gitlab</li>
     <li>grafana/grafana</li>
     <li>icinga/icinga2</li>
+    <li>icinga/icingadb-web</li>
+    <li>icinga/icingaweb2</li>
     <li>indico/indico</li>
     <li>jenkinsci/jenkins</li>
     <li>kimai/kimai</li>
@@ -7747,6 +7808,7 @@
     <li>MariaDB/server</li>
     <li>matomo-org/matomo</li>
     <li>mautic/mautic</li>
+    <li>moby/buildkit</li>
     <li>moby/moby</li>
     <li>mongodb/mongo</li>
     <li>moodle/moodle</li>
@@ -7754,6 +7816,7 @@
     <li>nginx/nginx</li>
     <li>nodejs/node</li>
     <li>open-webui/open-webui</li>
+    <li>opencontainers/runc</li>
     <li>openssh/openssh-portable</li>
     <li>php/php-src</li>
     <li>redis/redis</li>
@@ -7767,30 +7830,25 @@
     <li>zammad/zammad</li>
     <li>Packagist:drupal/core</li>
     <li>Packagist:drupal/*</li>
-    <li>Bitnami:apache</li>
-    <li>Bitnami:elasticsearch</li>
-    <li>Bitnami:grafana</li>
-    <li>Bitnami:mariadb</li>
-    <li>Bitnami:mongodb</li>
-    <li>Bitnami:nginx</li>
-    <li>Bitnami:node</li>
-    <li>Bitnami:php</li>
-    <li>Bitnami:postgresql</li>
-    <li>Bitnami:redis</li>
-    <li>Bitnami:solr</li>
     <li>Ubuntu:apache2</li>
     <li>Ubuntu:clamav</li>
     <li>Ubuntu:containerd-app</li>
+    <li>Ubuntu:docker.io-app</li>
+    <li>Ubuntu:mariadb</li>
     <li>Ubuntu:matomo</li>
     <li>Ubuntu:mysql-8.0</li>
     <li>Ubuntu:mysql-8.4</li>
     <li>Ubuntu:nginx</li>
     <li>Ubuntu:openssh</li>
+    <li>Ubuntu:php8.1</li>
+    <li>Ubuntu:php8.3</li>
+    <li>Ubuntu:php8.5</li>
     <li>Ubuntu:postfix</li>
     <li>Ubuntu:postgresql-16</li>
     <li>Ubuntu:postgresql-18</li>
+    <li>Ubuntu:redis</li>
+    <li>Ubuntu:runc-app</li>
     <li>Ubuntu:varnish</li>
-    <li>Debian:kubernetes</li>
     <li>Debian:nodejs</li>
     <li>Debian:postfix</li>
   </ul>
@@ -7802,6 +7860,23 @@
     <li>Matomo changelog</li>
     <li>Node.js</li>
     <li>PHP news</li>
+    <li>GitLab</li>
+    <li>Grafana</li>
+    <li>Solr</li>
+    <li>Elasticsearch</li>
+    <li>Kubernetes</li>
+    <li>Varnish</li>
+    <li>nginx</li>
+    <li>ClamAV</li>
+    <li>WordPress</li>
+    <li>MongoDB</li>
+    <li>PostgreSQL</li>
+    <li>Jenkins</li>
+    <li>Jenkins announcements</li>
+    <li>CiviCRM</li>
+    <li>CiviCRM releases</li>
+    <li>Icinga</li>
+    <li>Postfix</li>
   </ul>
   <p>Known exploited vulnerabilities, by product</p>
   <ul class="targets">
