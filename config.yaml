@@ -223,11 +223,16 @@ feeds:
         url: https://www.drupal.org/security/rss.xml
       - name: Drupal modules
         url: https://www.drupal.org/security/contrib/rss.xml
+      # Notice of critical releases a day or two ahead, sometimes PHP's too. There are
+      # about ten a year, and some are about policy. With no rating, all are alerts.
+      - name: Drupal announcements
+        url: https://www.drupal.org/security/psa/rss.xml
       # Every release, as Matomo announces security fixes here and rarely has a CVE for
       # them. They have no rating, so each one is also sent as an alert.
       - name: Matomo changelog
         url: https://matomo.org/changelog/feed/
-      # On the day of each release, before its CVEs reach the lists above.
+      # Each security release, before its CVEs reach the lists above. Node.js announces
+      # them in advance in the same posts.
       - name: Node.js
         url: https://nodejs.org/en/feed/vulnerability.xml
 
