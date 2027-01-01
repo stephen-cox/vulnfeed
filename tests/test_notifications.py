@@ -478,6 +478,27 @@ def test_rocketchat_payload_cannot_ping_or_format() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("advisory_id", "title"),
+    [
+        ("USN-9888-4", "USN-9888-4"),
+        ("tag:blogger.com,1999:blog-23", "blog.example"),
+        ("https://blog.example/?p=1", "blog.example"),
+        ("175a49e2-b0ac-4a8f-8640-67c3f9775ece", "blog.example"),
+    ],
+)
+def test_an_alert_without_an_advisory_number_says_where_its_link_goes(advisory_id, title) -> None:
+    payload = rocketchat_payload(ghsa_id=advisory_id, html_url="https://blog.example/news/1")
+
+    assert payload["attachments"][0]["title"] == title
+
+
+def test_an_advisory_without_a_number_or_a_link_still_has_a_title() -> None:
+    payload = rocketchat_payload(ghsa_id="tag:x", html_url="")
+
+    assert payload["attachments"][0]["title"] == "tag:x"
+
+
 def rocketchat_fields(**extra) -> dict[str, str]:
     fields = rocketchat_payload(**extra)["attachments"][0]["fields"]
     return {field["title"]: field["value"] for field in fields}
@@ -537,6 +558,21 @@ def test_the_start_of_a_drupal_advisory_is_its_description() -> None:
     description = "Project: Key auth\n\nDate: 2026-December-16\n\nDescription: It lets you in."
 
     assert rocketchat_texts(description=description)[1] == "It lets you in."
+
+
+@pytest.mark.parametrize(
+    ("description", "excerpt"),
+    [
+        (
+            "[This is on the web at\nhttps://postfix.example/3.11.8.html]\n\nIt fixes a bug.",
+            "It fixes a bug.",
+        ),
+        ("[Security] It fixes a bug.", "[Security] It fixes a bug."),
+    ],
+)
+def test_a_note_about_where_to_read_it_is_left_out(description, excerpt) -> None:
+    """Postfix's announcements start with one."""
+    assert rocketchat_texts(description=description)[1] == excerpt
 
 
 def test_a_title_made_from_the_text_is_not_followed_by_the_same_text() -> None:

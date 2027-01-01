@@ -30,6 +30,7 @@ Go through the sources of every app. Each should report an advisory as soon as i
 - [x] #4 A change of sources does not announce anything that was already published
 - [x] #5 The workflow is scheduled every hour, and the README says how to start it on time from elsewhere
 - [x] #6 The sources are checked against the live services, and alerts in a real Rocket.Chat
+- [x] #7 Every app that publishes advisories has a source for them, and for notice of critical releases if it gives any
 <!-- AC:END -->
 
 ## Definition of Done
@@ -51,9 +52,11 @@ GitHub started 3 of the 14 runs that were due in the first day of the two-hourly
 
 **Detail.** Items list the affected versions, and each release of Ubuntu or Debian with the version of the package that has the fix. CISA's entries take these from the advisory for the same CVE. For the Linux kernel, where there is none, they come from Ubuntu's record. Alerts have the score, date, versions, fixes and first lines of the advisory. An item's severity is the worst that the CVE's author gave, in words or as a score. Apache rated CVE-2026-119618 critical, and it was published as high.
 
-**Coverage.** Added Docker Compose, BuildKit, runc, Icinga Web 2 and Icinga DB Web, and Ubuntu's Docker, MariaDB, PHP, Redis and runc.
+**Coverage.** CiviCRM was only checked against CISA's list, so none of its advisories were in the feed. Those of 2026 are numbered up to 99, without the ones for extensions. It now has two sources: its advisories, and its release posts, because the first only lists ten and it has published 29 in a day. Postfix's announcements come from the archive of its mailing list. Its releases since June fix flaws that have no CVE, and that Ubuntu had not fixed by the end of the year. Jenkins gives notice of its advisories on a mailing list as well, and Icinga on its blog. Notice of a critical release of Drupal or PHP is now rated critical instead of unknown.
+
+Also added: Docker Compose, BuildKit, runc, Icinga Web 2 and Icinga DB Web, and Ubuntu's Docker, MariaDB, PHP, Redis and runc.
 
 Leaving the feed: 16 items that only Bitnami had, none of them critical. The CVE list has every one of those published since November.
 
-Not changed: Rocket.Chat publishes its advisories 30 days after a fix. Postfix has no feed, and fixes flaws without a CVE. Drupal is not read from the CVE list because its own feeds are faster.
+Not changed: Rocket.Chat publishes its advisories 30 days after a fix. Drupal is not read from the CVE list because its own feeds are faster.
 <!-- SECTION:FINAL_SUMMARY:END -->

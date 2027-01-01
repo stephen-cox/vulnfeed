@@ -344,6 +344,32 @@ feeds:
       - name: Jenkins
         url: https://www.jenkins.io/security/advisories/rss.xml
         follow_links: true
+      # Notice of those, one to seven days ahead. Jenkins only sends it to a mailing list.
+      # It says how severe the worst is, so only notice of a critical one is an alert.
+      - name: Jenkins announcements
+        url: https://www.mail-archive.com/jenkinsci-advisories@googlegroups.com/maillist.xml
+        match: pre-announcement
+        follow_links: true
+      # Extensions included. CiviCRM's are in no other source, as they rarely have a CVE.
+      - name: CiviCRM
+        url: https://civicrm.org/advisories.xml
+        follow_links: true
+      # Every security release, with all that it fixes. That can be 30 at once, and the
+      # feed above only has the latest ten.
+      - name: CiviCRM releases
+        url: https://civicrm.org/blog/feed
+        match: security release
+        follow_links: true
+      # Notice of critical releases a few days ahead, and some about security in general.
+      - name: Icinga
+        url: https://icinga.com/blog/feed/
+        match: security
+        follow_links: true
+      # Every release. Most fix flaws that never get a CVE, so nobody else reports them.
+      # Postfix only announces them on a mailing list.
+      - name: Postfix
+        url: https://www.mail-archive.com/postfix-announce@postfix.org/maillist.xml
+        follow_links: true
 
   # Vulnerabilities CISA has seen being exploited. Names are matched against its
   # "vendor product" text, so "wordpress core" leaves out plugins. Most products

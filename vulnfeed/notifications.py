@@ -11,6 +11,7 @@ import textwrap
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from html import escape, unescape
+from urllib.parse import urlsplit
 
 from vulnfeed.advisory import (
     affected_packages,
@@ -110,7 +111,17 @@ def _excerpt(advisory: dict) -> str:
     if text.startswith("Project: "):
         # Drupal's begin with a list of facts, most of which an alert has already.
         text = text.partition(" Description: ")[2] or text
+    # Postfix's begin with where to find them on its site.
+    text = re.sub(r"^\[[^]]{20,}\] ", "", text)
     return textwrap.shorten(text, MAX_EXCERPT_LENGTH, placeholder="…")
+
+
+def _link_text(advisory: dict) -> str:
+    """The number of an advisory, or the site that it is on if it has none."""
+    advisory_id = advisory["ghsa_id"]
+    # Otherwise it is an address, or whatever else a feed tells its items apart by.
+    has_number = re.fullmatch(r"[A-Z][\w-]+", advisory_id)
+    return advisory_id if has_number else urlsplit(advisory["html_url"]).netloc or advisory_id
 
 
 def _as_code(line: str) -> str:
@@ -200,7 +211,7 @@ def _rocketchat_payload(advisory: dict) -> dict:
 
     attachment = {
         # Long titles are cut short on screen, so the summary cannot go here.
-        "title": advisory["ghsa_id"],
+        "title": _link_text(advisory),
         "title_link": advisory["html_url"],
         "text": summary,
         "mrkdwn_in": [],

@@ -151,6 +151,8 @@ def test_severity_comes_from_the_title(site, title, severity) -> None:
     [
         ("Drupal core - Critical - XSS - SA-CORE-2026-020", "DRUPAL-CORE-2026-020"),
         ("CIVI-SA-2026-24: RCE via File API", "CIVI-SA-2026-24"),
+        ("CIVI-CONTRIB-2026-PQ9-JP9: Zapier", "CIVI-CONTRIB-2026-PQ9-JP9"),
+        ("CIVI-CONTRIB-2026-528-XVQ: CKEditor 5", "CIVI-CONTRIB-2026-528-XVQ"),
         ("Kibana 9.5.8 Security Update (ESA-2026-v7mr-xjf7)", "ESA-2026-v7mr-xjf7"),
         ("Kibana 9.5.8 Security Update (ESA-2026-1234-5678)", "ESA-2026-1234-5678"),
         ("VSV00020 Vinyl Cache workspace overflow", "VSV00020"),
@@ -543,6 +545,11 @@ def test_a_rating_is_read_from_the_text(site) -> None:
         ("<p>CVSS:3.1/AV:N/nonsense. Severity: high</p>", "high"),
         # Only a label counts, as prose can be about anything.
         ("<p>A critical fix. The severity is unknown. Low risk.</p>", None),
+        # Or what a notice says about a release that is still to come.
+        ("<p>The highest\nseverity is &quot;High&quot;.</p>", "high"),
+        ("<p>The highest severity is CRITICAL.</p>", "critical"),
+        ("<p>This release addresses five low-impact problems.</p>", "low"),
+        ("<p>A high-impact release. Critical-impact systems are not affected.</p>", None),
         # With several CVEs there is no telling which one it is for.
         (f"<p>CVE-2026-1111: {V3_MEDIUM}. CVE-2026-2222: to follow.</p>", None),
         # Unless each has one, or it cannot get any worse.
@@ -647,6 +654,10 @@ def test_earlier_matches_stay_published_when_none_are_left(site) -> None:
         ("", ""),
         ("javascript:alert(1)", ""),
         ("http://[bad", ""),
+        # The feed itself came over HTTPS, so its site has that.
+        ("http://www.drupal.org/cve-1.html", "https://www.drupal.org/cve-1.html"),
+        ("http://www.drupal.org.evil.example/", "http://www.drupal.org.evil.example/"),
+        ("http://other.example/", "http://other.example/"),
     ],
 )
 def test_a_link_is_completed_from_the_feeds_address(site, link, expected) -> None:
@@ -756,6 +767,107 @@ def test_the_text_can_come_from_the_page_that_an_item_links_to(site) -> None:
         f"#### Use-after-free (CVE-2026-5555)\n\n{V4_CRITICAL}\n- Affects 24.x.\n\n```\nnpm i\n```"
     )
     assert (advisory["cve_id"], advisory["severity"]) == ("CVE-2026-5555", "critical")
+
+
+# The markup of an advisory on civicrm.org, shortened. Its site runs on a later version of
+# Drupal, where a field's name has no colon.
+CIVICRM_PAGE = """\
+<html><body><div><h1 class="page-header"><span>Zapier</span></h1></div>
+<div class="container"><section><article class="advisory">
+<div class="field field--name-body field--item"><p>Anyone can register a webhook.</p></div>
+<div class="field field--name-field-sa-risk field--label-above">
+  <div class="field--label">Security Risk</div>
+  <div class="field--item">Highly Critical</div>
+</div>
+<div class="field field--name-field-sa-affected-versions field--label-above">
+  <div class="field--label">Affected Versions</div>
+  <div class="field--item"><p>Zapier (<code>zapier_x</code>) v1.0 and earlier</p></div>
+</div>
+<div class="field field--name-field-sa-fixed-versions field--label-above">
+  <div class="field--label">Fixed Versions</div><div class="field--item"><p>v1.1</p></div>
+</div>
+<div class="field field--name-field-sa-credits field--label-above">
+  <div class="field--label">Credits</div><div class="field--item"><p>Someone</p></div>
+</div></article></section></div><section><h2>Work with an expert</h2></section><footer>x</footer>
+</body></html>"""
+
+
+def test_a_page_with_a_field_for_everything_is_read(site) -> None:
+    site.pages[NODE] = CIVICRM_PAGE.encode()
+    (advisory,) = follow(
+        site, item(title="CIVI-CONTRIB-2026-PQ9-JP9: Zapier", link=NODE)
+    ).advisories
+
+    assert advisory["description"] == (
+        "Anyone can register a webhook.\n\n"
+        "Security Risk: Highly Critical\n\n"
+        "Affected Versions: Zapier (`zapier_x`) v1.0 and earlier\n\n"
+        "Fixed Versions: v1.1"
+    )
+    assert advisory["severity"] == "critical"
+    assert affected_packages(advisory) == ["Zapier (zapier_x) v1.0 and earlier (patched: v1.1)"]
+
+
+def test_affected_versions_can_be_known_without_the_fixed_ones(site) -> None:
+    site.pages[NODE] = CIVICRM_PAGE.replace("Fixed Versions", "Fixed In").encode()
+    (advisory,) = follow(site, item(title="Zapier", link=NODE)).advisories
+
+    assert affected_packages(advisory) == ["Zapier (zapier_x) v1.0 and earlier"]
+
+
+def test_a_blog_post_starts_with_its_text(site) -> None:
+    """An alert only has room for the first few lines."""
+    site.pages[NODE] = b"""<h1>Security Release</h1><article><div class="panel">
+<div class="panel-pane pane-node-created"><span>Published</span><div>2026-12-02</div></div>
+<div class="panel-pane pane-node-author"><span>Written by</span><div>dev-team</div></div></div>
+<div class="content"><p>There has been a security release.</p></div></article>"""
+    (advisory,) = follow(site, item(title="Security Release", link=NODE)).advisories
+
+    assert advisory["description"] == "There has been a security release."
+
+
+# The markup of an e-mail on mail-archive.com, shortened.
+MAIL_PAGE = """\
+<html><body><h1><span>[pfx-ann] Postfix 3.11.8</span></h1><p>Mon, 23 Nov 2026 CVE-2020-0001</p>
+<div itemprop="articleBody" class="msgBody">
+<!--X-Body-of-Message-->
+<pre>See <a rel="nofollow" href="https://www.postfix.org/">https://www.postfix.org/</a></pre><pre>
+
+Relevant if your configuration has &quot;&lt;=&quot; in it.
+
+This release addresses medium-impact problems
+that need to be fixed.
+
+Bugs
+----
+
+  * &quot;&gt;=&quot; was ignored. This is
+    CVE-2026-5555.
+
+{ending}
+Postfix-announce mailing list. To unsubscribe, CVE-2020-0002
+</pre>
+
+</div>
+<div class="msgButtons margintopdouble"><a href="msg00115.html">Previous message</a></div>
+</body></html>"""
+
+
+@pytest.mark.parametrize("ending", ["_" * 47, "-- ", "--"])
+def test_an_email_in_the_archive_of_a_mailing_list_is_read(site, ending) -> None:
+    """Postfix announces its releases on a mailing list, and nowhere else."""
+    site.pages[NODE] = MAIL_PAGE.format(ending=ending).encode()
+    old_address = NODE.replace("https:", "http:")
+    (advisory,) = follow(site, item(title="[pfx-ann] Postfix 3.11.8", link=old_address)).advisories
+
+    assert (advisory["summary"], advisory["html_url"]) == ("Postfix 3.11.8", NODE)
+    assert (advisory["severity"], advisory["cve_id"]) == ("medium", "CVE-2026-5555")
+    html = MARKDOWN.render(advisory["description"])
+    assert "<p>This release addresses medium-impact problems\nthat need to be fixed.</p>" in html
+    assert (
+        "Bugs</h2>\n<ul>\n<li>&quot;&gt;=&quot; was ignored. This is\nCVE-2026-5555.</li>" in html
+    )
+    assert "mailing list" not in html
 
 
 def test_titles_are_still_published_if_a_page_cannot_be_read(site) -> None:

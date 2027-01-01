@@ -140,7 +140,9 @@ the items with some text in their title or link, ignoring capitals. It can be a 
 an item needs all of them. Finding none is not reported, as there may just be nothing new.
 
 Some feeds have nothing but titles. With `follow_links: true` the text comes from the pages that
-the latest ten items link to, if they are on the same site as the feed.
+the latest ten items link to, if they are on the same site as the feed. This is also how to follow
+a project that only sends e-mails: [mail-archive.com](https://www.mail-archive.com) has a feed of
+many mailing lists, at `https://www.mail-archive.com/<address of the list>/maillist.xml`.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)

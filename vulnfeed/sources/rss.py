@@ -13,7 +13,8 @@ it went. Without that, whatever has scrolled off would look withdrawn.
 Some projects also give notice here of a critical release that is still to come. PHP's
 are among its other news, so a feed can be limited to one category, or to the items
 with some text in their title or link. Where a feed has nothing but titles, as Node.js's
-does, the text can come from the pages it links to.
+does, the text can come from the pages it links to. Those can be e-mails as well: Postfix
+only announces its releases on a mailing list, which mail-archive.com has a feed of.
 """
 
 import json
@@ -64,6 +65,7 @@ RATINGS = {
 
 ADVISORY_ID = re.compile(
     r"\b(?!CVE-)[A-Z][A-Z-]*(?:-\d+){2,}\b(?!-)"
+    r"|\bCIVI-CONTRIB-\d{4}-[0-9A-Z]{3}-[0-9A-Z]{3}\b"  # Those of CiviCRM's extensions
     r"|\bESA-\d{4}-[0-9a-z]{4}-[0-9a-z]{4}\b"  # Elastic's
     r"|\bVSV\d{5}\b"  # Varnish's
 )
@@ -77,9 +79,14 @@ CVSS_SCORE = re.compile(
     r"\bCVSS(?:[\s-]*v?[234](?:\.[01])?\b(?!\.\d))?+[^\d\n]{0,40}?"
     r"\b(10\.0|\d\.\d|(?:10|\d)(?=[ \t]*(?:[.,;)\n]|$)))\b(?![./]\w)"
 )
-# As a label: "Severity: high", or a heading with the rating under it.
+# As a label: "Severity: high", or a heading with the rating under it. In a sentence:
+# "The highest severity is 'High'." Postfix says what a release is for: "This release
+# addresses medium-impact problems".
+RATING = "|".join(sorted(RATINGS, key=len, reverse=True))
 SEVERITY_LABEL = re.compile(
-    rf"\bseverity[:\s]*({'|'.join(sorted(RATINGS, key=len, reverse=True))})\b", re.IGNORECASE
+    rf"\b(?:severity|security risk)(?:\s+is)?[:\s'\"]*({RATING})\b"
+    rf"|\b({RATING})-impact\s+problems\b",
+    re.IGNORECASE,
 )
 SEVERITIES = ("critical", "high", "medium", "low")
 # As Drupal writes them: "Affected versions: <10.6.24 || >=11.0.0 <11.4.15".
@@ -87,12 +94,29 @@ VERSION_LIMITS = r"(?:[<>]=?\s*[\w.-]+\s*)+"
 AFFECTED_VERSIONS = re.compile(
     rf"\bAffected versions:\s*({VERSION_LIMITS}(?:\|\|\s*{VERSION_LIMITS})*)", re.IGNORECASE
 )
+# In words, as on CiviCRM's pages: "Affected Versions: CiviCRM v6.20.x and earlier".
+VERSIONS_IN_WORDS = re.compile(r"^(Affected|Fixed) Versions: (.+)$", re.MULTILINE)
 
-# Long lists of people at the end of every Drupal advisory.
+# The name of a mailing list, in front of every subject.
+LIST_NAME = re.compile(r"^\[[a-z][\w-]*\] ")
+# An e-mail on a page of mail-archive.com, and what comes after the text in it: a
+# signature, or what the list adds to every message.
+MESSAGE = re.compile(r'<!--X-Body-of-Message-->(.*?)<div class="msgButtons', re.DOTALL)
+END_OF_MESSAGE = re.compile(r"^(?:-- ?|_{20,})$", re.MULTILINE)
+
+# The names of fields, in Drupal 7 and later.
+LABEL_CLASSES = {"field-label", "field--label"}
 SKIPPED_CLASSES = {
+    # Long lists of people at the end of every advisory from Drupal and CiviCRM.
     "field-name-field-sa-reported-by",
     "field-name-field-sa-fixed-by",
     "field-name-field-sa-coordinated-by",
+    "field--name-field-sa-credits",
+    # Who wrote a post and when, on CiviCRM's and Icinga's blogs, and Icinga's other posts.
+    "pane-node-created",
+    "pane-node-author",
+    "et_pb_title_meta_container",
+    "blog_recommendation",
 }
 # What is on a page besides its text.
 SKIPPED_TAGS = {"script", "style", "svg", "nav", "button"}
@@ -175,7 +199,7 @@ class _MarkdownBuilder(HTMLParser):
             self.in_code = True
         elif tag == "a":
             self._open_link((values.get("href") or "").strip())
-        elif "field-label" in classes:
+        elif classes & LABEL_CLASSES:
             self.in_label = True
 
     def handle_endtag(self, tag: str) -> None:
@@ -203,6 +227,8 @@ class _MarkdownBuilder(HTMLParser):
             else:
                 self.text += f"](<{link}>)"
         elif tag == "div" and self.in_label:
+            # Since Drupal 8 the colon comes from a style sheet.
+            self.text = self.text.rstrip(" :") + ": "
             self.in_label = False
             self.after_label = True
         elif tag in BLOCKS or tag in HEADINGS:
@@ -304,9 +330,12 @@ def fetch_items(url: str) -> list[ElementTree.Element]:
 def _complete_link(url: str, link: str) -> str:
     """A link as a full address. Some feeds leave out the site, as it is their own."""
     try:
-        return urljoin(url, link) if link else ""
+        link = urljoin(url, link) if link else ""
     except ValueError:
         return ""
+    # Others never changed theirs when the site moved to HTTPS.
+    site = url.removeprefix("https://").partition("/")[0]
+    return re.sub(rf"^http://(?={re.escape(site)}/)", "https://", link)
 
 
 def _is_in_category(item: ElementTree.Element, category: str) -> bool:
@@ -320,13 +349,26 @@ def _is_about(item: ElementTree.Element, wanted: list[str]) -> bool:
     return all(text.lower() in found for text in wanted)
 
 
-def _read_page(url: str) -> str:
+def _text_of_page(html: str) -> str:
     """The HTML of a page's text, without the menus and footer around it."""
-    html = get_with_retries(url, headers={}).content.decode("utf-8", "replace")
     # The title is the only <h1>, and the item has it already. Node.js puts a <section>
     # with the author after it.
     text = re.sub(r"^\s*<section>.*?</section>", "", html.partition("</h1>")[2], flags=re.DOTALL)
-    return re.split(r"</main>|<footer\b", text, maxsplit=1)[0]
+    return re.split(r"</article>|</main>|<footer\b", text, maxsplit=1)[0]
+
+
+def _message_on_page(html: str) -> str:
+    """The plain text of an e-mail, if the page is from the archive of a mailing list."""
+    found = MESSAGE.search(html)
+    text = unescape(re.sub(r"<[^>]+>", "", found[1])) if found else ""
+    return END_OF_MESSAGE.split(text, maxsplit=1)[0].strip()
+
+
+def _set_text(item: ElementTree.Element, tag: str, text: str) -> None:
+    element = item.find(tag)
+    if element is None:
+        element = ElementTree.SubElement(item, tag)
+    element.text = text
 
 
 def add_page_text(items: list[ElementTree.Element], site: str) -> None:
@@ -339,11 +381,12 @@ def add_page_text(items: list[ElementTree.Element], site: str) -> None:
         # A feed has no business sending this to read anything elsewhere.
         if urlsplit(link).netloc != urlsplit(site).netloc:
             continue
-        if html := _read_page(link):
-            element = item.find(FULL_TEXT)
-            if element is None:
-                element = ElementTree.SubElement(item, FULL_TEXT)
-            element.text = html
+        html = get_with_retries(link, headers={}).content.decode("utf-8", "replace")
+        if message := _message_on_page(html):
+            # The lists and headings that people type in an e-mail are those of Markdown.
+            _set_text(item, "markdown", message)
+        elif text := _text_of_page(html):
+            _set_text(item, FULL_TEXT, text)
 
 
 def _advisory_id(title: str) -> str | None:
@@ -403,11 +446,12 @@ def _rating(html: str, cves: int) -> tuple[str | None, dict | None]:
     If there are several CVEs each has to have a rating, unless one is critical already.
     The worst of them might otherwise be the one that is still to come.
     """
-    text = unescape(re.sub(r"<[^>]+>", " ", html))
+    # Only real tags: in the text of an e-mail, "<=" is just that.
+    text = unescape(re.sub(r"<[/!a-z][^>]*>", " ", html, flags=re.IGNORECASE))
     # Jenkins has the vector in the address of a link.
     vectors = _vector_scores(text) or _vector_scores(html)
     scores = vectors or [{"score": float(score)} for score in CVSS_SCORE.findall(text)]
-    labels = [RATINGS[rating.lower()] for rating in SEVERITY_LABEL.findall(text)]
+    labels = [RATINGS["".join(found).lower()] for found in SEVERITY_LABEL.findall(text)]
 
     worst = max(scores, key=lambda cvss: cvss["score"], default=None)
     severity = osv.rating_of(worst) or next((s for s in SEVERITIES if s in labels), None)
@@ -416,11 +460,19 @@ def _rating(html: str, cves: int) -> tuple[str | None, dict | None]:
     return severity, worst
 
 
-def _affected_versions(html: str) -> list[dict]:
-    """Version ranges that a text gives in a form that can be read."""
-    found = AFFECTED_VERSIONS.search(unescape(re.sub(r"<[^>]+>", " ", html)))
-    ranges = found[1].split("||") if found else []
-    return [{"vulnerable_version_range": " ".join(limits.split())} for limits in ranges]
+def _affected_versions(html: str, description: str) -> list[dict]:
+    """The versions that a text says are affected, as ranges or in words."""
+    if found := AFFECTED_VERSIONS.search(unescape(re.sub(r"<[^>]+>", " ", html))):
+        ranges = found[1].split("||")
+        return [{"vulnerable_version_range": " ".join(limits.split())} for limits in ranges]
+    # Without the backslashes that Markdown needs.
+    words = {
+        label: re.sub(r"\\(.)|`", r"\1", versions)
+        for label, versions in VERSIONS_IN_WORDS.findall(description)
+    }
+    if "Affected" not in words:
+        return []
+    return [{"vulnerable_version_range": words["Affected"], "patched_versions": words.get("Fixed")}]
 
 
 def _shortened(text: str, link: str) -> str:
@@ -439,16 +491,18 @@ def normalise(item: ElementTree.Element, label: str, page: str | None = None) ->
 
     `page` is where to send readers if the feed's own links are of no use.
     """
-    title = " ".join((item.findtext("title") or "").split())
+    title = LIST_NAME.sub("", " ".join((item.findtext("title") or "").split()))
     link = page or item.findtext("link") or ""
     # The description is often just the start of it.
     html = item.findtext(FULL_TEXT) or item.findtext("description") or ""
+    markdown = item.findtext("markdown") or ""
+    description = _shortened(markdown or to_markdown(html, link), link)
 
     guid = (item.findtext("guid") or "").strip()
 
     declared = _declared_cve(item, title)
     # More than one could mean that others are only mentioned.
-    cve_ids = {declared} if declared else set(CVE_ID.findall(f"{title} {html}"))
+    cve_ids = {declared} if declared else set(CVE_ID.findall(f"{title} {markdown or html}"))
     rating, cvss = _rating("\n".join(item.itertext()), len(cve_ids))
 
     # The CVE is shown next to the title in any case.
@@ -463,13 +517,16 @@ def normalise(item: ElementTree.Element, label: str, page: str | None = None) ->
         "cve_id": cve_ids.pop() if len(cve_ids) == 1 else None,
         "html_url": link if link.startswith(("https://", "http://")) else "",
         "summary": summary,
-        "description": item.findtext("markdown") or _shortened(to_markdown(html, link), link),
+        "description": description,
         "severity": _title_rating(title) or rating,
         "published_at": _published_at(item),
         "repo": label,
     } | {
         field: value
-        for field, value in {"cvss": cvss, "vulnerabilities": _affected_versions(html)}.items()
+        for field, value in {
+            "cvss": cvss,
+            "vulnerabilities": _affected_versions(html, description),
+        }.items()
         if value
     }
 
