@@ -263,6 +263,9 @@ feeds:
       - jenkins
       - kimai
       - kubernetes
+      # Only here, as it had over 9,000 CVEs in 2026. Severity does not narrow them down:
+      # hundreds were critical, and hardly any of the ones that got exploited were.
+      - linux kernel
       - mariadb
       - matomo
       - mautic
