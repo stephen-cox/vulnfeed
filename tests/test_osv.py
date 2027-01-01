@@ -417,13 +417,24 @@ def test_without_a_usable_link_osvs_page_is_used(references) -> None:
 
 
 @pytest.mark.parametrize(
-    ("record", "summary"),
+    ("record", "summary", "link"),
     [
-        (bitnami_record(), "App flaw 1"),
-        (debian_record(), "App before 2.0 has a use-after-free."),
+        # OSV has no page for many of the CVEs themselves.
+        (bitnami_record(), "App flaw 1", "https://osv.dev/vulnerability/BIT-app-2026-1"),
+        # A distribution's own page says which of its releases have the fix.
+        (
+            debian_record(),
+            "App before 2.0 has a use-after-free.",
+            "https://security-tracker.debian.org/x",
+        ),
+        (
+            debian_record(references=None),
+            "App before 2.0 has a use-after-free.",
+            "https://osv.dev/vulnerability/DEBIAN-CVE-2026-1",
+        ),
     ],
 )
-def test_a_copy_of_a_cve_goes_by_the_cve(record, summary) -> None:
+def test_a_copy_of_a_cve_goes_by_the_cve(record, summary, link) -> None:
     """The CVE's own record can come later, and a new ID would show it as unread."""
     advisory = osv.normalise(record, "osv:x")
 
@@ -431,8 +442,7 @@ def test_a_copy_of_a_cve_goes_by_the_cve(record, summary) -> None:
     assert advisory["summary"] == summary
     assert advisory["severity"] == "critical"
     assert advisory["cvss"] == {"score": 9.8, "vector_string": V3_CRITICAL}
-    # OSV has no page for many of the CVEs themselves.
-    assert advisory["html_url"] == f"https://osv.dev/vulnerability/{record['id']}"
+    assert advisory["html_url"] == link
 
 
 def test_a_rating_for_the_whole_record_comes_before_one_for_a_package() -> None:
@@ -441,15 +451,19 @@ def test_a_rating_for_the_whole_record_comes_before_one_for_a_package() -> None:
     assert osv.normalise(record, "osv:x")["severity"] == "medium"
 
 
-def test_a_distributions_notice_is_left_out_if_its_cves_have_records(api) -> None:
-    """Debian's notices have no rating, so each would also be announced as if critical."""
+@pytest.mark.parametrize(
+    "upstream",
+    [["CVE-2026-1", "DEBIAN-CVE-2026-1"], ["UBUNTU-CVE-2026-1"]],
+)
+def test_a_distributions_notice_is_left_out_if_its_cves_have_records(api, upstream) -> None:
+    """Most have no rating, so each would also be announced as if critical."""
     api.repos["app"] = [
         debian_record(1),
         {
             "id": "DSA-1-1",
             "summary": "app - security update",
             "published": days_ago(1),
-            "upstream": ["CVE-2026-1", "DEBIAN-CVE-2026-1"],
+            "upstream": upstream,
         },
         {"id": "DSA-2-1", "summary": "app - security update", "published": days_ago(1)},
     ]

@@ -25,6 +25,7 @@ feeds:
     repos:
       - argoproj/argo-cd
       - composer/composer
+      - containerd/containerd
       - docker/cli
       - espocrm/espocrm
       - grafana/grafana
@@ -70,6 +71,10 @@ feeds:
       - ecosystem: go
         name: github.com/argoproj/argo-cd/v3
       - ecosystem: go
+        name: github.com/containerd/containerd
+      - ecosystem: go
+        name: github.com/containerd/containerd/v2
+      - ecosystem: go
         name: github.com/docker/cli
       # Docker Engine, before version 29 and since.
       - ecosystem: go
@@ -111,6 +116,7 @@ feeds:
       - argoproj/argo-cd
       - Cisco-Talos/clamav
       - composer/composer
+      - containerd/containerd
       - docker/cli
       - docker/compose
       - elastic/elasticsearch
@@ -149,7 +155,7 @@ feeds:
       - ecosystem: Packagist
         name: drupal/*
       # OSV links a CVE to a repository late, or never: none for PostgreSQL since 2022.
-      # Bitnami and Debian copy CVEs for what they package, which fills the gaps.
+      # Bitnami, Ubuntu and Debian copy CVEs for what they package, which fills the gaps.
       # Bitnami's are complete, but usually come one or two weeks after the CVE.
       - ecosystem: Bitnami
         name: apache
@@ -173,29 +179,42 @@ feeds:
         name: redis
       - ecosystem: Bitnami
         name: solr
-      # Debian's come within days, but leave out what it does not ship. Its MariaDB and
-      # Redis are not here, as most of what they add is about MySQL and Valkey.
-      - ecosystem: Debian
+      # Ubuntu's come within days, and link to its page on which releases are fixed.
+      # MySQL and PostgreSQL are named after the version, here those in 24.04 and 26.04,
+      # so add the new one with each LTS release. Its MariaDB, Docker and Node.js are not
+      # here, as most of what they add is about MySQL, BuildKit and OpenSSL.
+      - ecosystem: Ubuntu
         name: apache2
-      - ecosystem: Debian
+      - ecosystem: Ubuntu
         name: clamav
+      - ecosystem: Ubuntu
+        name: containerd-app
+      - ecosystem: Ubuntu
+        name: matomo
+      - ecosystem: Ubuntu
+        name: mysql-8.0
+      - ecosystem: Ubuntu
+        name: mysql-8.4
+      - ecosystem: Ubuntu
+        name: nginx
+      - ecosystem: Ubuntu
+        name: openssh
+      - ecosystem: Ubuntu
+        name: postfix
+      - ecosystem: Ubuntu
+        name: postgresql-16
+      - ecosystem: Ubuntu
+        name: postgresql-18
+      - ecosystem: Ubuntu
+        name: varnish
+      # Debian's, for what Ubuntu does not have or adds too much to. Its Postfix has
+      # notices of security fixes that were never given a CVE.
       - ecosystem: Debian
         name: kubernetes
       - ecosystem: Debian
-        name: matomo
-      - ecosystem: Debian
-        name: nginx
-      - ecosystem: Debian
         name: nodejs
       - ecosystem: Debian
-        name: openssh
-      - ecosystem: Debian
         name: postfix
-      # Named after the version, so change it when Debian moves to a new one.
-      - ecosystem: Debian
-        name: postgresql-17
-      - ecosystem: Debian
-        name: varnish
 
   # Advisories from projects' own sites.
   - source: rss
@@ -222,6 +241,7 @@ feeds:
       - civicrm
       - clamav
       - composer
+      - containerd
       - docker
       - drupal
       - elasticsearch

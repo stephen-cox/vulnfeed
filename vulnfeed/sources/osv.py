@@ -10,8 +10,8 @@ kept because they often carry a CVE number the advisory lacks.
 
 CVE records can come weeks after the advisory, and some are never linked to their
 repository. Some security teams, Drupal's for one, also give OSV their own records
-on the day, filed under a package. Debian and Bitnami copy CVEs for the software they
-package, which finds the ones that a search by repository misses.
+on the day, filed under a package. Ubuntu, Debian and Bitnami copy CVEs for the software
+they package, which finds the ones that a search by repository misses.
 """
 
 import json
@@ -138,7 +138,7 @@ def _repeats_cves(vulnerability: dict) -> bool:
     names no CVE is kept, because nothing else would mention that fix.
     """
     upstream = vulnerability.get("upstream") or []
-    return any(str(name).startswith("CVE-") for name in upstream) and _is_first_hand(vulnerability)
+    return any(CVE_ID.search(str(name)) for name in upstream) and _is_first_hand(vulnerability)
 
 
 def _cvss(vulnerability: dict) -> dict | None:
@@ -202,15 +202,18 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
     own_id = vulnerability["id"]
     html_url = f"https://osv.dev/vulnerability/{own_id}"
 
+    if _is_first_hand(vulnerability) or vulnerability.get("upstream"):
+        # The advisory itself says more than OSV does, such as which release to get. So
+        # does a distribution's page for a CVE, about which of its releases have a fix.
+        source = next((r.get("url") or "" for r in vulnerability.get("references") or []), "")
+        if source.startswith("https://"):
+            html_url = source
+
     if _is_first_hand(vulnerability):
         # GitHub's copy comes later. Taking its ID then would make subscribers see
         # the advisory twice, and the CVE number is enough to match the two.
         if cve_id:
             ghsa_id = None
-        # The advisory itself says more than OSV does, such as which release to get.
-        source = next((r.get("url") or "" for r in vulnerability.get("references") or []), "")
-        if source.startswith("https://"):
-            html_url = source
     else:
         # So that a copy is still the same item when the CVE's own record turns up.
         own_id = cve_id or own_id

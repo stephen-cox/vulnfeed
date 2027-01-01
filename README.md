@@ -80,11 +80,13 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 rather than `composer`.
 
 OSV can take weeks to link a CVE to a repository, and for some projects, such as PostgreSQL,
-it never does. For servers and databases, add the package that `Debian` or `Bitnami` makes of
-them too, such as `openssh` or `postgresql`. Debian's CVEs arrive within days, but only for
-what it ships. Bitnami's usually take one or two weeks. They appear as `osv:Debian:openssh`
-until OSV has the CVE under the repository as well. Debian's own notices (`DSA-…`) are left
-out if they only repeat CVEs, because each of those is already an item.
+it never does. For servers and databases, add the package that `Ubuntu`, `Debian` or
+`Bitnami` makes of them too, such as `openssh` or `postgresql`. Ubuntu's and Debian's CVEs
+arrive within days, but only for what they ship, and link to their page on which releases
+are fixed. Bitnami's usually take one or two weeks. They appear as `osv:Ubuntu:openssh`.
+Ubuntu's and Debian's own notices (`USN-…` and `DSA-…`) are left out if they only repeat
+CVEs, because each of those is already an item. So the feed tells you about a vulnerability,
+but not when a fix for it reaches your release.
 
 A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
 Drupal module. `min_per_project` does not apply to these. This downloads
