@@ -6,7 +6,7 @@ Aggregated security advisory RSS feed for the open source projects you choose.
 
 1. `python -m vulnfeed` reads `config.yaml` to get the list of projects to monitor.
 2. It fetches their advisories from GitHub or their own feeds, CVEs reported by others
-   from OSV.dev, and any vulnerability CISA lists as being exploited.
+   from the CVE list and OSV.dev, and any vulnerability CISA lists as being exploited.
 3. It deduplicates/sorts advisories and generates an RSS feed at `public/feed.xml`,
    with each advisory's Markdown converted to HTML. Any HTML in an advisory is shown as text.
 
@@ -34,22 +34,34 @@ feeds:
       - ecosystem: composer
         name: vendor/package
 
+  - source: cve
+    products:
+      - Product Name
+
   - source: osv
     repos:
       - owner/repo
     packages:             # optional
       - ecosystem: Packagist
         name: vendor/package
+        # without: other  # optional: leave out CVEs that are in this package as well
 
   - source: rss
     feeds:
       - name: Project name
         url: https://example.org/security/rss.xml
         # category: security  # optional: only items in this category
+        # match: Example      # optional: only items with this in their title or link
+        # contains: CVE-      # optional: only items with this in their text
+        # follow_links: true  # optional: if the feed has only titles, read each page
+        # pages: 2            # optional: read more pages, as ?page=1 and so on
+        # link: https://example.org/security  # optional: if the feed's own links are broken
 
   - source: kev
     products:
       - product name
+      # - name: linux kernel  # optional: add which releases of Ubuntu have the fix
+      #   ubuntu: linux       #           in this package
 ```
 
 ### Sources
@@ -68,11 +80,23 @@ Most projects want both. `ecosystem` accepts the values GitHub's advisory API us
 A package name that does not exist returns no results rather than an error, so the run
 logs `No advisories found for <package>; check the package name` to make a typo visible.
 
-`source: osv` searches [OSV.dev](https://osv.dev) by repository. Use it to catch CVEs that
-outside researchers had assigned to a project directly, especially for applications that
-are not published as a package. They appear as `osv:owner/repo`. As with packages, a
-repository with no results is reported in case the name is wrong. For a repository that is
-not on GitHub, give its full URL, such as `https://gitlab.com/gitlab-org/gitlab`.
+`source: cve` reads the [CVE Program's own list](https://github.com/CVEProject/cvelistV5), which
+every other database copies. It is updated every hour, and each CVE says which versions are
+affected. Use it for anything that is assigned CVEs, as the copies come later: about a day for
+Ubuntu's, and up to several weeks for OSV's. Items appear as `cve:` and the product.
+
+`products` are full names as they are in the list, ignoring capitals, spaces and punctuation, so
+`argo-cd` is the same as `Argo CD`. Put the maker's name in front if the product's says too
+little by itself, as in `nodejs node`. A name ending in `/*` is a maker, and matches all of its
+products: `Kubernetes/*`. To find a name, look up an earlier CVE of the product on
+[cve.org](https://www.cve.org), under **Product Status**. A misspelled one cannot be detected, as
+most products have no new CVE in a given week. Only the last five days are read, so a product
+that you add starts with its CVEs from those.
+
+`source: osv` searches [OSV.dev](https://osv.dev) by repository. Use it for the history of a
+project, as it has every CVE that was ever linked to it. They appear as `osv:owner/repo`. As with
+packages, a repository with no results is reported in case the name is wrong. For a repository
+that is not on GitHub, give its full URL, such as `https://gitlab.com/gitlab-org/gitlab`.
 
 It can also search by package. Use this for projects whose security team gives OSV its own
 advisories, as Drupal does for core (`drupal/core`) and modules (`drupal/webform`): those
@@ -80,32 +104,50 @@ arrive on the day, while a CVE can take weeks. `ecosystem` must be spelled as
 [OSV spells it](https://ossf.github.io/osv-schema/#defined-ecosystems), so `Packagist`
 rather than `composer`.
 
-OSV can take weeks to link a CVE to a repository, and for some projects, such as PostgreSQL,
-it never does. For servers and databases, add the package that `Ubuntu`, `Debian` or
-`Bitnami` makes of them too, such as `openssh` or `postgresql`. Ubuntu's and Debian's CVEs
-arrive within days, but only for what they ship, and link to their page on which releases
-are fixed. Bitnami's usually take one or two weeks. They appear as `osv:Ubuntu:openssh`.
-Ubuntu's and Debian's own notices (`USN-…` and `DSA-…`) are left out if they only repeat
-CVEs, because each of those is already an item. So the feed tells you about a vulnerability,
-but not when a fix for it reaches your release.
+For software that you install from Ubuntu or Debian, add their package of it too, such as
+`openssh` with the ecosystem `Ubuntu`. Each CVE then says which of their releases have a fix, and
+in which version of the package. They appear as `osv:Ubuntu:openssh`. Their own notices (`USN-…`
+and `DSA-…`) are left out if they only repeat CVEs, because each of those is already an item.
+What is left is mostly about updates that broke something.
+
+An item is kept up to date when a fix is released, but that does not send an alert.
+
+Some packages are named after their version, such as `postgresql-16`, so add the one in each
+release that you use. Ubuntu looks into some CVEs for two packages that share code, as it does for
+MySQL and MariaDB. `without: mysql-8.0` leaves those out of MariaDB's.
 
 A name ending in `*` matches every package that starts the same way, so `drupal/*` is every
 Drupal module. `min_per_project` does not apply to these. This downloads
 OSV's file for the whole ecosystem on each run: 12 MB for `Packagist`, but over 200 MB for
 `npm`.
 
-`source: rss` reads a project's own feed of security advisories, in RSS or Atom. Use it for
-projects that publish on their own site, such as Drupal. Items appear as `rss:` and the `name` you give.
+`source: rss` reads a project's own feed of security advisories, in RSS, Atom or JSON Feed. Use
+it for projects that publish on their own site, such as Drupal and Grafana, as the copies in
+OSV can be weeks late. Items appear as `rss:` and the `name` you give. A feed only lists its
+latest items, so ones already published stay when they scroll off it.
+
 The severity comes from the title, where it has to stand between dashes, as in
 `Key auth - Moderately critical - Access bypass - SA-CONTRIB-2026-0419`. Drupal's five
 levels become `CRITICAL` (highly critical and critical), `MEDIUM` (moderately critical) and
-`LOW` (less critical and not critical). A feed only lists its latest items, so ones already
-published stay when they scroll off it.
+`LOW` (less critical and not critical). Otherwise it is the worst CVSS score or rating in the
+text. An item about several CVEs is left unrated if some of them have none, unless one is
+critical already. A title such as "Upcoming critical security release" is enough if there is
+nothing else to go by.
 
 Some projects use a feed to give notice of a critical release before it comes out, as Drupal,
-PHP and Node.js do. Such a notice has no rating, so it is always sent as an alert. If the feed
+PHP and Node.js do. Such a notice is always sent as an alert, either because its title says
+critical or because it has no rating. If the feed
 has other news in it too, set `category` to keep only the items the project has put in that
-category. One that matches nothing is reported, in case it is misspelled.
+category. One that matches nothing is reported, in case it is misspelled. `match` keeps only
+the items with some text in their title or link, ignoring capitals. It can be a list, and then
+an item needs all of them. `contains` does the same with the text in the feed: GitLab's releases
+that only fix bugs do not have `CVE-` in it. Finding none is not reported, as there may just be
+nothing new.
+
+Some feeds have nothing but titles. With `follow_links: true` the text comes from the pages that
+the latest ten items link to, if they are on the same site as the feed. This is also how to follow
+a project that only sends e-mails: [mail-archive.com](https://www.mail-archive.com) has a feed of
+many mailing lists, at `https://www.mail-archive.com/<address of the list>/maillist.xml`.
 
 `source: kev` watches CISA's
 [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
@@ -115,11 +157,15 @@ feed. `products` are matched as whole words against CISA's vendor and product na
 capitals and punctuation. A misspelled product cannot be detected, because most products are
 never listed.
 
+CISA does not say which versions are affected. If another source has an advisory for the same
+CVE, its score and versions are added. A product that is only watched here, such as the Linux
+kernel, can be given the name of its package in Ubuntu, to add which releases have the fix.
+
 The same advisory arriving from several sources is published once, matched by GHSA ID and
 then by CVE ID. It keeps the repository's name, link and date, and takes everything else from
-whichever GitHub record carries more detail. OSV only fills in a missing CVE number, severity,
-CVSS score or CWE. Only advisories that a watched repository did not publish itself appear
-under a package or `osv:` name.
+whichever record has more detail. The CVE list and then OSV come last, and only fill in what is
+missing, such as the CVE number, severity, CVSS score or affected versions. Only advisories that
+a project did not publish itself appear under a package, `cve:` or `osv:` name.
 
 Projects that share a library can each publish an advisory for the same CVE. Those are all
 kept, as are OSV's records for repositories with different owners. A package's name does not
@@ -166,9 +212,13 @@ start with `https://`. One that redirects is reported as a failure. `HTTP 500` c
 the URL is wrong or incomplete, and `ConnectionError` or `ConnectTimeout` that the server
 cannot be reached.
 
-`format: json` sends `title`, `url`, `severity`, `previous_severity`, `project`, `ghsa_id`,
-`cve_id` and `published_at`, for use with your own endpoint. `previous_severity` is empty for
-a new advisory.
+An alert has the title, CVSS score, date, affected versions and first few lines of the advisory,
+and which releases of Ubuntu or Debian have a fix. A fix often comes later, so there is also a link
+to Ubuntu's page for the CVE.
+
+`format: json` is for use with your own endpoint. It sends `title`, `url`, `severity`,
+`previous_severity`, `project`, `ghsa_id`, `cve_id`, `published_at`, `cvss_score` and `excerpt`,
+and the lists `affected` and `distribution_fixes`. `previous_severity` is empty for a new advisory.
 
 An advisory with no severity is announced too, because it might be critical. The exception
 is a package matched by a name ending in `*`. It is announced once another source gives it a
@@ -220,11 +270,33 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 1. Fork this repository.
 2. Edit `config.yaml` and list the repositories you want to monitor.
 3. In your fork, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. The workflow is scheduled every two hours, at 17 minutes past. GitHub often starts scheduled
-   runs late, and may skip some. You can also run it manually from the **Actions** tab. A run
-   that finds nothing new updates the time on the site, but does not add a commit. A push to
-   `main` does not fetch anything, so until the next run the site shows when the feed in
-   the repository was built.
+4. The workflow is scheduled every hour, at 47 minutes past. You can also run it manually from
+   the **Actions** tab. A run that finds nothing new updates the time on the site, but does not
+   add a commit. A push to `main` does not fetch anything, so until the next run the site shows
+   when the feed in the repository was built.
+
+### Running on time
+
+GitHub starts scheduled runs late and skips many of them, so several hours can pass without one.
+To be told sooner, have one of your own servers start the workflow:
+
+1. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
+   with access to only this repository, and the permission **Actions: Read and write**.
+2. On the server, save it in a file that only root can read:
+
+   ```bash
+   sudo install -m 600 /dev/null /etc/vulnfeed-auth
+   sudo nano /etc/vulnfeed-auth   # one line: Authorization: Bearer <your token>
+   ```
+
+3. Add this line to root's crontab, with `sudo crontab -e`:
+
+   ```
+   47 * * * * curl -fsS -X POST -H @/etc/vulnfeed-auth -d '{"ref":"main"}' https://api.github.com/repos/<username>/vulnfeed/actions/workflows/update-feed.yml/dispatches
+   ```
+
+GitHub's own schedule stays as a fallback. Nobody is alerted twice if both start a run, because
+they wait for each other.
 
 ## Local development
 

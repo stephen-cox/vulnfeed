@@ -9,6 +9,7 @@ from typing import Any
 from vulnfeed.aggregate import (
     aggregate_advisories,
     published_to_keep,
+    with_published_details,
     without_copies_from_failed_repositories,
 )
 from vulnfeed.config import entries, feed_entries, feed_limits, load_config
@@ -210,6 +211,7 @@ def main(
         max_age_days=max_age_days,
         min_per_project=min_per_project,
     )
+    aggregated = with_published_details(aggregated, published)
 
     if dry_run:
         log.info("Dry run: would write %d advisories to %s", len(aggregated), output_path)

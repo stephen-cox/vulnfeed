@@ -200,6 +200,7 @@ def test_index_lists_osv_and_kev_targets() -> None:
     feeds = [
         {"source": "osv", "repos": ["owner/repo", "https://gitlab.com/group/repo"]},
         {"source": "osv", "packages": [{"ecosystem": "Packagist", "name": "vendor/widget"}]},
+        {"source": "cve", "products": ["nodejs node"]},
         {"source": "kev", "products": ["wordpress core"]},
         {"source": "rss", "feeds": [{"name": "Drupal core", "url": "https://x"}]},
     ]
@@ -209,6 +210,8 @@ def test_index_lists_osv_and_kev_targets() -> None:
     assert "<li>owner/repo</li>" in html
     assert "<li>gitlab.com/group/repo</li>" in html
     assert "<li>Packagist:vendor/widget</li>" in html
+    assert "The CVE list, by product" in html
+    assert "<li>nodejs node</li>" in html
     assert "Known exploited vulnerabilities, by product" in html
     assert "<li>wordpress core</li>" in html
     assert "<li>Drupal core</li>" in html
@@ -217,7 +220,13 @@ def test_index_lists_osv_and_kev_targets() -> None:
 
 def test_index_handles_malformed_entries() -> None:
     """The page is built after everything is fetched, so an error here lost the whole run."""
-    keys = {"github": "repos", "ghsa": "packages", "osv": "repos", "kev": "products"}
+    keys = {
+        "github": "repos",
+        "ghsa": "packages",
+        "osv": "repos",
+        "kev": "products",
+        "cve": "products",
+    }
     blank = [{"source": source, key: None} for source, key in keys.items()]
     feeds = ["github", None, *blank, {"source": "ghsa", "packages": ["vendor/widget"]}]
     html = generate_index({"feeds": [*feeds, {"source": "github", "repos": [None, "o/r"]}]}, [])

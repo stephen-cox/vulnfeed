@@ -10,17 +10,20 @@ kept because they often carry a CVE number the advisory lacks.
 
 CVE records can come weeks after the advisory, and some are never linked to their
 repository. Some security teams, Drupal's for one, also give OSV their own records
-on the day, filed under a package. Ubuntu, Debian and Bitnami copy CVEs for the software
-they package, which finds the ones that a search by repository misses.
+on the day, filed under a package. Ubuntu and Debian copy CVEs for the software they
+package, and say which of their releases have a fix.
 """
 
 import json
 import logging
 import re
 import textwrap
+from collections.abc import Iterator
+from functools import partial
 from io import BytesIO
 from zipfile import ZipFile
 
+import requests
 from cvss import CVSS3, CVSS4
 from cvss.exceptions import CVSSError
 
@@ -31,6 +34,7 @@ from vulnfeed.sources.http import MAX_PAGES, get_with_retries, post_query
 log = logging.getLogger("vulnfeed")
 
 QUERY_URL = "https://api.osv.dev/v1/query"
+RECORD_URL = "https://api.osv.dev/v1/vulns/{}"
 
 # Every record for one ecosystem. OSV rebuilds it within minutes of a change.
 EXPORT_URL = "https://storage.googleapis.com/osv-vulnerabilities/{ecosystem}/all.zip"
@@ -45,10 +49,29 @@ CVSS_VERSIONS = {"CVSS_V3": CVSS3, "CVSS_V4": CVSS4}
 # The lowest score for each rating, which is the same in CVSS v3 and v4.
 RATINGS = ((9.0, "critical"), (7.0, "high"), (4.0, "medium"), (0.1, "low"))
 
+
+def rating_of(cvss: dict | None) -> str | None:
+    """The severity that a CVSS score stands for."""
+    return next((rating for lowest, rating in RATINGS if cvss and cvss["score"] >= lowest), None)
+
+
 MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # A CVE's own ID, or the end of a copy's, as in DEBIAN-CVE-2026-1.
 CVE_ID = re.compile(r"CVE-\d{4}-\d+$")
 ADVISORY_LINK = re.compile(r"https://github\.com/(?P<repo>[^/]+/[^/]+)/security/advisories/GHSA-")
+
+# For a repository OSV names commits, and keeps the versions it worked them out from: what
+# the CVE's author wrote, then what NVD made of it, and last a guess from the description.
+VERSION_SOURCES = ("AFFECTED_FIELD", "CPE_RANGE", "CPE_STRING", "DESCRIPTION")
+
+# Their versions are of their own packages, which is a different matter from which version
+# of the software itself is affected.
+DISTRIBUTIONS = ("Ubuntu", "Debian")
+
+# Matches `Ubuntu:24.04:LTS` and `Ubuntu:Pro:20.04:LTS`, but not Ubuntu's FIPS editions.
+DISTRIBUTION_RELEASE = re.compile(
+    rf"(?P<name>{'|'.join(DISTRIBUTIONS)}):(?P<pro>Pro:)?(?P<release>\d+(?:\.\d+)?)(?::LTS)?"
+)
 
 
 def repository_name(repo: str) -> str:
@@ -131,6 +154,132 @@ def fetch_matching(package: dict, listed: set[str]) -> list[tuple[dict, str]]:
     return matches
 
 
+def _searched_for(name: str, query: dict) -> bool:
+    """Whether a package is the one that was asked for, or one that a wildcard matches."""
+    wanted = query["name"]
+    return name.startswith(wanted.rstrip("*")) if is_wildcard(wanted) else name == wanted
+
+
+def _version_ranges(events: list[dict]) -> Iterator[dict]:
+    """A list of events as version ranges, in the shape that GitHub's advisories have."""
+    ranges: list[dict] = []
+    for event in events:
+        if "introduced" in event:
+            ranges.append(dict(event))
+        elif ranges:
+            ranges[-1] |= event
+
+    for found in ranges:
+        first, fixed, last = (found.get(k) for k in ("introduced", "fixed", "last_affected"))
+        limits = [f">= {first}"] if first not in ("0", "") else []
+        if fixed:
+            limits.append(f"< {fixed}")
+        elif last:
+            limits = [f"= {last}"] if first == last else [*limits, f"<= {last}"]
+        version_range = ", ".join(limits) or "all versions"
+        yield {"vulnerable_version_range": version_range, "patched_versions": fixed}
+
+
+def _affected_versions(vulnerability: dict, query: dict) -> list[dict]:
+    """The versions affected of what was asked for. A record can cover other software too."""
+    if query["ecosystem"] in DISTRIBUTIONS:
+        return []
+
+    by_source: dict[str, list[dict]] = {}
+    for affected in vulnerability.get("affected") or []:
+        name = (affected.get("package") or {}).get("name") or ""
+        for version_range in affected.get("ranges") or []:
+            if query["ecosystem"] == "GIT":
+                repository = _repository_url(version_range.get("repo") or "")
+                if repository.removesuffix(".git") != query["name"]:
+                    continue
+                extra = version_range.get("database_specific") or {}
+                for extracted in extra.get("extracted_events") or []:
+                    found = by_source.setdefault(extracted.get("source") or "", [])
+                    found.extend(_version_ranges(extracted.get("range") or []))
+            elif _searched_for(name, query):
+                # Only a wildcard leaves it open which package this is about.
+                package = {"package": {"name": name}} if is_wildcard(query["name"]) else {}
+                found = by_source.setdefault("", [])
+                found.extend(
+                    package | entry for entry in _version_ranges(version_range.get("events") or [])
+                )
+
+    sources = (by_source.get(source) for source in (*VERSION_SOURCES, ""))
+    versions: list[dict] = []
+    for entry in next(filter(None, sources), []):
+        if entry not in versions:
+            versions.append(entry)
+    return sorted(versions, key=last_version, reverse=True)
+
+
+def last_version(entry: dict) -> list[int]:
+    """Sorts version ranges by where they end, so that the latest release can go first."""
+    version = entry["patched_versions"] or entry["vulnerable_version_range"].rpartition(" ")[2]
+    return [int(number) for number in re.findall(r"\d+", version)]
+
+
+def _without_version(package: str) -> str:
+    """`postgresql` for `postgresql-16`, and `php` for `php8.3`."""
+    return re.sub(r"-?\d+(\.\d+)*$", "", package)
+
+
+def distribution_fixes(vulnerability: dict, package: str) -> list[str]:
+    """Which releases of Ubuntu or Debian have a fix in their own package, newest first.
+
+    Each release can have another version of the same software, in a package named after
+    it: PostgreSQL is `postgresql-16` in Ubuntu 24.04 and `postgresql-14` in 22.04.
+    """
+    fixed: dict[tuple, str] = {}
+    unfixed: dict[tuple, set[str]] = {}
+    for affected in vulnerability.get("affected") or []:
+        found = affected.get("package") or {}
+        release = DISTRIBUTION_RELEASE.fullmatch(found.get("ecosystem") or "")
+        name = found.get("name") or ""
+        if not release or _without_version(name) != _without_version(package):
+            continue
+        # The number is there to sort by.
+        number = tuple(map(int, release["release"].split(".")))
+        where = (release["name"], number, release["release"])
+        events = [e for r in affected.get("ranges") or [] for e in r.get("events") or []]
+        version = next((event["fixed"] for event in events if "fixed" in event), None)
+        if version:
+            note = " (Ubuntu Pro)" if release["pro"] else ""
+            found_in = f"{release['name']} {release['release']}"
+            fixed[(*where, name)] = f"{found_in}: fixed in {name} {version}{note}"
+        else:
+            unfixed.setdefault(where, set()).add(name)
+
+    lines = [fixed[key] for key in sorted(fixed, reverse=True)]
+    done = {(distribution, number, release) for distribution, number, release, _ in fixed}
+    for distribution in DISTRIBUTIONS:
+        waiting = [where for where in unfixed if where[0] == distribution and where not in done]
+        if waiting:
+            releases = ", ".join(where[2] for where in sorted(waiting, reverse=True))
+            names = {name for where in waiting for name in unfixed[where]}
+            software = names.pop() if len(names) == 1 else _without_version(package)
+            lines.append(f"{distribution} {releases}: no fix yet for {software}")
+    return lines
+
+
+def fetch_ubuntus_details(cve_id: str, package: str) -> dict:
+    """The score of one CVE, and which releases of Ubuntu have a fix for it in a package."""
+    try:
+        record = get_with_retries(RECORD_URL.format(f"UBUNTU-{cve_id}"), headers={}).json()
+    except requests.HTTPError as exc:
+        # Ubuntu only has records of what it ships.
+        if exc.response is not None and exc.response.status_code == 404:
+            return {}
+        raise
+    return {"cvss": _cvss(record), "distribution_fixes": distribution_fixes(record, package)}
+
+
+def _lists(vulnerability: dict, package: str) -> bool:
+    """Whether a record is about a package, possibly among others."""
+    affected = vulnerability.get("affected") or []
+    return any((entry.get("package") or {}).get("name") == package for entry in affected)
+
+
 def _repeats_cves(vulnerability: dict) -> bool:
     """Whether this is a distribution's notice of fixes for CVEs it also has records of.
 
@@ -160,7 +309,7 @@ def _cvss(vulnerability: dict) -> dict | None:
     return None
 
 
-def _title(vulnerability: dict, package: str | None) -> str:
+def title_of(vulnerability: dict, package: str | None) -> str:
     """The record's summary, or the start of its details if it has none.
 
     `package` is given when the label does not say which one this is about.
@@ -186,8 +335,13 @@ def _is_first_hand(vulnerability: dict) -> bool:
     return not (CVE_ID.search(name) or name.startswith(("GHSA-", "BIT-")))
 
 
-def normalise(vulnerability: dict, label: str, package: str | None = None) -> dict:
-    """Bring an OSV record into the shared advisory shape."""
+def normalise(
+    vulnerability: dict, label: str, package: str | None = None, query: dict | None = None
+) -> dict:
+    """Bring an OSV record into the shared advisory shape.
+
+    `query` is what was asked for, which tells which of the record's versions to give.
+    """
     identifiers = [vulnerability["id"], *(vulnerability.get("aliases") or [])]
     cve_id = next((match[0] for i in identifiers if (match := CVE_ID.search(i))), None)
     # Only an alias is the same vulnerability. A record can also link to
@@ -222,11 +376,9 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
         "ghsa_id": ghsa_id or own_id,
         "cve_id": cve_id,
         "html_url": html_url,
-        "summary": _title(vulnerability, package),
+        "summary": title_of(vulnerability, package),
         "description": vulnerability.get("details") or "",
-        "severity": next(
-            (rating for lowest, rating in RATINGS if cvss and cvss["score"] >= lowest), None
-        ),
+        "severity": rating_of(cvss),
         "published_at": vulnerability.get("published"),
         "withdrawn_at": vulnerability.get("withdrawn"),
         "cvss": cvss,
@@ -234,6 +386,8 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
             {"cwe_id": cwe_id}
             for cwe_id in (vulnerability.get("database_specific") or {}).get("cwe_ids") or []
         ],
+        "vulnerabilities": _affected_versions(vulnerability, query) if query else [],
+        "distribution_fixes": distribution_fixes(vulnerability, query["name"]) if query else [],
         "repo": label,
         # Whose advisory this may be a copy of. Unlike the ID, a link is enough here:
         # it only decides whether to wait for a repository that could not be fetched.
@@ -241,9 +395,9 @@ def normalise(vulnerability: dict, label: str, package: str | None = None) -> di
     }
 
 
-def _normalise_match(match: tuple[dict, str], label: str) -> dict:
+def _normalise_match(match: tuple[dict, str], label: str, query: dict) -> dict:
     vulnerability, package = match
-    return normalise(vulnerability, label, package)
+    return normalise(vulnerability, label, package, query)
 
 
 def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResult:
@@ -261,10 +415,14 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
             query = _query(target)
             if is_wildcard(query["name"]):
                 matches = fetch_matching(query, listed)
-                advisories = result.normalise_all(label, matches, _normalise_match)
+                to_advisory = partial(_normalise_match, query=query)
+                advisories = result.normalise_all(label, matches, to_advisory)
             else:
                 found = [v for v in fetch_vulnerabilities(query) if not _repeats_cves(v)]
-                advisories = result.normalise_all(label, found, normalise)
+                if isinstance(target, dict) and target.get("without"):
+                    found = [v for v in found if not _lists(v, target["without"])]
+                to_advisory = partial(normalise, query=query)
+                advisories = result.normalise_all(label, found, to_advisory)
         except Exception as exc:
             result.record_failure(label, exc)
             continue

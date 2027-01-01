@@ -13,7 +13,7 @@ from vulnfeed.advisory import (
     published_at,
     repository_of,
 )
-from vulnfeed.sources import SourceResult, osv
+from vulnfeed.sources import SourceResult, cve, osv
 
 log = logging.getLogger("vulnfeed")
 
@@ -44,17 +44,35 @@ IDENTITY_FIELDS = ("ghsa_id", "html_url", "repo", "published_at")
 def _preference(advisory: dict) -> tuple:
     """Sorts copies of an advisory by how good their details are.
 
-    OSV comes last however many fields it has: its text is a one-paragraph
-    summary of what the others say in full. Between OSV's own copies the first to
-    be published wins, so that one arriving weeks later only fills in gaps and
-    does not bring an advisory back as if it were new.
+    The CVE list and OSV come last however many fields they have: their text is a
+    one-paragraph summary of what the others say in full. OSV's is the same as in the
+    list, often without the title. Between OSV's own copies the first to be published
+    wins, so that one arriving weeks later only fills in gaps and does not bring an
+    advisory back as if it were new.
     """
     from_osv = advisory["repo"].startswith(osv.LABEL_PREFIX)
+    from_list = advisory["repo"].startswith(cve.LABEL_PREFIX)
     return (
-        not from_osv,
+        0 if from_osv else 1 if from_list else 2,
+        # One that was read back from the feed is only there in case there is no other.
+        "published_description" not in advisory,
         -published_at(advisory).timestamp() if from_osv else detail_score(advisory),
         is_from_repository(advisory),
     )
+
+
+def _fill_gaps(advisory: dict, copy: dict) -> dict:
+    """An advisory with whatever it says nothing about taken from another copy of it."""
+    filled = dict(advisory)
+    for field in ("cve_id", "severity", "cwes"):
+        # A rating of "unknown" is what a missing one becomes in the published feed.
+        if copy.get(field) and filled.get(field) in (None, "", [], "unknown"):
+            filled[field] = copy[field]
+    if cvss_summary(copy) and not cvss_summary(filled):
+        filled |= {key: copy.get(key) for key in ("cvss", "cvss_severities")}
+    if affected_packages(copy) and not affected_packages(filled):
+        filled["vulnerabilities"] = copy["vulnerabilities"]
+    return filled
 
 
 def merge_duplicates(copies: list[dict]) -> dict:
@@ -73,13 +91,52 @@ def merge_duplicates(copies: list[dict]) -> dict:
         merged |= {field: own[field] for field in IDENTITY_FIELDS if own.get(field)}
 
     for copy in others:
-        for field in ("cve_id", "severity", "cwes"):
-            if copy.get(field) and not merged.get(field):
-                merged[field] = copy[field]
-        if cvss_summary(copy) and not cvss_summary(merged):
-            merged |= {key: copy.get(key) for key in ("cvss", "cvss_severities")}
+        merged = _fill_gaps(merged, copy)
+
+    # Each distribution speaks for itself, so these are added up.
+    fixes = [line for copy in (best, *others) for line in copy.get("distribution_fixes") or []]
+    if fixes:
+        merged["distribution_fixes"] = list(dict.fromkeys(fixes))
 
     return merged
+
+
+def with_details_from_advisories(advisories: list[dict]) -> list[dict]:
+    """Give each of CISA's entries the score and versions in the advisory for its CVE.
+
+    CISA only says what is being attacked. That is when readers most need to know whether
+    they are affected, and by then the advisory may be too old to be in the feed.
+    """
+    by_cve: dict[str, list[dict]] = {}
+    for advisory in advisories:
+        if advisory.get("cve_id") and not is_exploited(advisory):
+            by_cve.setdefault(advisory["cve_id"], []).append(advisory)
+
+    detailed = []
+    for advisory in advisories:
+        # Projects that share a library can each have an advisory for the same CVE, and
+        # CISA's entry does not say which of them it is about.
+        found = by_cve.get(advisory.get("cve_id") or "", []) if is_exploited(advisory) else []
+        if len(found) == 1:
+            copied = ("cvss", "cvss_severities", "vulnerabilities", "distribution_fixes")
+            advisory = {key: found[0][key] for key in copied if found[0].get(key)} | advisory
+        detailed.append(advisory)
+    return detailed
+
+
+def with_published_details(advisories: list[dict], published: list[dict] | None) -> list[dict]:
+    """Keep the rating, score and versions that an item was published with, if it has none now.
+
+    The CVE list is only read for its last few days. An advisory from somewhere else would
+    lose what it got from there as soon as those were over. Any source can also be down.
+    """
+    earlier = {copy["ghsa_id"]: copy for copy in published or []}
+    return [
+        _fill_gaps(advisory, earlier[advisory["ghsa_id"]])
+        if advisory["ghsa_id"] in earlier
+        else advisory
+        for advisory in advisories
+    ]
 
 
 def split_by_project(copies: list[dict]) -> list[list[dict]]:
@@ -160,7 +217,8 @@ def aggregate_advisories(
             continue
         live.append(advisory)
 
-    ordered = sorted(deduplicate_advisories(live), key=published_at, reverse=True)
+    unique = with_details_from_advisories(deduplicate_advisories(live))
+    ordered = sorted(unique, key=published_at, reverse=True)
 
     if max_age_days:
         cutoff = (now or datetime.now(UTC)) - timedelta(days=max_age_days)

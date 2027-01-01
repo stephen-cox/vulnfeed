@@ -22,13 +22,15 @@ Every source must return advisories in the shape the aggregator consumes:
     published_at  str    ISO 8601 timestamp (may be None)
     repo          str    origin label shown in the feed item title: `owner/name`
                          for a repository's own advisories, `ecosystem:name`,
-                         `osv:` and a repository or package, `rss:name` or
-                         `kev:product` for others. The part before the colon is how
-                         duplicates are told apart
+                         `osv:` and a repository or package, `rss:name`,
+                         `cve:product` or `kev:product` for others. The part before
+                         the colon is how duplicates are told apart
 
 Optional enrichment fields, all tolerated as absent: cve_id, cvss,
-cvss_severities, cwes, vulnerabilities, withdrawn_at, published_by (the
-`owner/name`, in lower case, of the repository it may have been copied from).
+cvss_severities, cwes, vulnerabilities (affected versions, in the shape GitHub gives
+them), distribution_fixes (lines on which releases of Ubuntu or Debian have a fix),
+withdrawn_at, published_by (the `owner/name`, in lower case, of the repository it may
+have been copied from).
 """
 
 import logging
@@ -116,11 +118,12 @@ def get_source(name: str | None) -> Callable[..., SourceResult] | None:
 
     # Imported here rather than at module scope: source modules import
     # SourceResult from this module, so a top-level import would be circular.
-    from vulnfeed.sources import ghsa, github, kev, osv, rss
+    from vulnfeed.sources import cve, ghsa, github, kev, osv, rss
 
     registry: dict[str, Callable[..., SourceResult]] = {
         "github": github.fetch_advisories,
         "ghsa": ghsa.fetch_advisories,
+        "cve": cve.fetch_advisories,
         "osv": osv.fetch_advisories,
         "kev": kev.fetch_advisories,
         "rss": rss.fetch_advisories,

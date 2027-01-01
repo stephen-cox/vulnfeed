@@ -50,8 +50,17 @@ def test_a_job_that_hangs_ends_before_the_next_scheduled_run() -> None:
 
     unlimited = [name for name, job in jobs.items() if "timeout-minutes" not in job]
     assert unlimited == []
-    # The jobs of a scheduled run, one after the other. It runs every two hours.
-    assert sum(jobs[name]["timeout-minutes"] for name in ("checks", "update-feed", "deploy")) < 120
+    # The jobs of a scheduled run, one after the other. It runs every hour.
+    assert sum(jobs[name]["timeout-minutes"] for name in ("checks", "update-feed", "deploy")) < 60
+
+
+def test_scheduled_runs_come_after_the_cve_lists_hourly_update() -> None:
+    """Its file for an hour appears 20 to 45 minutes into it. YAML reads `on` as true."""
+    ((schedule,),) = [yaml.safe_load(WORKFLOW.read_text())[True]["schedule"]]
+    minute, *others = schedule["cron"].split()
+
+    assert int(minute) > 45
+    assert others == ["*"] * 4
 
 
 def test_jobs_that_push_check_out_the_branch_tip() -> None:

@@ -56,7 +56,7 @@ def _render_advisories(advisories: list[dict] | None) -> str:
     if advisories is None:
         return (
             '  <p class="empty">The feed has not been generated yet. '
-            "It is rebuilt every two hours by GitHub Actions.</p>"
+            "It is rebuilt several times a day by GitHub Actions.</p>"
         )
     if not advisories:
         return '  <p class="empty">No advisories are currently published.</p>'
@@ -82,8 +82,11 @@ def _render_targets(config: dict) -> str:
             packages = entries(feed, "packages")
             targets += [osv.package_name(package) for package in packages]
             heading = "CVEs from OSV.dev, by repository or package"
-        elif source == "kev":
+        elif source == "cve":
             targets = [str(product) for product in entries(feed, "products")]
+            heading = "The CVE list, by product"
+        elif source == "kev":
+            targets = [kev.product_name(product) for product in entries(feed, "products")]
             heading = "Known exploited vulnerabilities, by product"
         elif source == "rss":
             labels = [rss.feed_label(item) for item in entries(feed, "feeds")]
@@ -117,7 +120,7 @@ def generate_index(
     feed_url = f"{site_url}/feed.xml" if site_url else "feed.xml"
 
     if advisories is None:
-        status_line = "Rebuilt every two hours by GitHub Actions."
+        status_line = "Rebuilt several times a day by GitHub Actions."
         heading = "Latest advisories"
     else:
         status_line = f"{len(advisories)} advisories"

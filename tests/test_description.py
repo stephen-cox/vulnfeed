@@ -140,6 +140,44 @@ def test_metadata_is_escaped_and_not_read_as_markdown() -> None:
     )
 
 
+def test_versions_without_a_name_are_of_the_project_itself() -> None:
+    html = describe("Body", vulnerabilities=[{"vulnerable_version_range": "< 2"}, {}])
+
+    assert "<p>Affected:</p>\n<ul>\n<li>&lt; 2</li>\n</ul>\n<hr />" in html
+
+
+@pytest.mark.parametrize(
+    ("cve_id", "fix", "heading"),
+    [
+        (
+            "CVE-2026-1",
+            "Ubuntu 24.04: no fix yet for app",
+            "Distribution packages "
+            '(<a href="https://ubuntu.com/security/CVE-2026-1">latest from Ubuntu</a>):',
+        ),
+        ("CVE-2026-1", "Debian 13: fixed in app 2.0-1", "Distribution packages:"),
+        (None, "Ubuntu 24.04: fixed in app 2.0-1", "Distribution packages:"),
+    ],
+)
+def test_fixes_in_distributions_are_listed_separately(cve_id, fix, heading) -> None:
+    html = describe("Body", cve_id=cve_id, distribution_fixes=[fix])
+
+    assert f"<p>{heading}</p>\n<ul>\n<li>{fix}</li>\n</ul>\n<hr />\n" in html
+
+
+def test_an_item_read_back_from_the_feed_keeps_its_text() -> None:
+    """It is replaced only where there is news of a fix, and never in the advisory itself."""
+    text = "Distribution packages:\n\n- one\n\n---\n\nEnd"
+    published = {"published_description": describe(text, distribution_fixes=["Ubuntu 1: old"])}
+
+    assert describe("x", **published) == published["published_description"]
+    assert describe("x", **published, distribution_fixes=["Ubuntu 1: new"]) == (
+        published["published_description"].replace("Ubuntu 1: old", "Ubuntu 1: new")
+    )
+    plain = {"published_description": "<p>Just text</p>"}
+    assert describe("x", **plain, distribution_fixes=["Ubuntu 1: new"]) == "<p>Just text</p>"
+
+
 @pytest.mark.parametrize("entity", ["&#27;", "&#0;", "&#8;", "&#xFFFE;", "&#xD800;"])
 def test_character_references_cannot_smuggle_in_invalid_xml(entity) -> None:
     """They are decoded after the raw text has been cleaned."""
