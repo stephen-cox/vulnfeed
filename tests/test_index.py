@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 import pytest
 
-from vulnfeed import generate_index, main, read_build_time, read_published_advisories
+from vulnfeed.feed import read_build_time, read_published_advisories
+from vulnfeed.page import generate_index
+from vulnfeed.run import main
 
 VOID_ELEMENTS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track"}
@@ -127,7 +129,7 @@ def test_index_claims_no_time_it_does_not_know() -> None:
 @pytest.mark.parametrize("built", ["Thu, 01 Jan 2026 08:17:05 +0000", "soon", None])
 def test_rebuilding_the_page_does_not_make_the_feed_look_fresh(tmp_path, built) -> None:
     """Every push did, which could hide that scheduled updates had stopped."""
-    from vulnfeed import generate_feed
+    from vulnfeed.feed import generate_feed
 
     config_file, feed_path = tmp_path / "config.yaml", tmp_path / "feed.xml"
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
@@ -150,7 +152,7 @@ def test_a_run_shows_the_same_time_on_the_page_and_in_the_feed(tmp_path) -> None
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
 
     before = datetime.now(UTC).replace(second=0, microsecond=0)
-    with patch("sources.github.fetch_repo_advisories", return_value=[dict(ADVISORIES[0])]):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=[dict(ADVISORIES[0])]):
         main(config_path=str(config_file), output_path=str(feed_path))
 
     (shown,) = re.findall(r"last updated ([^.]+)\.", (tmp_path / "index.html").read_text())
@@ -286,7 +288,7 @@ def test_read_published_advisories_survives_a_corrupt_feed(tmp_path, caplog) -> 
 
 def test_index_only_reuses_the_published_feed(tmp_path) -> None:
     """A push rebuilds the page without fetching; it must not wipe the advisories."""
-    from vulnfeed import generate_feed
+    from vulnfeed.feed import generate_feed
 
     config_file = tmp_path / "config.yaml"
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
@@ -303,7 +305,7 @@ def test_index_only_reuses_the_published_feed(tmp_path) -> None:
 
 
 def test_index_only_round_trips_severity_repo_and_cve(tmp_path) -> None:
-    from vulnfeed import generate_feed
+    from vulnfeed.feed import generate_feed
 
     feed_path = tmp_path / "feed.xml"
     feed_path.write_bytes(generate_feed(ADVISORIES))
@@ -331,7 +333,7 @@ def test_index_only_round_trips_severity_repo_and_cve(tmp_path) -> None:
     ids=["both", "score", "vector", "neither"],
 )
 def test_cvss_survives_being_read_back_from_the_feed(tmp_path, cvss, shown) -> None:
-    from vulnfeed import generate_feed
+    from vulnfeed.feed import generate_feed
 
     feed_path = tmp_path / "feed.xml"
     feed_path.write_bytes(generate_feed([{**ADVISORIES[0], "cvss": cvss}]))
@@ -354,14 +356,14 @@ def test_index_only_before_any_feed_exists_shows_the_placeholder(tmp_path) -> No
 
 def test_index_only_round_trips_dates() -> None:
     """RSS pubDate is RFC 2822, not the API's ISO 8601 — both must parse."""
-    from vulnfeed import _published_at
+    from vulnfeed.advisory import published_at
 
-    assert _published_at({"published_at": "Wed, 14 Jun 2023 04:00:00 +0000"}).year == 2023
-    assert _published_at({"published_at": "2026-04-01T12:00:00Z"}).year == 2026
+    assert published_at({"published_at": "Wed, 14 Jun 2023 04:00:00 +0000"}).year == 2023
+    assert published_at({"published_at": "2026-04-01T12:00:00Z"}).year == 2026
 
 
 def test_index_only_renders_real_dates_from_a_published_feed(tmp_path) -> None:
-    from vulnfeed import generate_feed
+    from vulnfeed.feed import generate_feed
 
     config_file = tmp_path / "config.yaml"
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")

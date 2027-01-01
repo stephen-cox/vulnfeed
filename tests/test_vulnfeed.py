@@ -5,23 +5,18 @@ from unittest.mock import Mock, call, patch
 import pytest
 import requests
 
-import sources
-from sources.github import fetch_repo_advisories
-from sources.http import PER_PAGE, REQUEST_TIMEOUT
-from vulnfeed import (
-    DEFAULT_MAX_ITEMS,
+from vulnfeed import sources
+from vulnfeed.aggregate import aggregate_advisories, deduplicate_advisories, detail_score
+from vulnfeed.config import DEFAULT_MAX_ITEMS, feed_limits, load_config
+from vulnfeed.feed import (
     advisory_title,
-    aggregate_advisories,
-    collect_advisories,
-    deduplicate_advisories,
     describe_advisory,
-    detail_score,
-    feed_limits,
     generate_feed,
-    load_config,
-    main,
     read_published_advisories,
 )
+from vulnfeed.run import collect_advisories, main
+from vulnfeed.sources.github import fetch_repo_advisories
+from vulnfeed.sources.http import PER_PAGE, REQUEST_TIMEOUT
 
 ADVISORY_URL = "https://api.github.com/repos/owner/repo/security-advisories"
 AUTH_HEADERS = {
@@ -84,7 +79,7 @@ def test_fetch_repo_advisories() -> None:
     mock_response.headers = {}
     mock_response.links = {}
 
-    with patch("sources.http.requests.get", return_value=mock_response) as mock_get:
+    with patch("vulnfeed.sources.http.requests.get", return_value=mock_response) as mock_get:
         advisories = fetch_repo_advisories("owner/repo", token="fake-token")
 
     mock_get.assert_called_once_with(
@@ -109,7 +104,7 @@ def test_fetch_repo_advisories_follows_pagination() -> None:
         make_response([{"ghsa_id": "GHSA-page2-a"}]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=responses) as mock_get:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=responses) as mock_get:
         advisories = fetch_repo_advisories("owner/repo", token="fake-token")
 
     assert [a["ghsa_id"] for a in advisories] == ["GHSA-page1-a", "GHSA-page1-b", "GHSA-page2-a"]
@@ -131,7 +126,7 @@ def test_fetch_repo_advisories_stops_on_empty_page() -> None:
         make_response([]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=responses) as mock_get:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=responses) as mock_get:
         advisories = fetch_repo_advisories("owner/repo")
 
     assert [a["ghsa_id"] for a in advisories] == ["GHSA-only"]
@@ -142,8 +137,8 @@ def test_fetch_repo_advisories_caps_pagination() -> None:
     """A Link header that never terminates is bounded by MAX_PAGES."""
     endless = make_response([{"ghsa_id": "GHSA-loop"}], next_url=f"{ADVISORY_URL}?page=next")
 
-    with patch("sources.http.requests.get", return_value=endless) as mock_get:
-        with patch("sources.http.MAX_PAGES", 3):
+    with patch("vulnfeed.sources.http.requests.get", return_value=endless) as mock_get:
+        with patch("vulnfeed.sources.http.MAX_PAGES", 3):
             advisories = fetch_repo_advisories("owner/repo")
 
     assert mock_get.call_count == 3
@@ -151,7 +146,7 @@ def test_fetch_repo_advisories_caps_pagination() -> None:
 
 
 def test_fetch_repo_advisories_omits_auth_header_without_token() -> None:
-    with patch("sources.http.requests.get", return_value=make_response([])) as mock_get:
+    with patch("vulnfeed.sources.http.requests.get", return_value=make_response([])) as mock_get:
         fetch_repo_advisories("owner/repo")
 
     assert mock_get.call_args.kwargs["headers"] == {"Accept": "application/vnd.github+json"}
@@ -164,8 +159,8 @@ def test_fetch_repo_advisories_retries_transient_status() -> None:
         make_response([{"ghsa_id": "GHSA-recovered"}]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=responses) as mock_get:
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=responses) as mock_get:
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             advisories = fetch_repo_advisories("owner/repo")
 
     assert [a["ghsa_id"] for a in advisories] == ["GHSA-recovered"]
@@ -180,8 +175,8 @@ def test_fetch_repo_advisories_honours_retry_after() -> None:
         make_response([{"ghsa_id": "GHSA-after-wait"}]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=responses):
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=responses):
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             fetch_repo_advisories("owner/repo")
 
     mock_sleep.assert_called_once_with(7.0)
@@ -193,8 +188,8 @@ def test_a_long_retry_after_is_not_waited_out(wait) -> None:
     limited = make_response([], status_code=429, headers={"Retry-After": wait})
     limited.raise_for_status.side_effect = requests.HTTPError("429 Too Many Requests")
 
-    with patch("sources.http.requests.get", return_value=limited) as mock_get:
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", return_value=limited) as mock_get:
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             with pytest.raises(requests.HTTPError):
                 fetch_repo_advisories("owner/repo")
 
@@ -210,8 +205,8 @@ def test_a_retry_after_of_a_minute_is_waited_out() -> None:
         make_response([{"ghsa_id": "GHSA-after-wait"}]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=responses):
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=responses):
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             advisories = fetch_repo_advisories("owner/repo")
 
     mock_sleep.assert_called_once_with(60.0)
@@ -224,8 +219,8 @@ def test_fetch_repo_advisories_retries_connection_errors() -> None:
         make_response([{"ghsa_id": "GHSA-reconnected"}]),
     ]
 
-    with patch("sources.http.requests.get", side_effect=side_effect):
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", side_effect=side_effect):
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             advisories = fetch_repo_advisories("owner/repo")
 
     assert [a["ghsa_id"] for a in advisories] == ["GHSA-reconnected"]
@@ -237,8 +232,8 @@ def test_fetch_repo_advisories_gives_up_after_max_attempts() -> None:
     failing = make_response([], status_code=503)
     failing.raise_for_status.side_effect = requests.HTTPError("503 Server Error")
 
-    with patch("sources.http.requests.get", return_value=failing) as mock_get:
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", return_value=failing) as mock_get:
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             with pytest.raises(requests.HTTPError):
                 fetch_repo_advisories("owner/repo")
 
@@ -251,8 +246,8 @@ def test_fetch_repo_advisories_does_not_retry_client_errors() -> None:
     missing = make_response([], status_code=404)
     missing.raise_for_status.side_effect = requests.HTTPError("404 Not Found")
 
-    with patch("sources.http.requests.get", return_value=missing) as mock_get:
-        with patch("sources.http.time.sleep") as mock_sleep:
+    with patch("vulnfeed.sources.http.requests.get", return_value=missing) as mock_get:
+        with patch("vulnfeed.sources.http.time.sleep") as mock_sleep:
             with pytest.raises(requests.HTTPError):
                 fetch_repo_advisories("owner/repo")
 
@@ -397,7 +392,7 @@ feeds:
         }
     ]
 
-    with patch("sources.http.requests.get", return_value=mock_response):
+    with patch("vulnfeed.sources.http.requests.get", return_value=mock_response):
         main(config_path=str(config_file), output_path=str(output_file), token="fake-token")
 
     assert output_file.exists()
@@ -419,7 +414,7 @@ def test_collect_advisories_isolates_a_failing_repo(caplog) -> None:
             raise requests.HTTPError("404 Client Error: Not Found for url: ...")
         return [{"ghsa_id": "GHSA-good"}]
 
-    with patch("sources.github.fetch_repo_advisories", side_effect=fake_fetch):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fake_fetch):
         with caplog.at_level("ERROR"):
             result = collect_advisories(CONFIG_TWO_REPOS)
 
@@ -439,7 +434,7 @@ def test_collect_advisories_isolates_unexpected_errors() -> None:
             raise KeyError("ghsa_id")
         return [{"ghsa_id": "GHSA-good"}]
 
-    with patch("sources.github.fetch_repo_advisories", side_effect=fake_fetch):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fake_fetch):
         result = collect_advisories(CONFIG_TWO_REPOS)
 
     assert result.succeeded == ["owner/good"]
@@ -451,7 +446,7 @@ def test_collect_advisories_skips_unknown_sources(caplog) -> None:
     """An unsupported source must be reported, not silently ignored."""
     config = {"feeds": [{"source": "nvd", "repos": ["ignored"]}]}
 
-    with patch("sources.github.fetch_repo_advisories") as mock_fetch:
+    with patch("vulnfeed.sources.github.fetch_repo_advisories") as mock_fetch:
         with caplog.at_level("ERROR", logger="vulnfeed"):
             result = collect_advisories(config)
 
@@ -478,7 +473,8 @@ feeds:
     output_file.write_bytes(b"<rss>previously published</rss>")
 
     with patch(
-        "sources.github.fetch_repo_advisories", side_effect=requests.ConnectionError("down")
+        "vulnfeed.sources.github.fetch_repo_advisories",
+        side_effect=requests.ConnectionError("down"),
     ):
         exit_code = main(config_path=str(config_file), output_path=str(output_file))
 
@@ -513,7 +509,7 @@ feeds:
             }
         ]
 
-    with patch("sources.github.fetch_repo_advisories", side_effect=fake_fetch):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fake_fetch):
         exit_code = main(config_path=str(config_file), output_path=str(output_file))
 
     assert exit_code == 0
@@ -533,7 +529,7 @@ feeds:
     )
     output_file = tmp_path / "output" / "feed.xml"
 
-    with patch("sources.github.fetch_repo_advisories", return_value=[]):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=[]):
         exit_code = main(config_path=str(config_file), output_path=str(output_file))
 
     assert exit_code == 0
@@ -558,7 +554,7 @@ feeds:
             raise requests.HTTPError("500 Server Error")
         return []
 
-    with patch("sources.github.fetch_repo_advisories", side_effect=fake_fetch):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fake_fetch):
         with caplog.at_level("INFO", logger="vulnfeed"):
             main(config_path=str(config_file), output_path=str(output_file))
 
@@ -741,7 +737,7 @@ feeds:
         advisory("GHSA-c", "2026-06-01T00:00:00Z"),
     ]
 
-    with patch("sources.github.fetch_repo_advisories", return_value=fetched):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=fetched):
         main(config_path=str(config_file), output_path=str(output_file))
 
     root = ET.fromstring(output_file.read_bytes())
@@ -882,7 +878,7 @@ feeds:
     )
     output_file = tmp_path / "output" / "feed.xml"
 
-    with patch("sources.github.fetch_repo_advisories", return_value=[advisory("GHSA-a")]):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=[advisory("GHSA-a")]):
         exit_code = main(config_path=str(config_file), output_path=str(output_file), dry_run=True)
 
     assert exit_code == 0
@@ -895,7 +891,7 @@ def test_main_dry_run_reports_the_count(tmp_path, caplog) -> None:
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
     fetched = [advisory("GHSA-a"), advisory("GHSA-b")]
 
-    with patch("sources.github.fetch_repo_advisories", return_value=fetched):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=fetched):
         with caplog.at_level("INFO", logger="vulnfeed"):
             main(
                 config_path=str(config_file),
@@ -911,7 +907,7 @@ def test_main_honours_custom_output_path(tmp_path) -> None:
     config_file.write_text("feeds:\n  - source: github\n    repos: [owner/repo]\n")
     output_file = tmp_path / "custom" / "somewhere" / "rss.xml"
 
-    with patch("sources.github.fetch_repo_advisories", return_value=[advisory("GHSA-a")]):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=[advisory("GHSA-a")]):
         main(config_path=str(config_file), output_path=str(output_file))
 
     assert output_file.exists()
@@ -1103,8 +1099,10 @@ def test_collect_advisories_merges_both_sources() -> None:
         ]
     }
 
-    with patch("sources.github.fetch_repo_advisories", return_value=[dict(REPO_RECORD)]):
-        with patch("sources.ghsa.fetch_package_advisories", return_value=[dict(GLOBAL_RECORD)]):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", return_value=[dict(REPO_RECORD)]):
+        with patch(
+            "vulnfeed.sources.ghsa.fetch_package_advisories", return_value=[dict(GLOBAL_RECORD)]
+        ):
             result = collect_advisories(config)
 
     assert result.succeeded == ["owner/repo", "composer:vendor/widget"]

@@ -17,8 +17,9 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin
 from xml.etree import ElementTree
 
-from sources import SourceResult, entries
-from sources.http import get_with_retries
+from vulnfeed.config import entries
+from vulnfeed.sources import SourceResult
+from vulnfeed.sources.http import get_with_retries
 
 log = logging.getLogger("vulnfeed")
 

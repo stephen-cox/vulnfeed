@@ -1,6 +1,6 @@
 """Advisories from the global GitHub Advisory Database, matched by package.
 
-This is the coverage gap `sources.github` cannot close. The repository endpoint
+This is the coverage gap `vulnfeed.sources.github` cannot close. The repository endpoint
 returns only advisories authored in a project's own security tab; anything filed
 against the project's *published packages* by a third-party reporter, an
 ecosystem maintainer, or a CVE assigner lives in the global database instead and
@@ -9,14 +9,15 @@ is invisible to that source.
 Uses the REST endpoint rather than the GraphQL `securityAdvisories` connection:
 GET /advisories accepts `ecosystem` and `affects` filters directly, paginates
 with the same Link headers as every other endpoint here, and therefore reuses
-`sources.http.paginate` unchanged. GraphQL would need a separate client and
+`vulnfeed.sources.http.paginate` unchanged. GraphQL would need a separate client and
 cursor-based paging for no additional filtering power.
 """
 
 import logging
 
-from sources import SourceResult, entries
-from sources.http import PER_PAGE, paginate
+from vulnfeed.config import entries
+from vulnfeed.sources import SourceResult
+from vulnfeed.sources.http import PER_PAGE, paginate
 
 log = logging.getLogger("vulnfeed")
 

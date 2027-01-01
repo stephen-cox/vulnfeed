@@ -15,18 +15,26 @@ Aggregated security advisory RSS feed for chosen open source projects. Runs ever
 ```
 vulnfeed/
 ├── config.yaml              # List of GitHub repos to monitor (edit this to customize)
-├── vulnfeed.py              # Main script — aggregate, generate RSS and index
-├── notifications.py         # Webhook alerts for new advisories
-├── sources/                 # Pluggable advisory sources
-│   ├── __init__.py          # SourceResult, source registry
-│   ├── http.py              # Shared retry/timeout/pagination plumbing
-│   ├── github.py            # Repository security advisories
-│   ├── ghsa.py              # GitHub Advisory Database, by package
-│   ├── osv.py               # CVEs from OSV.dev, by repository or package
-│   ├── rss.py               # Projects' own advisory feeds, such as Drupal's
-│   └── kev.py               # CISA known exploited vulnerabilities, by product
-├── templates/index.html     # Landing page template (string.Template)
+├── vulnfeed/
+│   ├── __main__.py          # Command line
+│   ├── run.py               # One run: fetch, publish, send alerts
+│   ├── config.py            # Reads config.yaml
+│   ├── advisory.py          # Helpers for reading a single advisory
+│   ├── aggregate.py         # Merges copies, applies limits
+│   ├── feed.py              # Writes the RSS feed, and reads it back
+│   ├── page.py              # Landing page
+│   ├── notifications.py     # Webhook alerts for new advisories
+│   ├── sources/             # Pluggable advisory sources
+│   │   ├── __init__.py      # SourceResult, source registry
+│   │   ├── http.py          # Shared retry/timeout/pagination plumbing
+│   │   ├── github.py        # Repository security advisories
+│   │   ├── ghsa.py          # GitHub Advisory Database, by package
+│   │   ├── osv.py           # CVEs from OSV.dev, by repository or package
+│   │   ├── rss.py           # Projects' own advisory feeds, such as Drupal's
+│   │   └── kev.py           # CISA known exploited vulnerabilities, by product
+│   └── templates/index.html # Landing page template (string.Template)
 ├── tests/test_vulnfeed.py   # Unit tests
+├── tests/test_cli.py        # Command line tests
 ├── tests/test_ghsa.py       # Advisory database source tests
 ├── tests/test_osv.py        # OSV.dev source and merging tests
 ├── tests/test_rss.py        # RSS source tests
@@ -47,10 +55,9 @@ vulnfeed/
 │   └── workflows/
 │       ├── update-feed.yml  # Checks, scheduled feed build, Pages deploy
 │       └── codeql.yml       # CodeQL analysis
-├── public/
-│   ├── feed.xml             # Generated RSS feed (committed by CI, served by GitHub Pages)
-│   └── index.html           # Generated landing page (committed by CI)
-└── docs/                    # Specs and plans (not published)
+└── public/
+    ├── feed.xml             # Generated RSS feed (committed by CI, served by GitHub Pages)
+    └── index.html           # Generated landing page (committed by CI)
 ```
 
 ## Development
@@ -63,15 +70,15 @@ pip install -r requirements.txt
 
 ## Commands
 
-- `python vulnfeed.py` — run the feed generator (set GITHUB_TOKEN env var for API access)
-- `python vulnfeed.py --dry-run` — fetch and report counts without writing anything
-- `python vulnfeed.py --index-only` — rebuild the landing page from the published feed
-- `python vulnfeed.py --test-alert` — send a test message to the webhook (set VULNFEED_WEBHOOK_URL)
+- `python -m vulnfeed` — run the feed generator (set GITHUB_TOKEN env var for API access)
+- `python -m vulnfeed --dry-run` — fetch and report counts without writing anything
+- `python -m vulnfeed --index-only` — rebuild the landing page from the published feed
+- `python -m vulnfeed --test-alert` — send a test message to the webhook (set VULNFEED_WEBHOOK_URL)
 - `python -m pytest tests/ -v` — run tests
 - `ruff check .` — lint
 - `ruff format --check .` — check formatting
 - `ruff format .` — auto-format
-- `mypy` — type check (vulnfeed.py, notifications.py and sources/)
+- `mypy` — type check (everything in vulnfeed/)
 
 ---
 

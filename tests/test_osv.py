@@ -10,14 +10,11 @@ import pytest
 import requests
 import yaml
 
-from notifications import Settings
-from sources import osv
-from vulnfeed import (
-    advisories_to_announce,
-    deduplicate_advisories,
-    main,
-    read_published_advisories,
-)
+from vulnfeed.aggregate import deduplicate_advisories
+from vulnfeed.feed import read_published_advisories
+from vulnfeed.notifications import Settings, advisories_to_announce
+from vulnfeed.run import main
+from vulnfeed.sources import osv
 
 V3_CRITICAL = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 V4_MEDIUM = "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
@@ -106,9 +103,9 @@ class FakeOSV:
 def api():
     fake = FakeOSV()
     with (
-        patch("sources.http.requests.post", side_effect=fake.post),
-        patch("sources.http.requests.get", side_effect=fake.get),
-        patch("sources.http.time.sleep"),
+        patch("vulnfeed.sources.http.requests.post", side_effect=fake.post),
+        patch("vulnfeed.sources.http.requests.get", side_effect=fake.get),
+        patch("vulnfeed.sources.http.time.sleep"),
     ):
         yield fake
 
@@ -488,7 +485,7 @@ def run(tmp_path, api):
             if isinstance(own, Exception)
             else {"return_value": [dict(item) for item in own]}
         )
-        with patch("sources.github.fetch_repo_advisories", **outcome):
+        with patch("vulnfeed.sources.github.fetch_repo_advisories", **outcome):
             return main(str(config), str(tmp_path / "feed.xml"))
 
     return _run
@@ -599,8 +596,8 @@ def test_a_failed_repository_does_not_bring_back_its_old_advisories(tmp_path, al
         return [dict(item) for item in own]
 
     with (
-        patch("sources.http.requests.post", side_effect=api.post),
-        patch("sources.github.fetch_repo_advisories", side_effect=fetch_repo),
+        patch("vulnfeed.sources.http.requests.post", side_effect=api.post),
+        patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fetch_repo),
     ):
         assert main(str(config), str(feed)) == 0
         before = read_published_advisories(str(feed))

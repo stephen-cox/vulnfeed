@@ -8,8 +8,9 @@ advisory was read, so each entry is an item of its own, dated when CISA added it
 import logging
 import re
 
-from sources import SourceResult, entries
-from sources.http import get_with_retries
+from vulnfeed.config import entries
+from vulnfeed.sources import SourceResult
+from vulnfeed.sources.http import get_with_retries
 
 log = logging.getLogger("vulnfeed")
 

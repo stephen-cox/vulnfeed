@@ -11,8 +11,8 @@ import pytest
 import requests
 import yaml
 
-import notifications
-from vulnfeed import main
+from vulnfeed import notifications
+from vulnfeed.run import main
 
 SECRET = "T000-secret-token"
 
@@ -59,7 +59,7 @@ def webhook():
     server.received, server.statuses = [], []
     server.url = f"http://127.0.0.1:{server.server_address[1]}/services/{SECRET}"
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-    with patch("sources.http.time.sleep"):
+    with patch("vulnfeed.sources.http.time.sleep"):
         yield server
     server.shutdown()
     server.server_close()
@@ -81,8 +81,8 @@ def run(tmp_path, webhook):
             outcome = {"return_value": [dict(item) for item in fetched]}
         kwargs.setdefault("webhook_url", webhook.url)
         with (
-            patch("sources.github.fetch_repo_advisories", **outcome),
-            patch("sources.ghsa.fetch_package_advisories", return_value=database or []),
+            patch("vulnfeed.sources.github.fetch_repo_advisories", **outcome),
+            patch("vulnfeed.sources.ghsa.fetch_package_advisories", return_value=database or []),
         ):
             return main(str(config), str(tmp_path / "feed.xml"), **kwargs)
 
@@ -282,8 +282,8 @@ def test_a_webhook_cannot_stall_or_stop_the_run(run, webhook, tmp_path, wait) ->
     summary = tmp_path / "summary.md"
 
     with (
-        patch("sources.http.requests.post", return_value=refusal),
-        patch("sources.http.time.sleep") as sleep,
+        patch("vulnfeed.sources.http.requests.post", return_value=refusal),
+        patch("vulnfeed.sources.http.time.sleep") as sleep,
     ):
         assert run([advisory("GHSA-1")], summary_path=str(summary)) == 0
 

@@ -7,8 +7,9 @@ parties live in the global advisory database and need a different source.
 
 import logging
 
-from sources import SourceResult, entries
-from sources.http import PER_PAGE, paginate
+from vulnfeed.config import entries
+from vulnfeed.sources import SourceResult
+from vulnfeed.sources.http import PER_PAGE, paginate
 
 log = logging.getLogger("vulnfeed")
 

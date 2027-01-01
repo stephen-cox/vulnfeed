@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 
 import pytest
 
-from vulnfeed import describe_advisory, generate_feed, read_published_advisories
+from vulnfeed.feed import describe_advisory, generate_feed, read_published_advisories
 
 ADVISORY = {
     "ghsa_id": "GHSA-1",

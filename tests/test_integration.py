@@ -14,10 +14,9 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-import sources.ghsa
-import sources.github
-import vulnfeed
-from sources.http import PER_PAGE
+from vulnfeed.run import main
+from vulnfeed.sources import ghsa, github
+from vulnfeed.sources.http import PER_PAGE
 
 TOTAL_ADVISORIES = 250
 
@@ -71,7 +70,7 @@ def advisory_api(monkeypatch):
     thread.start()
 
     host, port = server.server_address
-    monkeypatch.setattr(sources.github, "GITHUB_API_ROOT", f"http://{host}:{port}")
+    monkeypatch.setattr(github, "GITHUB_API_ROOT", f"http://{host}:{port}")
     try:
         yield server
     finally:
@@ -82,7 +81,7 @@ def advisory_api(monkeypatch):
 
 def test_pagination_against_real_http_server(advisory_api) -> None:
     """All pages are retrieved via real Link headers, well past the old 30 cap."""
-    advisories = sources.github.fetch_repo_advisories("owner/repo")
+    advisories = github.fetch_repo_advisories("owner/repo")
 
     assert len(advisories) == TOTAL_ADVISORIES
     assert advisories[0]["ghsa_id"] == "GHSA-0000"
@@ -99,7 +98,7 @@ def test_single_request_would_have_truncated(advisory_api) -> None:
     """Documents the bug: one default-paged request returns only 30 of 250."""
     import requests
 
-    url = f"{sources.github.GITHUB_API_ROOT}/repos/owner/repo/security-advisories"
+    url = f"{github.GITHUB_API_ROOT}/repos/owner/repo/security-advisories"
     response = requests.get(url, timeout=(5, 30))
 
     assert len(response.json()) == 30
@@ -150,7 +149,7 @@ def private_advisories_api(monkeypatch):
     thread.start()
 
     host, port = server.server_address
-    monkeypatch.setattr(sources.github, "GITHUB_API_ROOT", f"http://{host}:{port}")
+    monkeypatch.setattr(github, "GITHUB_API_ROOT", f"http://{host}:{port}")
     try:
         yield server
     finally:
@@ -226,8 +225,8 @@ def both_sources_api(monkeypatch):
 
     host, port = server.server_address
     root = f"http://{host}:{port}"
-    monkeypatch.setattr(sources.github, "GITHUB_API_ROOT", root)
-    monkeypatch.setattr(sources.ghsa, "GITHUB_API_ROOT", root)
+    monkeypatch.setattr(github, "GITHUB_API_ROOT", root)
+    monkeypatch.setattr(ghsa, "GITHUB_API_ROOT", root)
     try:
         yield server
     finally:
@@ -265,7 +264,7 @@ def run_with_config(tmp_path, config_text, name):
     config_file = tmp_path / f"{name}.yaml"
     config_file.write_text(config_text)
     output = tmp_path / name / "feed.xml"
-    vulnfeed.main(config_path=str(config_file), output_path=str(output))
+    main(config_path=str(config_file), output_path=str(output))
     return output
 
 

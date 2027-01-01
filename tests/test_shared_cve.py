@@ -7,13 +7,10 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from notifications import Settings
-from vulnfeed import (
-    advisories_to_announce,
-    deduplicate_advisories,
-    main,
-    read_published_advisories,
-)
+from vulnfeed.aggregate import deduplicate_advisories
+from vulnfeed.feed import read_published_advisories
+from vulnfeed.notifications import Settings, advisories_to_announce
+from vulnfeed.run import main
 
 CVE = "CVE-2026-1000"
 
@@ -172,7 +169,7 @@ def test_both_stay_published_while_a_repository_cannot_be_fetched(tmp_path) -> N
             raise answers[repo]
         return answers[repo]
 
-    with patch("sources.github.fetch_repo_advisories", side_effect=fetch):
+    with patch("vulnfeed.sources.github.fetch_repo_advisories", side_effect=fetch):
         for _ in range(3):
             assert main(str(config), feed) == 0
             published = read_published_advisories(feed) or []
