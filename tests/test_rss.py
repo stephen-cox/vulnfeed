@@ -139,7 +139,8 @@ def test_every_range_of_affected_versions_is_read(site) -> None:
         ("Drupal core - Not critical - XSS - SA-CORE-2026-1", "low"),
         ("Critical - Less critical - XSS - SA-CONTRIB-2026-1", "low"),
         ("Two - Part Name - Critical - XSS - SA-CONTRIB-2026-1", "critical"),
-        ("A critical bug in something", None),
+        ("A critical bug in something", "critical"),
+        ("A bug in something", None),
     ],
 )
 def test_severity_comes_from_the_title(site, title, severity) -> None:
@@ -396,7 +397,7 @@ def test_an_atom_entry_is_normalised(site) -> None:
             "summary": "Upcoming Critical PHP Security Release",
             "description": "Scheduled for 17 December, see "
             "[downloads](<https://www.php.net/downloads>).\n\nUse \\<b\\> with care.",
-            "severity": None,
+            "severity": "critical",
             "published_at": "2026-12-16T18:30:14+00:00",
             "repo": "rss:PHP news",
         }
@@ -533,6 +534,12 @@ def test_a_rating_is_read_from_the_text(site) -> None:
     assert advisory["cvss"]["score"] == 5.4
 
 
+def severity_table(column: str, *ratings: str) -> str:
+    """The markup of GitLab's, which has a row for each thing that a release fixes."""
+    rows = "".join(f"<tr>\n<td>Issue</td>\n<td>{rating}</td>\n</tr>" for rating in ratings)
+    return f"<table><thead><tr><th>Title</th><th>{column}</th></tr></thead>{rows}</table>"
+
+
 @pytest.mark.parametrize(
     ("description", "severity"),
     [
@@ -541,6 +548,8 @@ def test_a_rating_is_read_from_the_text(site) -> None:
         # The worst of several, so that none is played down.
         ("<p>Severity: low</p><p>Severity: critical</p><p>Severity: medium</p>", "critical"),
         (f"<p>{V3_MEDIUM}</p><p>{V4_CRITICAL}</p>", "critical"),
+        (f"<p>{V3_MEDIUM}. Severity: critical</p>", "critical"),
+        (f"<p>{V4_CRITICAL}. Severity: low</p>", "critical"),
         ("<p>CVSS:3.1/AV:N/nonsense</p>", None),
         ("<p>CVSS:3.1/AV:N/nonsense. Severity: high</p>", "high"),
         # Only a label counts, as prose can be about anything.
@@ -564,12 +573,45 @@ def test_a_rating_is_read_from_the_text(site) -> None:
         ("<p>Scored with CVSS v3.1.</p>", None),
         ("<p>CVSS 3.1 applies to 5 of them.</p>", None),
         ("<p>Scored with CVSS, and fixed in 9.0.4.</p>", None),
+        (severity_table("Severity", "Medium", "Critical", "Low"), "critical"),
+        (f"<p>CVE-2026-1111, CVE-2026-2222</p>{severity_table('Severity', 'High', 'Low')}", "high"),
+        (f"<p>CVE-2026-1111, CVE-2026-2222</p>{severity_table('Severity', 'High')}", None),
+        # One that is given twice is still only one of the two.
+        (
+            "<p>CVE-2026-1111, CVE-2026-2222. Severity: high</p>"
+            + severity_table("Severity", "High"),
+            None,
+        ),
+        # A column of something else says nothing, and neither does one in another table.
+        (severity_table("Impact", "Critical"), None),
+        (severity_table("Impact", "Critical") + severity_table("Severity", "Low"), "low"),
         # Jenkins only has it in the address of a link.
         (f'<p><a href="https://www.first.org/cvss/#{V3_MEDIUM}">Severity (CVSS)</a></p>', "medium"),
     ],
 )
 def test_a_rating_is_only_taken_when_it_is_clear(site, description, severity) -> None:
     page = document(item(title="News", description=description))
+
+    assert fetch_one(site, page)["severity"] == severity
+
+
+@pytest.mark.parametrize(
+    ("title", "description", "severity"),
+    [
+        ("Upcoming Critical PHP Security Release", "", "critical"),
+        ("GitLab Critical Patch Release: 19.6.4", "", "critical"),
+        ("Upcoming highly critical release on May 20 - PSA-2026-05-18", "", "critical"),
+        ("A moderately critical release", "", None),
+        ("Less critical than it looked", "", None),
+        ("This is not critical", "", None),
+        ("Missing Authentication for Critical Functionality", "", None),
+        ("Incorrect Permission Assignment for Critical Resource", "", None),
+        # It can be about anything, so only when there is nothing better.
+        ("Critical infrastructure and this bug", "<p>Severity: medium</p>", "medium"),
+    ],
+)
+def test_a_title_can_say_that_it_is_critical(site, title, description, severity) -> None:
+    page = document(item(title=title, description=description))
 
     assert fetch_one(site, page)["severity"] == severity
 
@@ -632,6 +674,18 @@ def test_items_can_be_chosen_by_their_link_and_by_several_texts(site) -> None:
     page = document(*(item(title=title, link=link, guid=link) for title, link in found))
 
     assert fetch_one(site, page, match=["browse/SERVER-", "CVE-"])["cve_id"] == "CVE-2026-3333"
+
+
+def test_items_can_be_chosen_by_their_text(site) -> None:
+    """Some of GitLab's releases only fix bugs."""
+    site.pages[MODULES] = document(
+        item(1, title="Security fixes"), item(2, title="CVE-free", description="<p>Bugs.</p>")
+    )
+    feed = {"name": "GitLab", "url": MODULES, "contains": "cve-2026-"}
+    result = rss.fetch_advisories({"feeds": [feed]})
+
+    assert [advisory["summary"] for advisory in result.advisories] == ["Security fixes"]
+    assert result.warnings == []
 
 
 def test_earlier_matches_stay_published_when_none_are_left(site) -> None:
@@ -813,6 +867,25 @@ def test_affected_versions_can_be_known_without_the_fixed_ones(site) -> None:
     (advisory,) = follow(site, item(title="Zapier", link=NODE)).advisories
 
     assert affected_packages(advisory) == ["Zapier (zapier_x) v1.0 and earlier"]
+
+
+IMPACTED = "<p><strong>Impacted Versions:</strong> GitLab CE/EE: all before 19.4.13<br>CVSS 6.7</p>"
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [
+        (IMPACTED, ["GitLab CE/EE: all before 19.4.13"]),
+        # Nobody could tell which of the CVEs these are for.
+        (IMPACTED * 2, []),
+        # Even if the second is in the part that is cut off.
+        (IMPACTED + "<p>More.</p>" * 3000 + IMPACTED, []),
+    ],
+)
+def test_impacted_versions_are_read_if_they_are_for_everything(site, description, expected) -> None:
+    advisory = fetch_one(site, document(item(title="GitLab 19.6.4", description=description)))
+
+    assert affected_packages(advisory) == expected
 
 
 def test_a_blog_post_starts_with_its_text(site) -> None:

@@ -52,6 +52,7 @@ feeds:
         url: https://example.org/security/rss.xml
         # category: security  # optional: only items in this category
         # match: Example      # optional: only items with this in their title or link
+        # contains: CVE-      # optional: only items with this in their text
         # follow_links: true  # optional: if the feed has only titles, read each page
         # pages: 2            # optional: read more pages, as ?page=1 and so on
         # link: https://example.org/security  # optional: if the feed's own links are broken
@@ -130,14 +131,18 @@ The severity comes from the title, where it has to stand between dashes, as in
 levels become `CRITICAL` (highly critical and critical), `MEDIUM` (moderately critical) and
 `LOW` (less critical and not critical). Otherwise it is the worst CVSS score or rating in the
 text. An item about several CVEs is left unrated if some of them have none, unless one is
-critical already.
+critical already. A title such as "Upcoming critical security release" is enough if there is
+nothing else to go by.
 
 Some projects use a feed to give notice of a critical release before it comes out, as Drupal,
-PHP and Node.js do. Such a notice has no rating, so it is always sent as an alert. If the feed
+PHP and Node.js do. Such a notice is always sent as an alert, either because its title says
+critical or because it has no rating. If the feed
 has other news in it too, set `category` to keep only the items the project has put in that
 category. One that matches nothing is reported, in case it is misspelled. `match` keeps only
 the items with some text in their title or link, ignoring capitals. It can be a list, and then
-an item needs all of them. Finding none is not reported, as there may just be nothing new.
+an item needs all of them. `contains` does the same with the text in the feed: GitLab's releases
+that only fix bugs do not have `CVE-` in it. Finding none is not reported, as there may just be
+nothing new.
 
 Some feeds have nothing but titles. With `follow_links: true` the text comes from the pages that
 the latest ten items link to, if they are on the same site as the feed. This is also how to follow

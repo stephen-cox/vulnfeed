@@ -301,6 +301,12 @@ feeds:
       - name: PHP news
         url: https://www.php.net/feed.atom
         category: security
+      # Usually a few hours before its CVEs are in the list above. It also fixes flaws in what
+      # comes with GitLab, such as Git and ExifTool, and no other source says that they affect
+      # it. Some releases only fix bugs, and have no CVE in the text.
+      - name: GitLab
+        url: https://docs.gitlab.com/releases/patch-releases.xml
+        contains: CVE-
       # These come one to six weeks before OSV has most of the same CVEs.
       - name: Grafana
         url: https://grafana.com/security/security-advisories/index.xml

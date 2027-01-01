@@ -88,6 +88,17 @@ SEVERITY_LABEL = re.compile(
     rf"|\b({RATING})-impact\s+problems\b",
     re.IGNORECASE,
 )
+# GitLab has a table of what a release fixes, with a column for the severity.
+SEVERITY_TABLE = re.compile(
+    r"<table\b(?:(?!</table>).)*<th\b[^>]*>\s*Severity\s*</th>.*?</table>", re.DOTALL
+)
+RATED_CELL = re.compile(rf"<td\b[^>]*>\s*({RATING})\s*</td>", re.IGNORECASE)
+# "Upcoming critical PHP security release", but not "Less critical". Nor the name of a weakness,
+# such as "Missing Authentication for Critical Function".
+CRITICAL_TITLE = re.compile(
+    r"(?<!moderately )(?<!less )(?<!not )\bcritical\b(?! (?:function|resource|state|information))",
+    re.IGNORECASE,
+)
 SEVERITIES = ("critical", "high", "medium", "low")
 # As Drupal writes them: "Affected versions: <10.6.24 || >=11.0.0 <11.4.15".
 VERSION_LIMITS = r"(?:[<>]=?\s*[\w.-]+\s*)+"
@@ -95,7 +106,7 @@ AFFECTED_VERSIONS = re.compile(
     rf"\bAffected versions:\s*({VERSION_LIMITS}(?:\|\|\s*{VERSION_LIMITS})*)", re.IGNORECASE
 )
 # In words, as on CiviCRM's pages: "Affected Versions: CiviCRM v6.20.x and earlier".
-VERSIONS_IN_WORDS = re.compile(r"^(Affected|Fixed) Versions: (.+)$", re.MULTILINE)
+VERSIONS_IN_WORDS = re.compile(r"^(Affected|Impacted|Fixed) Versions: (.+)$", re.MULTILINE)
 
 # The name of a mailing list, in front of every subject.
 LIST_NAME = re.compile(r"^\[[a-z][\w-]*\] ")
@@ -343,10 +354,14 @@ def _is_in_category(item: ElementTree.Element, category: str) -> bool:
     return category.strip().lower() in names
 
 
-def _is_about(item: ElementTree.Element, wanted: list[str]) -> bool:
-    """Whether the title or link has every one of the texts that a feed is limited to."""
-    found = f"{item.findtext('title') or ''} {item.findtext('link') or ''}".lower()
-    return all(text.lower() in found for text in wanted)
+def _title_and_link(item: ElementTree.Element) -> str:
+    return f"{item.findtext('title') or ''} {item.findtext('link') or ''}"
+
+
+def _has(text: str, wanted: object) -> bool:
+    """Whether a text has what a feed is limited to, which can be several texts."""
+    parts = wanted if isinstance(wanted, list) else [wanted]
+    return all(str(part).lower() in text.lower() for part in parts)
 
 
 def _text_of_page(html: str) -> str:
@@ -452,27 +467,32 @@ def _rating(html: str, cves: int) -> tuple[str | None, dict | None]:
     vectors = _vector_scores(text) or _vector_scores(html)
     scores = vectors or [{"score": float(score)} for score in CVSS_SCORE.findall(text)]
     labels = [RATINGS["".join(found).lower()] for found in SEVERITY_LABEL.findall(text)]
+    tables = " ".join(SEVERITY_TABLE.findall(html))
+    cells = [RATINGS[rating.lower()] for rating in RATED_CELL.findall(tables)]
 
     worst = max(scores, key=lambda cvss: cvss["score"], default=None)
-    severity = osv.rating_of(worst) or next((s for s in SEVERITIES if s in labels), None)
-    if cves > 1 and severity != "critical" and max(len(scores), len(labels)) < cves:
+    severity = next((s for s in SEVERITIES if s in (osv.rating_of(worst), *labels, *cells)), None)
+    if cves > 1 and severity != "critical" and max(len(scores), len(labels), len(cells)) < cves:
         return None, None
     return severity, worst
 
 
-def _affected_versions(html: str, description: str) -> list[dict]:
+def _affected_versions(html: str, text: str) -> list[dict]:
     """The versions that a text says are affected, as ranges or in words."""
     if found := AFFECTED_VERSIONS.search(unescape(re.sub(r"<[^>]+>", " ", html))):
         ranges = found[1].split("||")
         return [{"vulnerable_version_range": " ".join(limits.split())} for limits in ranges]
     # Without the backslashes that Markdown needs.
-    words = {
-        label: re.sub(r"\\(.)|`", r"\1", versions)
-        for label, versions in VERSIONS_IN_WORDS.findall(description)
-    }
-    if "Affected" not in words:
+    words = [
+        (label, re.sub(r"\\(.)|`", r"\1", versions))
+        for label, versions in VERSIONS_IN_WORDS.findall(text)
+    ]
+    affected = [versions for label, versions in words if label != "Fixed"]
+    if len(affected) != 1:
+        # GitLab gives them for each of 30 CVEs, which says nothing without those.
         return []
-    return [{"vulnerable_version_range": words["Affected"], "patched_versions": words.get("Fixed")}]
+    fixed = next((versions for label, versions in words if label == "Fixed"), None)
+    return [{"vulnerable_version_range": affected[0], "patched_versions": fixed}]
 
 
 def _shortened(text: str, link: str) -> str:
@@ -496,7 +516,7 @@ def normalise(item: ElementTree.Element, label: str, page: str | None = None) ->
     # The description is often just the start of it.
     html = item.findtext(FULL_TEXT) or item.findtext("description") or ""
     markdown = item.findtext("markdown") or ""
-    description = _shortened(markdown or to_markdown(html, link), link)
+    text = markdown or to_markdown(html, link)
 
     guid = (item.findtext("guid") or "").strip()
 
@@ -517,15 +537,17 @@ def normalise(item: ElementTree.Element, label: str, page: str | None = None) ->
         "cve_id": cve_ids.pop() if len(cve_ids) == 1 else None,
         "html_url": link if link.startswith(("https://", "http://")) else "",
         "summary": summary,
-        "description": description,
-        "severity": _title_rating(title) or rating,
+        "description": _shortened(text, link),
+        "severity": _title_rating(title)
+        or rating
+        or ("critical" if CRITICAL_TITLE.search(title) else None),
         "published_at": _published_at(item),
         "repo": label,
     } | {
         field: value
         for field, value in {
             "cvss": cvss,
-            "vulnerabilities": _affected_versions(html, description),
+            "vulnerabilities": _affected_versions(html, text),
         }.items()
         if value
     }
@@ -548,10 +570,11 @@ def fetch_advisories(feed_config: dict, token: str | None = None) -> SourceResul
                 items = [item for item in items if _is_in_category(item, category)]
                 if not items:
                     result.record_warning(f"Nothing in {label} has the category {category!r}")
+            # Finding none is normal for these: the feed may just have nothing on it lately.
             if match := feed.get("match"):
-                wanted = [str(text) for text in (match if isinstance(match, list) else [match])]
-                # Finding none is normal: the feed may just have nothing on it lately.
-                items = [item for item in items if _is_about(item, wanted)]
+                items = [item for item in items if _has(_title_and_link(item), match)]
+            if contains := feed.get("contains"):
+                items = [item for item in items if _has(" ".join(item.itertext()), contains)]
             if feed.get("follow_links"):
                 try:
                     add_page_text(items, feed["url"])
