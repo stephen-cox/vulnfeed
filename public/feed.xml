@@ -7,7 +7,7 @@
     <atom:link href="https://stephen-cox.github.io/vulnfeed/feed.xml" rel="self"/>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>python-feedgen</generator>
-    <lastBuildDate>Fri, 01 Jan 2027 17:03:27 +0000</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 02:42:00 +0000</lastBuildDate>
     <item>
       <title>[CRITICAL] RocketChat/Rocket.Chat — Unauthenticated account takeover in Rocket.Chat via password reset token leak in Meteor (CVE-2026-162163) (CVE-2026-162163)</title>
       <link>https://github.com/RocketChat/Rocket.Chat/security/advisories/GHSA-c4hh-x6mf-88r9</link>
