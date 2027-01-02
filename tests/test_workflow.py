@@ -1,5 +1,6 @@
 """Tests for how the feed workflow's runs queue."""
 
+import tomllib
 from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
@@ -7,7 +8,9 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-WORKFLOW = Path(__file__).parent.parent / ".github" / "workflows" / "update-feed.yml"
+ROOT = Path(__file__).parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "update-feed.yml"
+WORKER = ROOT / "worker"
 
 
 def concurrency_group(event_name: str, ref: str) -> str:
@@ -65,6 +68,16 @@ def test_scheduled_runs_are_spread_across_the_hour_and_follow_the_cve_update() -
     assert [later - earlier for earlier, later in pairwise(minutes)] == [15] * 3
     assert minutes[-1] > 45
     assert others == ["*"] * 4
+
+
+def test_worker_starts_this_workflow_every_hour_after_the_cve_update() -> None:
+    (cron,) = tomllib.loads((WORKER / "wrangler.toml").read_text())["triggers"]["crons"]
+    minute, *others = cron.split()
+
+    assert int(minute) > 45
+    assert others == ["*"] * 4
+    assert f"/actions/workflows/{WORKFLOW.name}/dispatches" in (WORKER / "index.mjs").read_text()
+    assert "workflow_dispatch" in yaml.safe_load(WORKFLOW.read_text())[True]
 
 
 def test_jobs_that_push_check_out_the_branch_tip() -> None:

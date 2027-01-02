@@ -51,6 +51,10 @@ vulnfeed/
 ├── tests/test_resilience.py # Bad data, config and target failures
 ├── tests/test_workflow.py   # Workflow concurrency tests
 ├── tests/test_commit_and_push.py # CI commit script tests
+├── worker/                  # Cloudflare Worker that starts the workflow every hour
+│   ├── index.mjs            # The Worker
+│   ├── index.test.mjs       # Its tests
+│   └── wrangler.toml        # Its schedule and settings
 ├── requirements.txt         # Python dependencies
 ├── pyproject.toml            # ruff and pytest config
 ├── .github/
@@ -79,6 +83,7 @@ pip install -r requirements.txt
 - `python -m vulnfeed --index-only` — rebuild the landing page from the published feed
 - `python -m vulnfeed --test-alert` — send a test message to the webhook (set VULNFEED_WEBHOOK_URL)
 - `python -m pytest tests/ -v` — run tests
+- `node --test worker/index.test.mjs` — run the Cloudflare Worker's tests
 - `ruff check .` — lint
 - `ruff format --check .` — check formatting
 - `ruff format .` — auto-format

@@ -305,25 +305,58 @@ After GitHub Pages is enabled for your fork, your feed URL will follow this patt
 ### Running on time
 
 GitHub starts scheduled runs late and skips many of them, so several hours can pass without one.
-To be told sooner, have one of your own servers start the workflow:
+To be told sooner, have something else start the workflow every hour: a Cloudflare Worker, which
+needs only a free account, or a server of your own.
 
-1. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
-   with access to only this repository, and the permission **Actions: Read and write**.
-2. On the server, save it in a file that only root can read:
+Either one needs a
+[fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
+with access to only this repository, and the permission **Actions: Read and write**. When the
+token expires the hourly runs stop, so make a note to replace it before then.
+
+GitHub's own schedule stays as a fallback. Nobody is alerted twice if both start a run, because
+they wait for each other.
+
+#### With a Cloudflare Worker
+
+The Worker is in `worker/`. You need [Node.js](https://nodejs.org/) to deploy it.
+
+1. In a fork, set `GITHUB_REPO` in `worker/wrangler.toml` to your own repository.
+2. Log in to Cloudflare, and save the token. Answer yes when asked whether to create the Worker:
+
+   ```bash
+   cd worker
+   npx wrangler@4 login
+   npx wrangler@4 secret put GITHUB_TOKEN
+   ```
+
+3. Deploy it:
+
+   ```bash
+   npx wrangler@4 deploy
+   ```
+
+It starts the workflow at 47 minutes past each hour. Cloudflare can take 15 minutes to pick up a
+new schedule, so the first run may be an hour later. Each one appears in the **Actions** tab as
+manually run by you. If none does, the Worker's logs in the Cloudflare dashboard show what GitHub
+answered: a 401 means that the token is wrong or has expired.
+
+To replace the token, repeat the `secret put` command. To stop the Worker, run
+`npx wrangler@4 delete`.
+
+#### With your own server
+
+1. Save the token in a file that only root can read:
 
    ```bash
    sudo install -m 600 /dev/null /etc/vulnfeed-auth
    sudo nano /etc/vulnfeed-auth   # one line: Authorization: Bearer <your token>
    ```
 
-3. Add this line to root's crontab, with `sudo crontab -e`:
+2. Add this line to root's crontab, with `sudo crontab -e`:
 
    ```
    47 * * * * curl -fsS -X POST -H @/etc/vulnfeed-auth -d '{"ref":"main"}' https://api.github.com/repos/<username>/vulnfeed/actions/workflows/update-feed.yml/dispatches
    ```
-
-GitHub's own schedule stays as a fallback. Nobody is alerted twice if both start a run, because
-they wait for each other.
 
 ## Local development
 
@@ -361,6 +394,7 @@ read stay out of the feed.
 
 ```bash
 python -m pytest tests/ -v
+node --test worker/index.test.mjs   # the Cloudflare Worker
 ```
 
 ## Lint, format and type checks
