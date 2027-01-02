@@ -1,0 +1,23 @@
+# Cloudflare Worker that starts the feed workflow. Setup: "Running on time" in the README.
+name = "vulnfeed-cron"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+
+# It only runs on its schedule, so it needs no public address.
+workers_dev = false
+preview_urls = false
+
+[vars]
+GITHUB_REPO = "stephen-cox/vulnfeed" # in a fork, change this to your own
+
+# Refuses to deploy until the token is set.
+[secrets]
+required = ["GITHUB_TOKEN"]
+
+[triggers]
+# UTC. The CVE list's file for an hour appears 20 to 45 minutes into it.
+crons = ["47 * * * *"]
+
+# Keeps the errors of failed runs, to read in the dashboard.
+[observability]
+enabled = true
